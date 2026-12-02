@@ -25306,8 +25306,14 @@ service cloud.firestore {
     throw { msg: 'Güvenlik denetimi tamamlanamadı; yeniden dene.' };
   }
   /* Herkese açık formlar (giriş, hesap açma, davet, şifremi unuttum): bulmaca çözümü, bal küpü alanı ve formun
-     ekranda kalma süresi isteğe eklenir. Sunucu yeni bir bulmaca isterse (zorluk arttı / süre doldu) bir kez yeniden dener. */
-  async function srvApiKorumali(p, body, ms) {
+     ekranda kalma süresi isteğe eklenir. Sunucu yeni bir bulmaca isterse (zorluk arttı / süre doldu) bir kez yeniden dener.
+     enAzMs: sunucunun o form için istediği en kısa süre (hesap açma, şifremi unuttum: 2 sn). Kutular dolu geldiğinde insan
+     da hemen gönderebilir; eskiden bu "bot" sayılıyordu. Artık kalan süre burada beklenir, sonra gönderilir. */
+  async function srvApiKorumali(p, body, ms, enAzMs) {
+    if (enAzMs && sp.formZaman) {
+      const kalan = enAzMs - (Date.now() - sp.formZaman);
+      if (kalan > 0) await new Promise(r => setTimeout(r, kalan + 150));
+    }
     for (let tur = 0; tur < 2; tur++) {
       const pow = await srvPowCoz();
       const bal = el('sfBal');
@@ -25894,7 +25900,7 @@ service cloud.firestore {
         if (need(s1 === s2, 'Şifreler aynı değil.', 'sfPass2')) return;
         sp.busy = true; renderTeamPanel();
         try {
-          const r = await srvApiKorumali('kayit', { davet: code, ad: ad, gorunen: gorunen, sifre: s1 }, 30000);
+          const r = await srvApiKorumali('kayit', { davet: code, ad: ad, gorunen: gorunen, sifre: s1 }, 30000, 2000);
           sp.formZaman = 0;
           if (!SRV_ID_RE.test(r.ekip || '')) throw { msg: 'Sunucudan beklenmeyen cevap geldi.' };
           await srvRefreshMe();
@@ -25908,7 +25914,7 @@ service cloud.firestore {
         if (need(ad, 'Kullanıcı adını ya da e-posta adresini yaz.', 'sfForgot')) return;
         sp.busy = true; renderTeamPanel();
         try {
-          const r = await srvApiKorumali('sifre-unuttum', { ad: ad }, 30000);
+          const r = await srvApiKorumali('sifre-unuttum', { ad: ad }, 30000, 2000);
           if (r.epostaYok) { srvFail({ msg: 'Bu sunucuda e-posta gönderimi kurulu değil. Şifreni bir yöneticiye sıfırlat: Yönetim bölümünden sana yeni bir şifre verir.' }); return; }
           sp.unut = { adim: 2, ad: ad }; sp.formZaman = Date.now();
           srvOk('Hesabında doğrulanmış bir e-posta varsa 6 haneli kod gönderildi. Birkaç dakika içinde gelmezse istenmeyen klasörüne bak.');
