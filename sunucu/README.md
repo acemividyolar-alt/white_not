@@ -140,13 +140,84 @@ Yönetici hesabıyla girince ekip penceresinde **Yönetim** düğmesi çıkar:
 
 - **Kullanıcılar:** herkesin son girişi, açık oturumu ve ekip sayısı. Bir kişinin satırındaki **İşlemler** ile:
   şifresini sıfırla (güçlü bir şifre üretilebilir), oturumlarını kapat, iki adımlı doğrulamasını kapat,
-  yönetici yap / yöneticiliğini al, hesabını kapat / yeniden aç, hangi cihazlardan girdiğini gör.
-- **Yeni kullanıcı:** davet kodu olmadan hesap açar; ilk şifresini kişiye güvendiğin bir yoldan ilet.
-- **Güvenlik olayları:** girişler, hatalı denemeler, şifre ve hesap değişiklikleri, gece yedekleri.
+  yönetici yap / yöneticiliğini al, hesabını kapat / yeniden aç, hangi cihazlardan girdiğini gör, e-postasını
+  yaz ya da kaldır (yöneticinin yazdığı adres doğrulanmış sayılır).
+- **Yeni kullanıcı:** davet kodu olmadan hesap açar (isteğe bağlı e-postasıyla); ilk şifresini kişiye güvendiğin
+  bir yoldan ilet.
+- **Kayıtlar:** yalnız yöneticiler görür. Üstte son 24 saatin özeti (giriş, hatalı giriş, bot / hız engeli, adres
+  engeli, gönderilen e-posta, e-posta hatası, sunucu / yedek hatası). Kayıtlar türe göre süzülür (Sorunlar,
+  Girişler, Hesaplar, Ekipler, Yönetim, E-posta, Bot / saldırı, Sistem), kullanıcı adı, adres (IP) ya da
+  ayrıntıyla aranır ve **CSV indir** ile Excel'de açılacak dosyaya alınır. **Şu an engelli** listesinde çok hatalı
+  deneme yüzünden kilitlenen adresler / kullanıcı adları ve bot belirtisi görülen adresler durur; yönetici
+  bunları erkenden kaldırabilir. Sunucu hataları da (yol ve hata iletisiyle, istek içeriği olmadan) buraya düşer.
+  Kayıtlar 180 gün saklanır.
+- **E-posta:** SMTP ayarları ve test e-postası (aşağıda).
 
 Değiştiren her işlemden önce yöneticinin şifresi (iki adımlı açıksa kodu da) yeniden sorulur; onay o oturumda
 10 dakika geçerlidir. Kendi hesabını kapatamaz, kendi yöneticiliğini alamazsın; son yöneticinin hesabı kapatılamaz.
 Her işlem güvenlik günlüğüne, yapan yöneticinin adıyla yazılır.
+
+## E-posta ve "Şifremi unuttum"
+
+E-posta gönderimi kurulunca:
+
+- Herkes **Ekip → Hesap → E-posta** bölümünden adresini ekler; adrese gelen 6 haneli kodla doğrular.
+- **Şifremi unuttum:** giriş penceresinde kullanıcı adını ya da e-posta adresini yazan kişinin doğrulanmış
+  adresine 6 haneli bir kod gider (15 dakika geçerli, 5 yanlış denemede geçersiz, bir kez kullanılır). Kodla
+  yeni şifre konur; bütün oturumlar kapanır. Cevap, hesap var olsun olmasın aynıdır (kimin kayıtlı olduğu
+  anlaşılamaz). İki adımlı doğrulama açıksa girişte telefon kodu yine sorulur.
+- **Bildirimler:** hesaba yeni bir cihazdan (tarayıcıdan) girilince, şifre değişince ya da sıfırlanınca kişiye;
+  bir adres çok hatalı giriş yüzünden engellenince yöneticilere (saatte en çok bir) e-posta gider.
+- Kötüye kullanıma karşı alıcı başına saatte en çok 6 kod ve ayrıca 6 bildirim, sunucu genelinde saatte 60
+  e-posta gönderilir.
+
+**Kurulum:** yönetici hesabıyla **Ekip → Yönetim → E-posta**. Ayarlar veri klasöründe `eposta.json`'da durur
+(yalnız `whitenote` kullanıcısı okur); şifre bir daha gösterilmez. Kaydedince **Test e-postası gönder** ile dene.
+
+- **Gmail:** sunucu `smtp.gmail.com`, SSL ve `465` (ya da STARTTLS ve `587`), kullanıcı adı ve gönderen adresi
+  Gmail adresin. Şifre olarak normal Gmail şifren çalışmaz: Google hesabında iki adımlı doğrulamayı aç, sonra
+  [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords) sayfasından 16 karakterlik bir
+  **uygulama şifresi** oluşturup onu yaz. Google hesap şifreni değiştirirsen uygulama şifresi iptal olur; yenisini gir.
+- **Brevo** (ücretsiz, günde 300 e-posta): sunucu `smtp-relay.brevo.com`, STARTTLS ve `587`, kullanıcı adı
+  Brevo'nun verdiği SMTP giriş adı, şifre SMTP anahtarı; gönderen adresini Brevo'da doğrula.
+- Bağlantı her zaman şifrelidir (SSL ya da STARTTLS); şifresiz SMTP desteklenmez.
+
+## Bot koruması
+
+Herkese açık formlar (giriş, davet koduna bakma, hesap açma, şifremi unuttum, kodla sıfırlama) gönderilmeden
+önce tarayıcı küçük bir bulmaca çözer (işlem kanıtı, ALTCHA benzeri: SHA-256 ile belli sayıda sıfır bit). İnsan
+için ~0,1 saniyedir ve fark edilmez; aynı adresten hatalı deneme ya da bot belirtisi geldikçe zorlaşır (en çok
+~1 milyon özet). Çözümler sunucunun imzasını taşır, 5 dakika geçerlidir ve bir kez kullanılır. Ayrıca:
+
+- **Bal küpü:** formlarda insanın görmediği bir alan var; dolu gelirse istek reddedilir.
+- **Süre:** hesap açma ve şifremi unuttum formu 2 saniyeden hızlı gönderilemez.
+- **Hız sınırı:** bir adresten dakikada en çok 60 herkese açık istek ve 1200 API isteği (`WN_HIZ_ACIK`, `WN_HIZ_API`).
+- **Deneme sınırı:** 15 dakikada bir adresten 20, bir kullanıcı adına 10 hatalı giriş; sonra 15 dakika bekleme.
+
+Engellenen istekler **Kayıtlar**'a ("Bot engellendi", "Hız sınırı aşıldı", "Adres engellendi") ve sistem
+günlüğüne tek satır olarak yazılır: `WN-GUVENLIK olay=giris-hatali ip=1.2.3.4`. İnternete açık kurulumda bu satırlarla
+**fail2ban** adresi güvenlik duvarında da engelleyebilir. Örnek `/etc/fail2ban/filter.d/whitenote.conf`:
+
+```ini
+[Definition]
+failregex = WN-GUVENLIK olay=(giris-hatali|totp-hatali|bot-engellendi|hiz-siniri|sifirlama-hatali) ip=<HOST>$
+journalmatch = _SYSTEMD_UNIT=whitenote.service
+```
+
+ve `/etc/fail2ban/jail.d/whitenote.local`:
+
+```ini
+[whitenote]
+enabled = true
+backend = systemd
+filter = whitenote
+maxretry = 15
+findtime = 15m
+bantime = 1h
+```
+
+Cloudflare Tunnel arkasında adres Cloudflare'in başlığından gelir (`WN_VEKIL=cloudflare`); orada engeli
+Cloudflare'in kendi kurallarıyla vermek daha doğrudur.
 
 ## Yalnız ev ağı
 
@@ -179,6 +250,7 @@ yönlendirme saldırısına karşı). Bu modda bağlantı şifrelenmez (http): �
 | `WN_YEREL_AG` | (boş) | `1` ise yalnız ev ağından gelen isteklere cevap verilir (yukarıda) |
 | `WN_KOTA_MB` / `WN_KOTA_ADET` | `300` / `100000` | Bir ekibin kayıtları için depolama sınırı |
 | `WN_GECMIS_MB` | `150` | Bir ekibin eski sürümleri (not geçmişi) için en fazla yer; aşılınca en eskiler silinir |
+| `WN_HIZ_ACIK` / `WN_HIZ_API` | `60` / `1200` | Bir adresten dakikada en çok herkese açık istek / bütün API isteği (bot koruması) |
 
 ## Güncelleme (kendiliğinden)
 

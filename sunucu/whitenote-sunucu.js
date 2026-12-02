@@ -46,6 +46,7 @@
 'use strict';
 const http = require('node:http');
 const net = require('node:net');
+const tls = require('node:tls');
 const crypto = require('node:crypto');
 const zlib = require('node:zlib');
 const fs = require('node:fs');
@@ -121,6 +122,11 @@ function veritabaniAc() {
       u TEXT NOT NULL, sira INTEGER NOT NULL, b INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (ekip, k));
     CREATE INDEX IF NOT EXISTS kayit_sira ON kayit (ekip, sira);
     CREATE TABLE IF NOT EXISTS gunluk (zaman INTEGER NOT NULL, olay TEXT NOT NULL, kim TEXT, ip TEXT, ayrinti TEXT);
+    CREATE INDEX IF NOT EXISTS gunluk_zaman ON gunluk (zaman);
+    CREATE INDEX IF NOT EXISTS gunluk_olay ON gunluk (olay, zaman);
+    CREATE TABLE IF NOT EXISTS kod (
+      kullanici TEXT NOT NULL REFERENCES kullanici(id) ON DELETE CASCADE, amac TEXT NOT NULL, ozet TEXT NOT NULL,
+      deger TEXT, bitis INTEGER NOT NULL, deneme INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (kullanici, amac));
     CREATE TABLE IF NOT EXISTS ayar (k TEXT PRIMARY KEY, v TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS onceki (
       id INTEGER PRIMARY KEY AUTOINCREMENT, ekip TEXT NOT NULL REFERENCES ekip(id) ON DELETE CASCADE,
@@ -140,6 +146,9 @@ function veritabaniAc() {
   if (!ek.includes('adet')) db.exec('ALTER TABLE ekip ADD COLUMN adet INTEGER NOT NULL DEFAULT 0');
   if (!ek.includes('gboyut')) db.exec('ALTER TABLE ekip ADD COLUMN gboyut INTEGER NOT NULL DEFAULT 0');
   if (!kolonlar('kayit').includes('b')) db.exec('ALTER TABLE kayit ADD COLUMN b INTEGER NOT NULL DEFAULT 0');
+  const ku = kolonlar('kullanici');
+  if (!ku.includes('eposta')) db.exec('ALTER TABLE kullanici ADD COLUMN eposta TEXT');                    // küçük harfle
+  if (!ku.includes('eposta_onay')) db.exec('ALTER TABLE kullanici ADD COLUMN eposta_onay INTEGER NOT NULL DEFAULT 0');
 }
 veritabaniAc();
 const Q = sql => db.prepare(sql);
@@ -147,8 +156,12 @@ const tx = fn => (...a) => { db.exec('BEGIN IMMEDIATE'); try { const r = fn(...a
 // Günlüğe yazılanlar kırpılır, kontrol karakterleri atılır: dışarıdan gelen uzun ad / kaçış dizileri diski şişiremez,
 // "olaylar" komutunda yöneticinin uçbirimini bozamaz
 const kirp = (x, n) => (x == null || x === '' ? null : String(x).replace(/[\u0000-\u001f\u007f-\u009f]/g, '?').slice(0, n));
+/* Saldırı belirtisi olan olaylar sistem günlüğüne (journalctl) de tek satır yazılır: fail2ban gibi araçlar bu
+   satırdaki adresi okuyup güvenlik duvarında engelleyebilir (bkz. sunucu/README.md) */
+const SALDIRI_OLAYI = /^(giris-hatali|totp-hatali|bot-engellendi|hiz-siniri|sifirlama-hatali|yonetim-onay-hatali)$/;
 function gunluk(olay, kim, ip, ayrinti) {
   try { Q('INSERT INTO gunluk VALUES (?, ?, ?, ?, ?)').run(Date.now(), olay, kirp(kim, 64), kirp(ip, 64), kirp(ayrinti, 300)); } catch (e) {}
+  if (ip && SALDIRI_OLAYI.test(olay)) console.log('WN-GUVENLIK olay=' + olay + ' ip=' + kirp(ip, 64));
 }
 
 /* ---------- şifre, belirteç, TOTP ---------- */
@@ -423,7 +436,8 @@ function oturumGecerli(oz) {
 const rolOf = (ekip, kid) => { const r = Q('SELECT rol FROM uye WHERE ekip = ? AND kullanici = ?').get(ekip, kid); return r ? r.rol : null; };
 const yazabilir = rol => rol === 'sahip' || rol === 'yonetici' || rol === 'uye';
 const yonetebilir = rol => rol === 'sahip' || rol === 'yonetici';
-const kullaniciDisa = k => ({ id: k.id, ad: k.ad, gorunen: k.gorunen, yonetici: !!k.yonetici, totp: !!k.totp });
+const kullaniciDisa = k => ({ id: k.id, ad: k.ad, gorunen: k.gorunen, yonetici: !!k.yonetici, totp: !!k.totp,
+  eposta: k.eposta || '', epostaOnay: !!k.eposta_onay });
 function davetBul(kod) {
   kod = String(kod || '');
   if (!DAVET_RE.test(kod)) return null;
@@ -474,6 +488,253 @@ setInterval(() => {
   }
 }, 25000).unref();
 
+/* ---------- e-posta (SMTP; dış paket yok) ----------
+   Ayarlar veri klasöründe eposta.json'da durur (yalnız sunucunun kullanıcısı okur, 0600); yönetici Yönetim → E-posta
+   bölümünden girer. Şifre hiçbir cevapta geri gönderilmez. Gmail için "uygulama şifresi" gerekir (bkz. README).
+   Kötüye kullanıma karşı: alıcı başına saatte 6, sunucu genelinde saatte 60 e-posta. */
+const EPOSTA_DOSYA = path.join(AYAR.veri, 'eposta.json');
+const EPOSTA_RE = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
+const epostaGecerli = s => typeof s === 'string' && s.length <= 254 && EPOSTA_RE.test(s);
+const SUNUCU_ADI_RE = /^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/;
+function epostaAyar() {
+  try {
+    const a = JSON.parse(fs.readFileSync(EPOSTA_DOSYA, 'utf8'));
+    if (a && SUNUCU_ADI_RE.test(a.sunucu || '') && +a.port > 0 && +a.port < 65536 && epostaGecerli(a.gonderen || '')) return a;
+  } catch (e) {}
+  return null;
+}
+function epostaAyarYaz(a) {
+  fs.mkdirSync(AYAR.veri, { recursive: true });
+  const gecici = EPOSTA_DOSYA + '.yeni';
+  fs.writeFileSync(gecici, JSON.stringify(a), { mode: 0o600 });
+  fs.chmodSync(gecici, 0o600);
+  fs.renameSync(gecici, EPOSTA_DOSYA);
+}
+const b64 = s => Buffer.from(String(s), 'utf8').toString('base64');
+const baslikKodla = s => (/^[\x20-\x7e]*$/.test(s) ? s : '=?UTF-8?B?' + b64(s) + '?=');
+function smtpGonder(a, kime, konu, metin) {
+  return new Promise((tamam, red) => {
+    const ehlo = (String(os.hostname() || '').replace(/[^A-Za-z0-9.-]/g, '') || 'whitenote') + '.local';
+    const ssl = a.guvenlik === 'ssl';
+    let sok, tampon = '', satirlar = [], bekleyen = null, bitti = false;
+    const sure = setTimeout(() => son(new Error('SMTP sunucusu 30 saniyede cevap vermedi')), 30000);
+    function son(e) { if (bitti) return; bitti = true; clearTimeout(sure); try { sok.destroy(); } catch (x) {} e ? red(e) : tamam(); }
+    function isle() {
+      while (bekleyen) {
+        const i = tampon.indexOf('\n');
+        if (i < 0) return;
+        const satir = tampon.slice(0, i).replace(/\r$/, '');
+        tampon = tampon.slice(i + 1);
+        satirlar.push(satir);
+        if (/^\d{3}(?: |$)/.test(satir)) {   // çok satırlı cevabın son satırı: "250 ..." ("250-..." devam eder)
+          const c = { kod: +satir.slice(0, 3), metin: satirlar.join(' | ') };
+          satirlar = [];
+          const b = bekleyen; bekleyen = null; b(c);
+        }
+      }
+    }
+    function bagla(s) {
+      sok = s;
+      s.setEncoding('utf8');
+      s.on('data', d => { tampon += d; if (tampon.length > 65536) return son(new Error('SMTP cevabı çok uzun')); isle(); });
+      s.on('error', e => son(e));
+      s.on('close', () => son(new Error('SMTP bağlantısı kapandı')));
+    }
+    const cevap = () => new Promise(r => { bekleyen = r; isle(); });
+    async function bekle(kodlar) {
+      const c = await cevap();
+      if (!kodlar.includes(c.kod)) throw new Error('SMTP: ' + c.metin.slice(0, 200));
+      return c;
+    }
+    const yaz = s => sok.write(s + '\r\n');
+    (async () => {
+      bagla(ssl ? tls.connect({ host: a.sunucu, port: +a.port, servername: a.sunucu }) : net.connect({ host: a.sunucu, port: +a.port }));
+      await bekle([220]);
+      yaz('EHLO ' + ehlo);
+      let e = await bekle([250]);
+      if (!ssl) {   // 587: düz bağlanılır, STARTTLS ile şifreli bağlantıya geçilir (şifresiz gönderim yok)
+        if (!/STARTTLS/i.test(e.metin)) throw new Error('SMTP sunucusu STARTTLS desteklemiyor; güvenlik olarak SSL (465) seç');
+        yaz('STARTTLS');
+        await bekle([220]);
+        const duz = sok;
+        duz.removeAllListeners('data'); duz.removeAllListeners('close'); duz.removeAllListeners('error');
+        const t = tls.connect({ socket: duz, servername: a.sunucu });
+        await new Promise((r, j) => { t.once('secureConnect', r); t.once('error', j); });
+        tampon = ''; satirlar = [];
+        bagla(t);
+        yaz('EHLO ' + ehlo);
+        e = await bekle([250]);
+      }
+      if (a.kullanici) {
+        yaz('AUTH PLAIN ' + b64('\0' + a.kullanici + '\0' + (a.sifre || '')));
+        await bekle([235]);
+      }
+      yaz('MAIL FROM:<' + a.gonderen + '>');
+      await bekle([250]);
+      yaz('RCPT TO:<' + kime + '>');
+      await bekle([250, 251]);
+      yaz('DATA');
+      await bekle([354]);
+      const mesaj = [
+        'From: ' + baslikKodla(a.gonderenAd || 'White Note') + ' <' + a.gonderen + '>',
+        'To: <' + kime + '>',
+        'Subject: ' + baslikKodla(konu),
+        'Date: ' + new Date().toUTCString().replace(/GMT$/, '+0000'),
+        'Message-ID: <' + rastgele(18) + '@' + a.gonderen.split('@')[1] + '>',
+        'MIME-Version: 1.0',
+        'Content-Type: text/plain; charset=utf-8',
+        'Content-Transfer-Encoding: base64',
+        'Auto-Submitted: auto-generated',
+        '',
+        b64(metin).replace(/.{76}/g, '$&\r\n')
+      ].join('\r\n');
+      sok.write(mesaj + '\r\n.\r\n');
+      await bekle([250]);
+      yaz('QUIT');
+      son();
+    })().catch(son);
+  });
+}
+const epostaSayac = new Map();   // anahtar ('*' ya da alıcı) -> { t, n }
+function epostaSiniri(anahtar, max) {
+  const s = Date.now();
+  let x = epostaSayac.get(anahtar);
+  if (!x || s - x.t > SAAT) { x = { t: s, n: 0 }; epostaSayac.set(anahtar, x); }
+  if (x.n >= max) return true;
+  x.n++;
+  return false;
+}
+/* Gönderir; sonucu günlüğe yazar. Hata fırlatmaz: { tamam } ya da { hata } döner.
+   tur: 'kod' (doğrulama / sıfırlama kodu, test) ya da 'bildirim' (yeni cihaz, şifre değişti, yönetici uyarısı). Alıcı başına
+   saatlik sınır türe göre ayrı sayılır: biri art arda giriş yapıp bildirim ürettirerek sahibin sıfırlama kodunu engelleyemesin. */
+async function epostaGonder(kime, konu, metin, kim, ip, tur) {
+  const a = epostaAyar();
+  if (!a) return { hata: 'E-posta gönderimi bu sunucuda kurulu değil.' };
+  kime = String(kime || '').trim();
+  if (!epostaGecerli(kime)) return { hata: 'Geçersiz e-posta adresi.' };
+  if (epostaSiniri('*', 60) || epostaSiniri(kime.toLowerCase() + '|' + (tur === 'bildirim' ? 'b' : 'k'), 6)) { gunluk('eposta-hatasi', kim, ip, 'saatlik sınır: ' + kime); return { hata: 'Çok fazla e-posta gönderildi; biraz sonra yeniden dene.' }; }
+  try {
+    await smtpGonder(a, kime, konu, metin + '\n\n— White Note sunucusu (' + os.hostname() + ')\nBu e-postayı sen istemediysen dikkate alma.\n');
+    gunluk('eposta-gonderildi', kim, ip, kime + ' · ' + konu);
+    return { tamam: true };
+  } catch (e) {
+    const m = String(e && e.message || e).replace(/[\r\n]+/g, ' ').slice(0, 200);
+    console.error('E-posta gönderilemedi (' + kime + '):', m);
+    gunluk('eposta-hatasi', kim, ip, kime + ' · ' + m);
+    return { hata: 'E-posta gönderilemedi: ' + m };
+  }
+}
+function kullaniciyaEposta(k, konu, metin, ip) {   // doğrulanmış adresi varsa arka planda gönderir
+  if (k && k.eposta && k.eposta_onay) epostaGonder(k.eposta, konu, metin, k.id, ip, 'bildirim').catch(() => {});
+}
+let sonYoneticiUyarisi = 0;
+function yoneticilereUyari(konu, metin, ip) {   // saatte en fazla bir uyarı
+  if (Date.now() - sonYoneticiUyarisi < SAAT) return;
+  sonYoneticiUyarisi = Date.now();
+  for (const y of Q('SELECT * FROM kullanici WHERE yonetici = 1 AND kapali = 0 AND eposta_onay = 1').all()) kullaniciyaEposta(y, konu, metin, ip);
+}
+
+/* ---------- tek kullanımlık kodlar (e-posta doğrulama, şifre sıfırlama) ----------
+   6 haneli; veritabanında yalnız özeti durur. 15 dakika geçerli, 5 yanlış denemede silinir; yenisi istenince eskisi geçersiz. */
+const KOD_SURE = 15 * 60000;
+const kodOzet = (amac, kid, kod) => ozet(amac + ':' + kid + ':' + kod);
+function kodUret(kid, amac, deger) {
+  const kod = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+  Q('INSERT OR REPLACE INTO kod (kullanici, amac, ozet, deger, bitis, deneme) VALUES (?, ?, ?, ?, ?, 0)').run(kid, amac, kodOzet(amac, kid, kod), deger || null, Date.now() + KOD_SURE);
+  return kod;
+}
+function kodDogrula(kid, amac, kod) {   // doğruysa kaydı (deger dahil) döndürür ve siler; yanlışsa null
+  const r = Q('SELECT * FROM kod WHERE kullanici = ? AND amac = ?').get(kid, amac);
+  if (!r) return null;
+  if (r.bitis < Date.now() || r.deneme >= 5) { Q('DELETE FROM kod WHERE kullanici = ? AND amac = ?').run(kid, amac); return null; }
+  const k = String(kod || '').replace(/\s/g, '');
+  const a = Buffer.from(kodOzet(amac, kid, k)), b = Buffer.from(r.ozet);
+  if (!/^\d{6}$/.test(k) || a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    Q('UPDATE kod SET deneme = deneme + 1 WHERE kullanici = ? AND amac = ?').run(kid, amac);
+    return null;
+  }
+  Q('DELETE FROM kod WHERE kullanici = ? AND amac = ?').run(kid, amac);
+  return r;
+}
+setInterval(() => { try { Q('DELETE FROM kod WHERE bitis < ?').run(Date.now()); } catch (e) {} }, 600000).unref();
+
+/* ---------- bot koruması ----------
+   1) İşlem kanıtı (proof-of-work, ALTCHA benzeri): herkese açık formlar (giriş, hesap açma, davet, şifremi unuttum)
+      gönderilmeden önce tarayıcı küçük bir SHA-256 bulmacası çözer. İnsan için ~0,1 sn; zorluk o adresten gelen hatalı
+      deneme / bot belirtisi arttıkça yükselir (en çok ~1 milyon özet). Çözümler imzalıdır, 5 dakika geçerli, bir kez kullanılır.
+   2) Bal küpü: formda görünmeyen bir alan; insan doldurmaz, form dolduran botlar doldurur.
+   3) Süre: hesap açma ve şifremi unuttum formu 2 saniyeden hızlı gönderilemez.
+   4) Hız sınırı: bir adresten dakikada en fazla 60 herkese açık istek ve 1200 API isteği (WN_HIZ_ACIK, WN_HIZ_API).
+   Engellenen istekler günlüğe ("bot-engellendi", "hiz-siniri") ve sistem günlüğüne (fail2ban için) yazılır. */
+const POW_GIZLI = crypto.randomBytes(32);
+const POW_SURE = 5 * 60000;
+const powImza = (tuz, z) => crypto.createHmac('sha256', POW_GIZLI).update(tuz + '|' + z).digest('base64url');
+const powKullanilan = new Map();   // tuz -> bitiş (bir çözüm iki kez kullanılamaz)
+const botSayac = new Map();        // ip -> { n, t }  (son bir saatteki bot belirtisi)
+setInterval(() => {
+  const s = Date.now();
+  for (const [t, b] of powKullanilan) if (b < s) powKullanilan.delete(t);
+  for (const [ip, x] of botSayac) if (s - x.t > SAAT) botSayac.delete(ip);
+}, 60000).unref();
+function powZorluk(ip) {
+  let n = 0;
+  for (const k of ['ip:' + ip, 'kayit:' + ip, 'sifirla:' + ip]) { const x = deneme.get(k); if (x) n += x.n; }
+  const b = botSayac.get(ip);
+  if (b) n += b.n * 3;
+  return Math.min(20, 12 + Math.floor(n / 2));
+}
+function sifirBitli(buf, z) {   // ilk z bit sıfır mı?
+  for (let i = 0; i < z; i++) if (buf[i >> 3] & (0x80 >> (i & 7))) return false;
+  return true;
+}
+function powDogrula(p, ip) {   // '' = geçerli; değilse neden
+  if (!p || typeof p !== 'object') return 'eksik';
+  const tuz = String(p.tuz || ''), z = +p.zorluk, sayi = String(p.sayi == null ? '' : p.sayi), imza = String(p.imza || '');
+  if (!/^[A-Za-z0-9_-]{16}\.\d{13}$/.test(tuz) || !Number.isInteger(z) || z < 1 || z > 24 || !/^\d{1,12}$/.test(sayi)) return 'bozuk';
+  const beklenen = Buffer.from(powImza(tuz, z)), gelen = Buffer.from(imza);
+  if (beklenen.length !== gelen.length || !crypto.timingSafeEqual(beklenen, gelen)) return 'imza';
+  const bitis = +tuz.split('.')[1];
+  if (bitis < Date.now()) return 'sure';
+  if (powKullanilan.has(tuz)) return 'tekrar';
+  if (z < powZorluk(ip)) return 'zorluk';   // bu arada adresin zorluğu arttı: yenisini çözsün
+  if (!sifirBitli(crypto.createHash('sha256').update(tuz + sayi).digest(), z)) return 'cozum';
+  powKullanilan.set(tuz, bitis);
+  return '';
+}
+function botIsareti(ip, neden, ne) {
+  const s = Date.now();
+  let x = botSayac.get(ip);
+  if (!x || s - x.t > SAAT) { x = { n: 0, t: s }; botSayac.set(ip, x); }
+  x.n++;
+  gunluk('bot-engellendi', null, ip, ne + ': ' + neden);
+}
+/* Herkese açık bir formun bot denetimi. Sorun yoksa false; varsa cevabı yazıp true döner. */
+function botMu(req, res, b, ne, enAzMs) {
+  const ip = ipOf(req);
+  if (typeof b._bal === 'string' && b._bal.trim()) { botIsareti(ip, 'bal küpü alanı dolu', ne); hata(res, 400, 'İstek reddedildi.'); return true; }
+  if (enAzMs && Number.isFinite(+b._sure) && +b._sure >= 0 && +b._sure < enAzMs) { botIsareti(ip, 'form ' + Math.round(+b._sure) + ' ms içinde gönderildi', ne); hata(res, 400, 'Biraz yavaş: formu birkaç saniye sonra yeniden gönder.'); return true; }
+  const p = powDogrula(b._pow, ip);
+  if (p) {
+    if (p !== 'zorluk' && p !== 'sure' && p !== 'eksik') botIsareti(ip, 'işlem kanıtı: ' + p, ne);
+    json(res, 400, { hata: p === 'eksik' ? 'Uygulama güncellendi; sayfayı yenileyip yeniden dene.' : 'Güvenlik denetimi tamamlanamadı; yeniden dene.', powYeniden: true });
+    return true;
+  }
+  return false;
+}
+const HIZ_ACIK = Math.max(10, +process.env.WN_HIZ_ACIK || 60), HIZ_API = Math.max(100, +process.env.WN_HIZ_API || 1200);   // dakikada, adres başına
+const hiz = new Map();   // ip -> { t, a, h, y }  (dakikalık: a = herkese açık API, h = bütün API, y = günlüğe yazıldı mı)
+setInterval(() => { const s = Date.now(); for (const [ip, x] of hiz) if (s - x.t > 120000) hiz.delete(ip); }, 60000).unref();
+function hizAsildi(ip, acik, ne) {
+  const s = Date.now();
+  let x = hiz.get(ip);
+  if (!x || s - x.t > 60000) { x = { t: s, a: 0, h: 0, y: false }; hiz.set(ip, x); }
+  x.h++;
+  if (acik) x.a++;
+  const asti = x.h > HIZ_API || (acik && x.a > HIZ_ACIK);
+  if (asti && !x.y) { x.y = true; gunluk('hiz-siniri', null, ip, ne); }
+  return asti;
+}
+
 /* ---------- API ---------- */
 const API = [];
 const yol = (yontem, desen, fn, opt) => API.push({ yontem, desen, fn, opt: opt || {} });
@@ -504,6 +765,7 @@ yol('POST', /^\/api\/giris$/, async (req, res, p, b) => {
   const kilit = () => sinirli('ip:' + ip, 20, DK15) || sinirli('ad:' + ad, 10, DK15);
   const dk = kilit();
   if (dk) return hata(res, 429, 'Çok fazla deneme. ' + dk + ' dakika sonra yeniden dene.');
+  if (botMu(req, res, b, 'giriş', 0)) return;
   const r = await sifreIsi(res, 'ad:' + ad, async () => {
     const dk2 = kilit();
     if (dk2) return { kod: 429, msg: 'Çok fazla deneme. ' + dk2 + ' dakika sonra yeniden dene.' };
@@ -513,6 +775,11 @@ yol('POST', /^\/api\/giris$/, async (req, res, p, b) => {
     if (!k || k.kapali || k.sifre !== k0.sifre) {
       basarisiz('ip:' + ip, 20, DK15); basarisiz('ad:' + ad, 10, DK15);
       gunluk('giris-hatali', ad, ip);
+      if (sinirli('ip:' + ip, 20, DK15)) {
+        gunluk('kilitlendi', ad, ip, '15 dakikada 20 hatalı giriş: adres 15 dakika engellendi');
+        yoneticilereUyari('White Note: çok sayıda hatalı giriş', ip + ' adresinden 15 dakikada 20 hatalı giriş denendi (son denenen kullanıcı adı: "' + ad + '"). ' +
+          'Adres 15 dakika engellendi. Ayrıntılar: Ekip → Yönetim → Kayıtlar.', ip);
+      }
       return { kod: 401, msg: 'Kullanıcı adı ya da şifre yanlış.' };
     }
     if (k.totp) {
@@ -522,8 +789,15 @@ yol('POST', /^\/api\/giris$/, async (req, res, p, b) => {
       Q('UPDATE kullanici SET totp_son = ? WHERE id = ?').run(a, k.id);
     }
     deneme.delete('ad:' + ad);
-    oturumAc(res, k, req.headers['user-agent']);
-    gunluk('giris', k.id, ip);
+    // Bu tarayıcıdan (aynı tarayıcı / cihaz bilgisi) daha önce açılmış oturum yoksa: yeni cihaz bildirimi
+    const ajan = String(req.headers['user-agent'] || '').slice(0, 160);
+    const yeniCihaz = !Q('SELECT 1 FROM oturum WHERE kullanici = ? AND ajan = ? LIMIT 1').get(k.id, ajan) &&
+      !!Q("SELECT 1 FROM gunluk WHERE kim = ? AND olay = 'giris' LIMIT 1").get(k.id);
+    oturumAc(res, k, ajan);
+    gunluk('giris', k.id, ip, yeniCihaz ? 'yeni cihaz' : '');
+    if (yeniCihaz) kullaniciyaEposta(k, 'White Note: yeni bir cihazdan giriş',
+      'Merhaba ' + k.gorunen + ',\n\n@' + k.ad + ' hesabına yeni bir cihazdan giriş yapıldı.\n\nCihaz: ' + (ajan || 'bilinmiyor').slice(0, 120) +
+      '\nAdres: ' + ip + '\nZaman: ' + new Date().toLocaleString('tr-TR') + '\n\nBu sen değilsen hemen şifreni değiştir ve bir yöneticiye haber ver.', ip);
     return { k };
   });
   if (!r) return;
@@ -571,12 +845,108 @@ yol('POST', /^\/api\/sifre$/, async (req, res, p, b, k) => {
     oturumAc(res, Q('SELECT * FROM kullanici WHERE id = ?').get(k.id), req.headers['user-agent']);   // diğer cihazlardaki oturumlar kapanır, bu açık kalır
     akisKapat(d => d.kid === k.id);                  // bu cihazın canlı bağlantısı da yeni çerezle yeniden bağlanır
     gunluk('sifre-degisti', k.id, ipOf(req));
+    kullaniciyaEposta(k2, 'White Note: şifren değişti', 'Merhaba ' + k2.gorunen + ',\n\n@' + k2.ad + ' hesabının şifresi az önce değiştirildi (' +
+      new Date().toLocaleString('tr-TR') + ', adres ' + ipOf(req) + '). Diğer cihazlardaki oturumların kapandı.\n\nBunu sen yapmadıysan hemen bir yöneticiye haber ver.', ipOf(req));
     return {};
   });
   if (!r) return;
   if (r.kod) return hata(res, r.kod, r.msg);
   json(res, 200, { tamam: true });
 });
+
+/* ---------- işlem kanıtı bulmacası (bot koruması; bkz. botMu) ---------- */
+yol('GET', /^\/api\/pow$/, (req, res) => {
+  const z = powZorluk(ipOf(req)), tuz = rastgele(12) + '.' + (Date.now() + POW_SURE);
+  json(res, 200, { algoritma: 'SHA-256', tuz, zorluk: z, imza: powImza(tuz, z) });
+}, { acik: true });
+
+/* ---------- e-posta adresi: kişi kendi adresini ekler, gelen kodla doğrular ---------- */
+yol('POST', /^\/api\/eposta$/, async (req, res, p, b, k) => {
+  const e = String(b.eposta || '').trim();
+  if (!epostaGecerli(e)) return hata(res, 400, 'Geçerli bir e-posta adresi yaz (ör. ad@ornek.com).');
+  if (!epostaAyar()) return hata(res, 503, 'Bu sunucuda e-posta gönderimi kurulu değil; bir yöneticiye söyle (Yönetim → E-posta).');
+  const dk = sinirli('eposta:' + k.id, 5, SAAT);
+  if (dk) return hata(res, 429, 'Çok fazla kod istendi. ' + dk + ' dakika sonra yeniden dene.');
+  basarisiz('eposta:' + k.id, 5, SAAT);   // saatte en fazla 5 kod
+  const kod = kodUret(k.id, 'eposta', e.toLowerCase());
+  const r = await epostaGonder(e, 'White Note doğrulama kodun: ' + kod,
+    'Merhaba ' + k.gorunen + ',\n\n@' + k.ad + ' hesabına bu e-posta adresini eklemek için doğrulama kodun:\n\n    ' + kod +
+    '\n\nKod 15 dakika geçerli. Bu adres doğrulanınca "Şifremi unuttum" ile şifre sıfırlama kodları buraya gelir.', k.id, ipOf(req));
+  if (r.hata) { Q("DELETE FROM kod WHERE kullanici = ? AND amac = 'eposta'").run(k.id); return hata(res, 502, r.hata); }
+  json(res, 200, { tamam: true });
+});
+yol('POST', /^\/api\/eposta\/dogrula$/, (req, res, p, b, k) => {
+  const dk = sinirli('eposta-kod:' + k.id, 10, DK15);
+  if (dk) return hata(res, 429, 'Çok fazla deneme. ' + dk + ' dakika sonra yeniden dene.');
+  const r = kodDogrula(k.id, 'eposta', b.kod);
+  if (!r || !epostaGecerli(r.deger || '')) { basarisiz('eposta-kod:' + k.id, 10, DK15); return hata(res, 400, 'Kod yanlış ya da süresi dolmuş.'); }
+  if (Q('SELECT 1 FROM kullanici WHERE eposta = ? AND eposta_onay = 1 AND id <> ?').get(r.deger, k.id)) return hata(res, 409, 'Bu e-posta adresi başka bir hesapta kayıtlı.');
+  Q('UPDATE kullanici SET eposta = ?, eposta_onay = 1 WHERE id = ?').run(r.deger, k.id);
+  gunluk('eposta-dogrulandi', k.id, ipOf(req), r.deger);
+  json(res, 200, { tamam: true, eposta: r.deger });
+});
+yol('POST', /^\/api\/eposta\/kaldir$/, (req, res, p, b, k) => {
+  Q('UPDATE kullanici SET eposta = NULL, eposta_onay = 0 WHERE id = ?').run(k.id);
+  Q("DELETE FROM kod WHERE kullanici = ? AND amac = 'eposta'").run(k.id);
+  gunluk('eposta-kaldirildi', k.id, ipOf(req));
+  json(res, 200, { tamam: true });
+});
+
+/* ---------- şifremi unuttum: doğrulanmış e-postaya 6 haneli kod gider, kodla yeni şifre konur ----------
+   Cevap, hesap var olsun olmasın aynıdır (hangi kullanıcı adlarının / adreslerin kayıtlı olduğu öğrenilemez);
+   gönderim arka planda yapılır, süre farkından da anlaşılmaz. İki adımlı doğrulama açıksa girişte kod yine sorulur. */
+function sifirlanacakKullanici(x) {
+  x = String(x || '').trim().toLowerCase().slice(0, 254);
+  if (!x) return null;
+  return x.includes('@') ? Q('SELECT * FROM kullanici WHERE eposta = ? AND eposta_onay = 1').get(x)
+    : AD_RE.test(x) ? Q('SELECT * FROM kullanici WHERE ad = ?').get(x) : null;
+}
+yol('POST', /^\/api\/sifre-unuttum$/, (req, res, p, b) => {
+  const ip = ipOf(req);
+  const dk = sinirli('sifirla:' + ip, 10, SAAT);
+  if (dk) return hata(res, 429, 'Çok fazla deneme. ' + dk + ' dakika sonra yeniden dene.');
+  if (botMu(req, res, b, 'şifremi unuttum', 2000)) return;
+  if (!epostaAyar()) return json(res, 200, { tamam: true, epostaYok: true });
+  basarisiz('sifirla:' + ip, 10, SAAT);   // bir adresten saatte en fazla 10 istek
+  const k = sifirlanacakKullanici(b.ad);
+  const yazili = String(b.ad || '').trim().toLowerCase().slice(0, 64);
+  if (!k || k.kapali || !k.eposta || !k.eposta_onay) {
+    gunluk('sifirlama-istegi', k ? k.id : yazili, ip, !k ? 'böyle bir hesap yok' : k.kapali ? 'hesap kapalı' : 'doğrulanmış e-posta yok');
+  } else if (sinirli('sifirla-k:' + k.id, 3, SAAT)) {
+    gunluk('sifirlama-istegi', k.id, ip, 'saatte 3 istek sınırı: kod gönderilmedi');
+  } else {
+    basarisiz('sifirla-k:' + k.id, 3, SAAT);
+    const kod = kodUret(k.id, 'sifirla');
+    gunluk('sifirlama-istegi', k.id, ip, 'kod gönderiliyor');
+    epostaGonder(k.eposta, 'White Note şifre sıfırlama kodun: ' + kod,
+      'Merhaba ' + k.gorunen + ',\n\n@' + k.ad + ' hesabının şifresini sıfırlamak için kodun:\n\n    ' + kod +
+      '\n\nKod 15 dakika geçerli; White Note\'ta "Şifremi unuttum" penceresine yaz ve yeni şifreni belirle.\n' +
+      'İstek ' + ip + ' adresinden geldi. Bunu sen istemediysen bu e-postayı yok say: şifren değişmez.', k.id, ip).catch(() => {});
+  }
+  json(res, 200, { tamam: true });
+}, { acik: true });
+yol('POST', /^\/api\/sifre-sifirla$/, async (req, res, p, b) => {
+  const ip = ipOf(req);
+  const dk = sinirli('sifirla:' + ip, 10, SAAT);
+  if (dk) return hata(res, 429, 'Çok fazla deneme. ' + dk + ' dakika sonra yeniden dene.');
+  if (botMu(req, res, b, 'şifre sıfırlama', 0)) return;
+  const k = sifirlanacakKullanici(b.ad);
+  const gecersiz = () => { basarisiz('sifirla:' + ip, 10, SAAT); gunluk('sifirlama-hatali', k ? k.id : String(b.ad || '').slice(0, 64), ip); return hata(res, 400, 'Kod yanlış ya da süresi dolmuş.'); };
+  if (!k || k.kapali) return gecersiz();
+  const u = sifreUygun(b.yeni, k.ad);
+  if (u) return hata(res, 400, u);   // kod harcanmadan önce şifre denetlenir
+  if (!kodDogrula(k.id, 'sifirla', b.kod)) return gecersiz();
+  const yeni = await sifreIsi(res, 'ad:' + k.ad, () => sifreOzetA(b.yeni));
+  if (!yeni) return;
+  Q('UPDATE kullanici SET sifre = ?, oturum_surum = oturum_surum + 1 WHERE id = ?').run(yeni, k.id);
+  Q('DELETE FROM oturum WHERE kullanici = ?').run(k.id);
+  akisKapat(d => d.kid === k.id);
+  deneme.delete('ad:' + k.ad);   // çok yanlış denemeden kilitlendiyse açılır
+  gunluk('sifre-sifirlandi-eposta', k.id, ip);
+  kullaniciyaEposta(k, 'White Note: şifren sıfırlandı', 'Merhaba ' + k.gorunen + ',\n\n@' + k.ad + ' hesabının şifresi e-postayla gelen kodla sıfırlandı (' +
+    new Date().toLocaleString('tr-TR') + ', adres ' + ip + '). Bütün cihazlardaki oturumların kapandı.\n\nBunu sen yapmadıysan hemen bir yöneticiye haber ver.', ip);
+  json(res, 200, { tamam: true });
+}, { acik: true });
 
 /* İki adımlı doğrulama: önce gizli anahtar gösterilir (uygulamaya eklenir), ilk kodla açılır */
 const bekleyenTotp = new Map();   // kullanıcı -> { gizli, bitis }
@@ -626,6 +996,7 @@ yol('POST', /^\/api\/davet-bak$/, (req, res, p, b) => {
   const ip = ipOf(req);
   const dk = sinirli('kayit:' + ip, 10, SAAT);
   if (dk) return hata(res, 429, 'Çok fazla deneme. ' + dk + ' dakika sonra yeniden dene.');
+  if (botMu(req, res, b, 'davet', 0)) return;
   const dv = davetBul(b.davet);
   if (!dv) { basarisiz('kayit:' + ip, 10, SAAT); return hata(res, 400, 'Davet kodu geçersiz ya da süresi dolmuş.'); }
   const e = Q('SELECT ad FROM ekip WHERE id = ?').get(dv.ekip);
@@ -637,6 +1008,7 @@ yol('POST', /^\/api\/kayit$/, async (req, res, p, b) => {
   const ip = ipOf(req);
   const dk = sinirli('kayit:' + ip, 10, SAAT);
   if (dk) return hata(res, 429, 'Çok fazla deneme. ' + dk + ' dakika sonra yeniden dene.');
+  if (botMu(req, res, b, 'hesap açma', 2000)) return;
   const dv = davetBul(b.davet);
   if (!dv) { basarisiz('kayit:' + ip, 10, SAAT); return hata(res, 400, 'Davet kodu geçersiz ya da süresi dolmuş.'); }
   const ad = String(b.ad || '').trim().toLowerCase(), gorunen = metin(b.gorunen, 60) || ad;
@@ -904,14 +1276,15 @@ const yonetimKaydi = (olay, hedef, k, req, ek) => gunluk(olay, hedef, ipOf(req),
 yol('GET', /^\/api\/yonetim\/kullanicilar$/, (req, res, p, b, k) => {
   if (yoneticiDegil(res, k)) return;
   const s = Date.now();
-  const L = Q(`SELECT k.id, k.ad, k.gorunen, k.yonetici, k.totp IS NOT NULL AS iki, k.kapali, k.olusturma,
+  const L = Q(`SELECT k.id, k.ad, k.gorunen, k.yonetici, k.totp IS NOT NULL AS iki, k.kapali, k.olusturma, k.eposta, k.eposta_onay,
       (SELECT COUNT(*) FROM oturum o WHERE o.kullanici = k.id AND o.bitis > ? AND o.surum = k.oturum_surum AND o.olusturma > ?) AS oturum,
       (SELECT COUNT(*) FROM uye u WHERE u.kullanici = k.id) AS ekip,
       (SELECT MAX(g.zaman) FROM gunluk g WHERE g.kim = k.id AND g.olay = 'giris') AS son
     FROM kullanici k ORDER BY k.ad`).all(s, s - OTURUM_EN_UZUN);
-  json(res, 200, { ben: k.id, onay: onayKalan(k), kullanicilar: L.map(x => ({
+  json(res, 200, { ben: k.id, onay: onayKalan(k), eposta: !!epostaAyar(), kullanicilar: L.map(x => ({
     id: x.id, ad: x.ad, gorunen: x.gorunen, yonetici: !!x.yonetici, totp: !!x.iki, kapali: !!x.kapali,
-    olusturma: x.olusturma, oturum: x.oturum, ekip: x.ekip, songiris: x.son || 0 })) });
+    olusturma: x.olusturma, oturum: x.oturum, ekip: x.ekip, songiris: x.son || 0,
+    eposta: x.eposta || '', epostaOnay: !!x.eposta_onay })) });
 });
 yol('POST', /^\/api\/yonetim\/onay$/, async (req, res, p, b, k) => {
   if (yoneticiDegil(res, k)) return;
@@ -943,17 +1316,21 @@ yol('POST', /^\/api\/yonetim\/kullanici$/, async (req, res, p, b, k) => {
   if (!AD_RE.test(ad)) return hata(res, 400, 'Kullanıcı adı 3–32 karakter olmalı: küçük harf, rakam, nokta, alt çizgi, tire.');
   const u = sifreUygun(b.sifre, ad);
   if (u) return hata(res, 400, u);
+  // isteğe bağlı e-posta: yöneticinin yazdığı adres doğrulanmış sayılır (şifremi unuttum hemen çalışsın)
+  const ep = String(b.eposta || '').trim().toLowerCase();
+  if (ep && !epostaGecerli(ep)) return hata(res, 400, 'E-posta adresi geçersiz.');
+  if (ep && Q('SELECT 1 FROM kullanici WHERE eposta = ? AND eposta_onay = 1').get(ep)) return hata(res, 409, 'Bu e-posta adresi başka bir hesapta kayıtlı.');
   if (Q('SELECT 1 FROM kullanici WHERE ad = ?').get(ad)) return hata(res, 409, 'Bu kullanıcı adı alınmış.');
   const ozetli = await sifreIsi(res, 'kayit-ad:' + ad, () => sifreOzetA(b.sifre));
   if (!ozetli) return;
   const id = yeniId(), s = Date.now();
   const ok = tx(() => {
     if (Q('SELECT 1 FROM kullanici WHERE ad = ?').get(ad)) return false;
-    Q('INSERT INTO kullanici (id, ad, gorunen, sifre, olusturma, yonetici) VALUES (?, ?, ?, ?, ?, ?)').run(id, ad, gorunen, ozetli, s, yon ? 1 : 0);
+    Q('INSERT INTO kullanici (id, ad, gorunen, sifre, olusturma, yonetici, eposta, eposta_onay) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(id, ad, gorunen, ozetli, s, yon ? 1 : 0, ep || null, ep ? 1 : 0);
     return true;
   })();
   if (!ok) return hata(res, 409, 'Bu kullanıcı adı alınmış.');
-  yonetimKaydi('kullanici-eklendi', id, k, req, yon ? 'yönetici olarak' : '');
+  yonetimKaydi('kullanici-eklendi', id, k, req, (yon ? 'yönetici olarak' : '') + (ep ? (yon ? ' · ' : '') + 'e-posta ' + ep : ''));
   json(res, 200, { tamam: true, id });
 });
 yol('POST', new RegExp('^/api/yonetim/kullanici/' + KUL + '/sifre$'), async (req, res, p, b, k) => {
@@ -970,6 +1347,9 @@ yol('POST', new RegExp('^/api/yonetim/kullanici/' + KUL + '/sifre$'), async (req
   akisKapat(d => d.kid === h.id);
   deneme.delete('ad:' + h.ad);   // çok yanlış denemeden kilitlendiyse açılır
   yonetimKaydi('sifre-sifirlandi', h.id, k, req);
+  kullaniciyaEposta(h, 'White Note: şifren bir yönetici tarafından sıfırlandı', 'Merhaba ' + h.gorunen + ',\n\n@' + h.ad +
+    ' hesabının şifresini yönetici @' + k.ad + ' sıfırladı (' + new Date().toLocaleString('tr-TR') + '). Yeni şifreni yöneticiden öğren; ' +
+    'girince Hesap bölümünden değiştir. Bütün cihazlardaki oturumların kapandı.', ipOf(req));
   json(res, 200, { tamam: true });
 });
 yol('POST', new RegExp('^/api/yonetim/kullanici/' + KUL + '/islem$'), (req, res, p, b, k) => {
@@ -1027,13 +1407,135 @@ yol('GET', new RegExp('^/api/yonetim/kullanici/' + KUL + '/oturumlar$'), (req, r
     .filter(x => x.surum === h.oturum_surum && s - x.olusturma <= OTURUM_EN_UZUN);
   json(res, 200, { oturumlar: L.map(x => ({ olusturma: x.olusturma, bitis: x.bitis, ajan: x.ajan, bu: x.ozet === k.ozet })) });
 });
+/* Kayıtlar (yalnız yöneticiler): güvenlik ve sistem olayları; türe, metne (kişi, adres, ayrıntı) ve tarihe göre süzülür.
+   ?csv=1 ile süzülen kayıtlar (en çok 10 000) CSV dosyası olarak iner. Son 24 saatin özeti de döner. */
+const OLAY_GRUPLARI = {
+  giris: ['giris', 'giris-hatali', 'totp-hatali', 'kilitlendi'],
+  hesap: ['kayit', 'kullanici-eklendi', 'sifre-degisti', 'sifre-sifirlandi', 'sifre-sifirlandi-eposta', 'sifirlama-istegi', 'sifirlama-hatali',
+    'totp-acildi', 'totp-kapandi', 'totp-kapatildi', 'kullanici-kapatildi', 'kullanici-acildi', 'eposta-dogrulandi', 'eposta-kaldirildi', 'eposta-yonetici'],
+  ekip: ['ekip-kuruldu', 'katildi', 'davet', 'davet-iptal', 'uye-degisti'],
+  yonetim: ['yonetim-onay', 'yonetim-onay-hatali', 'yonetici-yapildi', 'yoneticilik-alindi', 'oturumlar-kapandi', 'engel-kaldirildi', 'eposta-ayar', 'kayit-indirildi'],
+  eposta: ['eposta-gonderildi', 'eposta-hatasi', 'eposta-test'],
+  bot: ['bot-engellendi', 'hiz-siniri', 'kilitlendi', 'giris-hatali', 'sifirlama-hatali'],
+  sistem: ['yedek', 'yedek-hatasi', 'sunucu-basladi', 'sunucu-hatasi']
+};
+function olaySuzgeci(url) {
+  const kos = [], arg = [];
+  const tur = url.searchParams.get('tur') || '';
+  if (OLAY_GRUPLARI[tur]) { kos.push('olay IN (' + OLAY_GRUPLARI[tur].map(() => '?').join(',') + ')'); arg.push(...OLAY_GRUPLARI[tur]); }
+  else if (tur === 'kotu') { kos.push("(olay LIKE '%hatali%' OR olay LIKE '%hatasi%' OR olay IN ('kilitlendi','bot-engellendi','hiz-siniri'))"); }
+  const ara = String(url.searchParams.get('ara') || '').trim().slice(0, 80);
+  if (ara) {
+    const kalip = '%' + ara.replace(/[\\%_]/g, '\\$&') + '%';
+    const idler = Q("SELECT id FROM kullanici WHERE ad LIKE ? ESCAPE '\\' OR gorunen LIKE ? ESCAPE '\\'").all(kalip, kalip).map(x => x.id).slice(0, 50);
+    kos.push("(olay LIKE ? ESCAPE '\\' OR kim LIKE ? ESCAPE '\\' OR ip LIKE ? ESCAPE '\\' OR ayrinti LIKE ? ESCAPE '\\'" + (idler.length ? ' OR kim IN (' + idler.map(() => '?').join(',') + ')' : '') + ')');
+    arg.push(kalip, kalip, kalip, kalip, ...idler);
+  }
+  const bas = +url.searchParams.get('bas') || 0, bit = +url.searchParams.get('bit') || 0;
+  if (bas > 0) { kos.push('zaman >= ?'); arg.push(bas); }
+  if (bit > 0) { kos.push('zaman < ?'); arg.push(bit); }
+  return { kos, arg };
+}
 yol('GET', /^\/api\/yonetim\/olaylar$/, (req, res, p, b, k, rol, url) => {
   if (yoneticiDegil(res, k)) return;
   const once = Math.min(+url.searchParams.get('once') || Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER);
-  const L = Q('SELECT zaman, olay, kim, ip, ayrinti FROM gunluk WHERE zaman < ? ORDER BY zaman DESC LIMIT 101').all(once);
+  const { kos, arg } = olaySuzgeci(url);
   const adlar = new Map(Q('SELECT id, ad FROM kullanici').all().map(x => [x.id, x.ad]));
-  json(res, 200, { dahaVar: L.length > 100, olaylar: L.slice(0, 100).map(x => ({
-    zaman: x.zaman, olay: x.olay, kim: adlar.get(x.kim) || x.kim || '', ip: x.ip || '', ayrinti: x.ayrinti || '' })) });
+  const disa = x => ({ zaman: x.zaman, olay: x.olay, kim: adlar.get(x.kim) || x.kim || '', ip: x.ip || '', ayrinti: x.ayrinti || '' });
+  if (url.searchParams.get('csv') === '1') {
+    const L = Q('SELECT zaman, olay, kim, ip, ayrinti FROM gunluk' + (kos.length ? ' WHERE ' + kos.join(' AND ') : '') + ' ORDER BY zaman DESC LIMIT 10000').all(...arg);
+    // Excel'de formül sayılmasın diye = + - @ ile başlayan hücrelerin başına ' eklenir
+    const hucre = v => { let s = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+    const satirlar = ['zaman;olay;kim;adres;ayrinti'].concat(L.map(disa).map(x =>
+      [new Date(x.zaman).toLocaleString('tr-TR'), x.olay, x.kim, x.ip, x.ayrinti].map(hucre).join(';')));
+    const govdeB = Buffer.from('﻿' + satirlar.join('\r\n') + '\r\n', 'utf8');
+    gunluk('kayit-indirildi', k.id, ipOf(req), L.length + ' satır');
+    guvenlikBasliklari(res);
+    res.wnYanit = true;
+    res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Length': govdeB.length,
+      'Content-Disposition': 'attachment; filename="whitenote-kayitlar-' + new Date().toISOString().slice(0, 10) + '.csv"' });
+    return res.end(govdeB);
+  }
+  const L = Q('SELECT zaman, olay, kim, ip, ayrinti FROM gunluk WHERE zaman < ?' + (kos.length ? ' AND ' + kos.join(' AND ') : '') + ' ORDER BY zaman DESC LIMIT 101').all(once, ...arg);
+  const ozetSatir = Q('SELECT olay, COUNT(*) AS n FROM gunluk WHERE zaman > ? GROUP BY olay').all(Date.now() - GUN);
+  const say = (...adlar2) => ozetSatir.filter(x => adlar2.includes(x.olay)).reduce((t, x) => t + x.n, 0);
+  json(res, 200, { dahaVar: L.length > 100, olaylar: L.slice(0, 100).map(disa),
+    ozet: { giris: say('giris'), hataliGiris: say('giris-hatali', 'totp-hatali'), bot: say('bot-engellendi', 'hiz-siniri'),
+      kilit: say('kilitlendi'), eposta: say('eposta-gonderildi'), epostaHata: say('eposta-hatasi'), hata: say('sunucu-hatasi', 'yedek-hatasi') } });
+});
+
+/* Şu an engelli olanlar: çok hatalı deneme yüzünden kilitlenen adresler / kullanıcı adları, hız sınırını aşanlar, bot belirtisi */
+const ENGEL_TURU = { 'ip': 'Adres (giriş)', 'ad': 'Kullanıcı adı', 'kayit': 'Adres (davet / hesap açma)', 'sifirla': 'Adres (şifremi unuttum)',
+  'sifirla-k': 'Hesap (şifremi unuttum)', 'eposta': 'Hesap (e-posta kodu)', 'eposta-kod': 'Hesap (e-posta doğrulama)' };
+yol('GET', /^\/api\/yonetim\/engeller$/, (req, res, p, b, k) => {
+  if (yoneticiDegil(res, k)) return;
+  const s = Date.now(), L = [];
+  for (const [anahtar, x] of deneme) {
+    if (!(x.kilit > s)) continue;
+    const i = anahtar.indexOf(':'), tur = anahtar.slice(0, i);
+    let deger = anahtar.slice(i + 1);
+    if (/^(sifirla-k|eposta|eposta-kod)$/.test(tur)) { const u = Q('SELECT ad FROM kullanici WHERE id = ?').get(deger); if (u) deger = '@' + u.ad; }
+    L.push({ anahtar, tur: ENGEL_TURU[tur] || tur, deger, deneme: x.n, kalanDk: Math.ceil((x.kilit - s) / 60000) });
+  }
+  for (const [ip, x] of hiz) if (x.y && s - x.t < 60000) L.push({ anahtar: 'hiz:' + ip, tur: 'Hız sınırı (1 dk)', deger: ip, deneme: x.h, kalanDk: 1 });
+  const botlar = [...botSayac].filter(([, x]) => s - x.t < SAAT).map(([ip, x]) => ({ ip, n: x.n, zorluk: powZorluk(ip) }));
+  json(res, 200, { engeller: L.slice(0, 200), botlar: botlar.slice(0, 100) });
+});
+yol('POST', /^\/api\/yonetim\/engel-kaldir$/, (req, res, p, b, k) => {
+  if (yoneticiDegil(res, k, true)) return;
+  const a = String(b.anahtar || '').slice(0, 200);
+  let oldu = false;
+  if (a.startsWith('hiz:')) oldu = hiz.delete(a.slice(4));
+  else if (a.startsWith('bot:')) oldu = botSayac.delete(a.slice(4));
+  else oldu = deneme.delete(a);
+  if (!oldu) return hata(res, 404, 'Bu engel artık yok.');
+  yonetimKaydi('engel-kaldirildi', null, k, req, a);
+  json(res, 200, { tamam: true });
+});
+
+/* E-posta ayarları (SMTP). Şifre hiç geri gönderilmez; boş bırakılırsa eskisi korunur. */
+yol('GET', /^\/api\/yonetim\/eposta$/, (req, res, p, b, k) => {
+  if (yoneticiDegil(res, k)) return;
+  const a = epostaAyar();
+  json(res, 200, { kurulu: !!a, ayar: a ? { sunucu: a.sunucu, port: +a.port, guvenlik: a.guvenlik === 'ssl' ? 'ssl' : 'starttls', kullanici: a.kullanici || '',
+    gonderen: a.gonderen, gonderenAd: a.gonderenAd || '', sifreVar: !!a.sifre } : null });
+});
+yol('POST', /^\/api\/yonetim\/eposta$/, (req, res, p, b, k) => {
+  if (yoneticiDegil(res, k, true)) return;
+  if (b.kaldir === true) { try { fs.rmSync(EPOSTA_DOSYA, { force: true }); } catch (e) {} yonetimKaydi('eposta-ayar', null, k, req, 'kaldırıldı'); return json(res, 200, { tamam: true }); }
+  const eski = epostaAyar() || {};
+  const a = { sunucu: String(b.sunucu || '').trim(), port: Math.floor(+b.port), guvenlik: b.guvenlik === 'ssl' ? 'ssl' : 'starttls',
+    kullanici: String(b.kullanici || '').trim().slice(0, 254), sifre: typeof b.sifre === 'string' && b.sifre ? b.sifre.slice(0, 500) : (eski.sifre || ''),
+    gonderen: String(b.gonderen || '').trim(), gonderenAd: metin(b.gonderenAd, 60) || 'White Note' };
+  if (!SUNUCU_ADI_RE.test(a.sunucu)) return hata(res, 400, 'SMTP sunucusunun adı geçersiz (ör. smtp.gmail.com).');
+  if (!(a.port > 0 && a.port < 65536)) return hata(res, 400, 'Bağlantı noktası 1–65535 arasında olmalı (SSL: 465, STARTTLS: 587).');
+  if (!epostaGecerli(a.gonderen)) return hata(res, 400, 'Gönderen e-posta adresi geçersiz.');
+  if (/[\r\n\0]/.test(a.kullanici + a.sifre)) return hata(res, 400, 'Kullanıcı adında ya da şifrede geçersiz karakter var.');
+  epostaAyarYaz(a);
+  yonetimKaydi('eposta-ayar', null, k, req, a.sunucu + ':' + a.port + ' · ' + a.gonderen);
+  json(res, 200, { tamam: true });
+});
+yol('POST', /^\/api\/yonetim\/eposta\/test$/, async (req, res, p, b, k) => {
+  if (yoneticiDegil(res, k, true)) return;
+  const kime = String(b.kime || '').trim();
+  if (!epostaGecerli(kime)) return hata(res, 400, 'Test e-postasının gideceği adresi yaz.');
+  gunluk('eposta-test', k.id, ipOf(req), kime);
+  const r = await epostaGonder(kime, 'White Note test e-postası', 'Merhaba,\n\nBu, White Note sunucusunun e-posta ayarlarını denemek için gönderilen bir test e-postası. ' +
+    'Bunu okuyorsan ayarlar doğru: "Şifremi unuttum" kodları ve güvenlik bildirimleri gönderilebilir.\n\nGönderen yönetici: @' + k.ad, k.id, ipOf(req));
+  if (r.hata) return hata(res, 502, r.hata);
+  json(res, 200, { tamam: true });
+});
+/* Yönetici bir kişinin e-postasını yazar (doğrulanmış sayılır) ya da kaldırır */
+yol('POST', new RegExp('^/api/yonetim/kullanici/' + KUL + '/eposta$'), (req, res, p, b, k) => {
+  if (yoneticiDegil(res, k, true)) return;
+  const h = Q('SELECT id FROM kullanici WHERE id = ?').get(p[1]);
+  if (!h) return hata(res, 404, 'Böyle bir kullanıcı yok.');
+  const ep = String(b.eposta || '').trim().toLowerCase();
+  if (ep && !epostaGecerli(ep)) return hata(res, 400, 'E-posta adresi geçersiz.');
+  if (ep && Q('SELECT 1 FROM kullanici WHERE eposta = ? AND eposta_onay = 1 AND id <> ?').get(ep, h.id)) return hata(res, 409, 'Bu e-posta adresi başka bir hesapta kayıtlı.');
+  Q('UPDATE kullanici SET eposta = ?, eposta_onay = ? WHERE id = ?').run(ep || null, ep ? 1 : 0, h.id);
+  yonetimKaydi('eposta-yonetici', h.id, k, req, ep || 'kaldırıldı');
+  json(res, 200, { tamam: true });
 });
 
 const TURLER = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -1138,6 +1640,7 @@ async function istek(req, res) {
     return dosya(req, res, url);
   }
   const r = API.find(x => x.yontem === req.method && x.desen.test(url.pathname));
+  if (hizAsildi(ipOf(req), !r || !!r.opt.acik, req.method + ' ' + url.pathname.slice(0, 80))) return hata(res, 429, 'Çok fazla istek; biraz bekleyip yeniden dene.');
   if (!r) return hata(res, 404, 'Bulunamadı.');
   const p = url.pathname.match(r.desen);
   if (req.method !== 'GET' && !ayniSite(req)) return hata(res, 403, 'İstek reddedildi (başka siteden).');
@@ -1155,7 +1658,12 @@ async function istek(req, res) {
     }
   }
   try { await r.fn(req, res, p, b, k, rol, url); }
-  catch (e) { console.error(e); if (!res.headersSent && !res.wnYanit) hata(res, 500, 'Sunucuda bir hata oldu.'); }
+  catch (e) {
+    console.error(e);
+    // yöneticinin Kayıtlar bölümünde görünsün (istek gövdesi yazılmaz, yalnız yol ve hata iletisi)
+    gunluk('sunucu-hatasi', k ? k.id : null, ipOf(req), req.method + ' ' + url.pathname.slice(0, 80) + ': ' + String(e && e.message || e).slice(0, 180));
+    if (!res.headersSent && !res.wnYanit) hata(res, 500, 'Sunucuda bir hata oldu.');
+  }
 }
 
 /* ---------- yedek: her gece; son 14 gün, son 8 haftanın ve son 12 ayın birer yedeği saklanır ---------- */
@@ -1341,7 +1849,11 @@ else {
   sunucu.keepAliveTimeout = 30000;
   sunucu.maxConnections = 1000;
   { const s0 = sayfa(); if (s0) sikiHazirla('index', s0.etag, s0.buf); }   // ilk ziyaretçiye sıkıştırılmış gitsin
-  sunucu.listen(AYAR.port, AYAR.host, () => console.log('White Note sunucusu: http://' + AYAR.host + ':' + AYAR.port + ' · veri: ' + AYAR.veri + ' · uygulama: ' + AYAR.uygulama));
+  sunucu.listen(AYAR.port, AYAR.host, () => {
+    console.log('White Note sunucusu: http://' + AYAR.host + ':' + AYAR.port + ' · veri: ' + AYAR.veri + ' · uygulama: ' + AYAR.uygulama);
+    const s0 = sayfa();
+    gunluk('sunucu-basladi', null, null, 'sayfa sürümü ' + (s0 ? s0.surum : '?') + ' · Node ' + process.version + ' · e-posta ' + (epostaAyar() ? 'kurulu' : 'kurulu değil'));
+  });
   geceYedegi();
   const kapat = () => { sunucu.close(); for (const set of dinleyiciler.values()) for (const d of set) { try { d.res.end(); } catch (e) {} } try { db.close(); } catch (e) {} process.exit(0); };
   process.on('SIGTERM', kapat);

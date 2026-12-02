@@ -2037,6 +2037,19 @@
   .adm-olay.kotu { background: var(--danger-soft); }
   .adm-olay .adm-z { color: var(--muted); grid-row: span 2; white-space: nowrap; }
   .adm-olay small { grid-column: 2; color: var(--muted); overflow-wrap: anywhere; }
+  /* Kayıtlar: son 24 saatin özeti, tür süzgeci, arama, engellenenler */
+  .adm-ozet { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0.4rem; margin: 0 0 0.8rem; }
+  .adm-ozet div { background: var(--paper-2); border-radius: var(--r); padding: 0.4rem 0.55rem; font-size: 0.78rem; color: var(--muted); line-height: 1.3; }
+  .adm-ozet b { display: block; font-size: 1.05rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .adm-ozet .kotu b { color: var(--danger); }
+  .adm-suz { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0 0 0.6rem; }
+  .adm-suz button { font: inherit; font-size: 0.8rem; padding: 0.25rem 0.65rem; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--ink-2); cursor: pointer; min-height: 30px; }
+  .adm-suz button.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .adm-engel { display: flex; align-items: center; gap: 0.6rem; font-size: 0.82rem; padding: 0.35rem 0.55rem; border-radius: var(--r); background: var(--danger-soft); margin-bottom: 0.3rem; }
+  .adm-engel span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .adm-ep-durum { font-size: 0.85rem; margin: 0 0 0.7rem; }
+  /* Bot koruması: insanların görmediği, botların doldurduğu alan (bal küpü) */
+  .wn-bal { position: absolute !important; left: -10000px !important; top: auto; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
   .team-msg code { font-size: 0.85rem; background: var(--paper); border: 1px solid var(--line); border-radius: 4px; padding: 0 0.3rem; user-select: all; overflow-wrap: anywhere; }
   /* Kişi atama, yorumlar, etkinlik ve not geçmişi */
   .er-head-icon .ico { width: 12px; height: 12px; vertical-align: -2px; margin-right: 1px; }
@@ -24645,7 +24658,8 @@ service cloud.firestore {
   function srvSetMe(r) {   // /api/ben cevabı
     const k = r && r.kullanici;
     if (!k || !SAFE_UID.test(k.id || '')) return null;
-    const me = { id: k.id, ad: String(k.ad || '').slice(0, 40), gorunen: String(k.gorunen || k.ad || '').slice(0, 60), totp: !!k.totp, yonetici: !!k.yonetici };
+    const me = { id: k.id, ad: String(k.ad || '').slice(0, 40), gorunen: String(k.gorunen || k.ad || '').slice(0, 60), totp: !!k.totp, yonetici: !!k.yonetici,
+      eposta: String(k.eposta || '').slice(0, 254), epostaOnay: !!k.epostaOnay };
     localSet('pref:sben', JSON.stringify(me));
     if (Array.isArray(r.ekipler)) {
       localSet('pref:steams', JSON.stringify(r.ekipler.filter(e => e && SRV_ID_RE.test(e.id || '')).slice(0, 200)
@@ -25222,12 +25236,86 @@ service cloud.firestore {
     const m = /katil=([A-Za-z0-9_-]{20,40})(?![A-Za-z0-9_-])/.exec(s) || /^([A-Za-z0-9_-]{20,40})$/.exec(s);
     return m ? m[1] : '';
   }
+  /* SHA-256 (saf JavaScript). Ev ağı modunda sayfa http ile açıldığı için tarayıcının crypto.subtle'ı yok;
+     davet kimliği ve bot koruması bulmacası (işlem kanıtı) bununla hesaplanır. */
+  const SHA_K = new Uint32Array([
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
+    0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,
+    0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
+    0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2]);
+  const shaW = new Uint32Array(64);
+  function sha256Bytes(m) {   // m: Uint8Array → Uint8Array(32)
+    const n = m.length, blok = ((n + 9 + 63) >> 6) << 6, b = new Uint8Array(blok);
+    b.set(m); b[n] = 0x80;
+    const bit = n * 8;
+    b[blok - 4] = bit >>> 24; b[blok - 3] = bit >>> 16; b[blok - 2] = bit >>> 8; b[blok - 1] = bit;
+    b[blok - 5] = Math.floor(bit / 0x100000000);
+    let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a, h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+    const w = shaW;
+    for (let o = 0; o < blok; o += 64) {
+      for (let i = 0; i < 16; i++) w[i] = (b[o + 4 * i] << 24) | (b[o + 4 * i + 1] << 16) | (b[o + 4 * i + 2] << 8) | b[o + 4 * i + 3];
+      for (let i = 16; i < 64; i++) {
+        const x = w[i - 15], y = w[i - 2];
+        const s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3);
+        const s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+      }
+      let a = h0, bb = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+      for (let i = 0; i < 64; i++) {
+        const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+        const t1 = (h + S1 + ((e & f) ^ (~e & g)) + SHA_K[i] + w[i]) | 0;
+        const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+        const t2 = (S0 + ((a & bb) ^ (a & c) ^ (bb & c))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = bb; bb = a; a = (t1 + t2) | 0;
+      }
+      h0 = (h0 + a) | 0; h1 = (h1 + bb) | 0; h2 = (h2 + c) | 0; h3 = (h3 + d) | 0; h4 = (h4 + e) | 0; h5 = (h5 + f) | 0; h6 = (h6 + g) | 0; h7 = (h7 + h) | 0;
+    }
+    const out = new Uint8Array(32);
+    [h0, h1, h2, h3, h4, h5, h6, h7].forEach((v, i) => { out[4 * i] = v >>> 24; out[4 * i + 1] = v >>> 16; out[4 * i + 2] = v >>> 8; out[4 * i + 3] = v; });
+    return out;
+  }
   async function srvSha(s) {   // sunucunun davet kimliğiyle aynı: SHA-256, base64url
     try {
-      const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
+      const veri = new TextEncoder().encode(s);
+      const h = window.crypto && crypto.subtle ? new Uint8Array(await crypto.subtle.digest('SHA-256', veri)) : sha256Bytes(veri);
       return btoa(String.fromCharCode.apply(null, h)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     } catch (e) { return ''; }
   }
+  /* Bot koruması: sunucunun verdiği bulmacayı çözer (SHA-256(tuz + sayı) ilk "zorluk" biti sıfır olan sayıyı bulur).
+     İnsan için ~0,1 sn; aynı adresten çok hatalı deneme gelirse sunucu zorluğu artırır. Sayfa donmasın diye arada nefes alır. */
+  async function srvPowCoz() {
+    const c = await srvApi('GET', 'pow', null, 10000);
+    const z = +c.zorluk, tuz = String(c.tuz || '');
+    if (!(z >= 1 && z <= 24) || !/^[A-Za-z0-9_-]{16}\.\d{13}$/.test(tuz)) throw { msg: 'Güvenlik denetimi başlatılamadı; yeniden dene.' };
+    const on = new TextEncoder().encode(tuz), tam = z >> 3, kalan = z & 7, maske = kalan ? (0xff << (8 - kalan)) & 0xff : 0;
+    const buf = new Uint8Array(on.length + 12);
+    buf.set(on);
+    let t0 = performance.now();
+    for (let sayi = 0; sayi < 50000000; sayi++) {
+      const s = String(sayi);
+      for (let i = 0; i < s.length; i++) buf[on.length + i] = s.charCodeAt(i);
+      const h = sha256Bytes(buf.subarray(0, on.length + s.length));
+      let ok = true;
+      for (let i = 0; i < tam; i++) if (h[i]) { ok = false; break; }
+      if (ok && (!maske || !(h[tam] & maske))) return { tuz: tuz, zorluk: z, imza: String(c.imza || ''), sayi: sayi };
+      if (performance.now() - t0 > 50) { await new Promise(r => setTimeout(r, 0)); t0 = performance.now(); }
+    }
+    throw { msg: 'Güvenlik denetimi tamamlanamadı; yeniden dene.' };
+  }
+  /* Herkese açık formlar (giriş, hesap açma, davet, şifremi unuttum): bulmaca çözümü, bal küpü alanı ve formun
+     ekranda kalma süresi isteğe eklenir. Sunucu yeni bir bulmaca isterse (zorluk arttı / süre doldu) bir kez yeniden dener. */
+  async function srvApiKorumali(p, body, ms) {
+    for (let tur = 0; tur < 2; tur++) {
+      const pow = await srvPowCoz();
+      const bal = el('sfBal');
+      const b = Object.assign({}, body || {}, { _pow: pow, _bal: bal ? bal.value : '', _sure: sp.formZaman ? Date.now() - sp.formZaman : undefined });
+      try { return await srvApi('POST', p, b, ms); }
+      catch (e) { if (tur === 0 && e && e.data && e.data.powYeniden && e.status === 400 && !/yenile/i.test(e.msg || '')) continue; throw e; }
+    }
+  }
+  const srvBalHTML = () => '<input class="wn-bal" id="sfBal" name="wn_web_adresi" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">';
   async function srvPanelLoad() {
     sp.offline = false;
     renderTeamPanel(true);
@@ -25250,7 +25338,7 @@ service cloud.firestore {
   }
   async function srvInviteInfo(inv) {
     try {
-      const r = await srvApi('POST', 'davet-bak', { davet: inv.code }, 8000);
+      const r = await srvApiKorumali('davet-bak', { davet: inv.code }, 8000);
       inv.info = { ad: String((r.ekip && r.ekip.ad) || 'Ekip').slice(0, 60), rol: srvRole(r.rol), bitis: +r.bitis || 0 };
     } catch (e) {
       if (!srvNetLike(e)) { inv.bad = true; inv.msg = e.msg; }
@@ -25297,8 +25385,31 @@ service cloud.firestore {
         '<button class="modal-btn primary" type="submit"' + srvDis() + '>Doğrula</button></form>' +
         '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-cancel-totp">Vazgeç</button></div>';
     }
+    if (!sp.formZaman) sp.formZaman = Date.now();   // bot koruması: formun ekranda kalma süresi
+    if (sp.view === 'forgot') {
+      const u = sp.unut || (sp.unut = { adim: 1, ad: sp.lastUser || '' });
+      h = '<div class="modal-section-label">Şifremi unuttum</div>';
+      if (u.adim === 1) {
+        return h + '<p class="team-hint">Kullanıcı adını ya da hesabına eklediğin e-posta adresini yaz. Hesabında doğrulanmış bir e-posta varsa oraya 6 haneli bir kod gönderilir.</p>' +
+          '<form class="team-form" data-sform="forgot" novalidate>' + srvBalHTML() +
+          '<input class="modal-tags-input" id="sfForgot" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="Kullanıcı adı ya da e-posta" aria-label="Kullanıcı adı ya da e-posta" value="' + escAttr(u.ad || '') + '" data-autofocus>' +
+          '<button class="modal-btn primary" type="submit"' + srvDis() + '>Kod gönder</button></form>' +
+          '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-unut-kodum">Kodum var</button>' +
+          '<button class="link-btn" type="button" data-tact="srv-mode-signin">Girişe dön</button></div>' +
+          '<p class="team-hint">E-postan yoksa ya da kod gelmiyorsa bir yönetici Yönetim bölümünden sana yeni şifre verebilir.</p>';
+      }
+      return h + '<p class="team-hint"><b>' + esc(u.ad) + '</b> hesabının e-postasına gelen 6 haneli kodu ve yeni şifreni yaz. Kod 15 dakika geçerli; gelmediyse istenmeyen (spam) klasörüne de bak.</p>' +
+        '<form class="team-form" data-sform="reset" novalidate>' + srvBalHTML() +
+        '<input type="text" autocomplete="username" value="' + escAttr(u.ad) + '" hidden tabindex="-1" aria-hidden="true">' +
+        '<input class="modal-tags-input" id="sfResetCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="E-postadaki 6 haneli kod" aria-label="Kod" data-autofocus>' +
+        '<input class="modal-tags-input" id="sfResetPass" type="password" autocomplete="new-password" maxlength="200" placeholder="Yeni şifre (en az 10 karakter)" aria-label="Yeni şifre">' +
+        '<input class="modal-tags-input" id="sfResetPass2" type="password" autocomplete="new-password" maxlength="200" placeholder="Yeni şifre (tekrar)" aria-label="Yeni şifre (tekrar)">' +
+        '<button class="modal-btn primary" type="submit"' + srvDis() + '>Şifreyi değiştir</button></form>' +
+        '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-unut-geri">Kodu yeniden gönder</button>' +
+        '<button class="link-btn" type="button" data-tact="srv-mode-signin">Girişe dön</button></div>';
+    }
     if (sp.view === 'register') {
-      h += '<form class="team-form" data-sform="register" novalidate>' +
+      h += '<form class="team-form" data-sform="register" novalidate>' + srvBalHTML() +
         (inv ? '' : '<input class="modal-tags-input" id="sfInvite" autocomplete="off" spellcheck="false" maxlength="300" placeholder="Davet kodu ya da bağlantısı" aria-label="Davet kodu" data-autofocus>') +
         '<input class="modal-tags-input" id="sfUser" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" placeholder="Kullanıcı adı (küçük harf, rakam, . _ -)" aria-label="Kullanıcı adı"' + (inv ? ' data-autofocus' : '') + '>' +
         '<input class="modal-tags-input" id="sfName" autocomplete="name" maxlength="60" placeholder="Görünen adın (ekipte görünür)" aria-label="Görünen ad">' +
@@ -25307,7 +25418,7 @@ service cloud.firestore {
         '<button class="modal-btn primary" type="submit"' + srvDis() + '>' + (inv ? 'Hesap aç ve katıl' : 'Hesap aç') + '</button></form>' +
         '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-mode-signin">Hesabım var: giriş yap</button></div>';
     } else {
-      h += '<form class="team-form" data-sform="signin" novalidate>' +
+      h += '<form class="team-form" data-sform="signin" novalidate>' + srvBalHTML() +
         '<input class="modal-tags-input" id="sfUser" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" placeholder="Kullanıcı adı" aria-label="Kullanıcı adı" data-autofocus>' +
         '<input class="modal-tags-input" id="sfPass" type="password" autocomplete="current-password" maxlength="200" placeholder="Şifre" aria-label="Şifre">' +
         '<button class="modal-btn primary" type="submit"' + srvDis() + '>Giriş yap</button></form>' +
@@ -25399,6 +25510,27 @@ service cloud.firestore {
     h += '<div class="modal-section-label">Görünen ad</div><form class="team-form" data-sform="name" novalidate>' +
       '<input class="modal-tags-input" id="sfDisp" autocomplete="name" maxlength="60" value="' + escAttr(me.gorunen || '') + '" aria-label="Görünen ad">' +
       '<button class="modal-btn" type="submit"' + srvDis() + '>Kaydet</button></form>';
+    // E-posta: "Şifremi unuttum" kodu ve güvenlik bildirimleri (yeni cihazdan giriş, şifre değişikliği) buraya gider
+    h += '<div class="modal-section-label">E-posta</div>';
+    const ep = sp.ep;
+    if (me.eposta && me.epostaOnay && !ep) {
+      h += '<p class="team-hint">Doğrulanmış adres: <b>' + esc(me.eposta) + '</b>. Şifreni unutursan sıfırlama kodu ve güvenlik bildirimleri (yeni bir cihazdan giriş, şifre değişikliği) buraya gelir.</p>' +
+        '<div class="team-row-acts"><button class="modal-btn" type="button" data-tact="srv-ep-degis">Değiştir</button>' +
+        '<button class="modal-btn danger" type="button" data-tact="srv-ep-kaldir"' + srvDis() + '>Kaldır</button></div>';
+    } else if (ep && ep.adim === 'kod') {
+      h += '<p class="team-hint"><b>' + esc(ep.adres) + '</b> adresine 6 haneli bir kod gönderildi (15 dakika geçerli; gelmediyse istenmeyen klasörüne de bak).</p>' +
+        '<form class="team-form" data-sform="eposta-kod" novalidate>' +
+        '<input class="modal-tags-input" id="sfMailCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="E-postadaki kod" aria-label="Doğrulama kodu" data-autofocus>' +
+        '<button class="modal-btn primary" type="submit"' + srvDis() + '>Doğrula</button></form>' +
+        '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-ep-iptal">Vazgeç</button></div>';
+    } else {
+      h += '<p class="team-hint">' + (me.eposta && !me.epostaOnay ? 'Kayıtlı adres (' + esc(me.eposta) + ') doğrulanmamış. ' : '') +
+        'Bir e-posta adresi ekle: şifreni unutursan kendin sıfırlayabilirsin, hesabına yeni bir cihazdan girilince haber alırsın.</p>' +
+        '<form class="team-form" data-sform="eposta" novalidate>' +
+        '<input class="modal-tags-input" id="sfMail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="ad@ornek.com" aria-label="E-posta adresi" value="' + escAttr(ep && ep.adres || '') + '">' +
+        '<button class="modal-btn" type="submit"' + srvDis() + '>Kod gönder</button></form>' +
+        (ep ? '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-ep-iptal">Vazgeç</button></div>' : '');
+    }
     h += '<div class="modal-section-label">Şifre</div><form class="team-form" data-sform="password" novalidate>' +
       '<input type="text" autocomplete="username" value="' + escAttr(me.ad) + '" hidden tabindex="-1" aria-hidden="true">' +
       '<input class="modal-tags-input" id="sfOld" type="password" autocomplete="current-password" maxlength="200" placeholder="Şu anki şifre" aria-label="Şu anki şifre">' +
@@ -25438,8 +25570,22 @@ service cloud.firestore {
     'kullanici-kapatildi': 'Hesabı kapatıldı', 'kullanici-acildi': 'Hesabı yeniden açıldı', 'oturumlar-kapandi': 'Oturumları kapatıldı',
     'yonetici-yapildi': 'Yönetici yapıldı', 'yoneticilik-alindi': 'Yöneticiliği alındı', 'yonetim-onay': 'Yönetici onayı',
     'yonetim-onay-hatali': 'Hatalı yönetici onayı', 'ekip-kuruldu': 'Ekip kurdu', 'katildi': 'Ekibe katıldı', 'davet': 'Davet oluşturdu',
-    'davet-iptal': 'Daveti iptal etti', 'uye-degisti': 'Üyelik değişti', 'yedek': 'Gece yedeği', 'yedek-hatasi': 'Yedek alınamadı' };
-  const ADM_KOTU = /hatali|hatasi|kapatildi|oturumlar-kapandi|sifre-sifirlandi|yoneticilik-alindi/;
+    'davet-iptal': 'Daveti iptal etti', 'uye-degisti': 'Üyelik değişti', 'yedek': 'Gece yedeği', 'yedek-hatasi': 'Yedek alınamadı',
+    'kilitlendi': 'Adres engellendi (çok hatalı giriş)', 'bot-engellendi': 'Bot engellendi', 'hiz-siniri': 'Hız sınırı aşıldı',
+    'sifirlama-istegi': 'Şifremi unuttum isteği', 'sifirlama-hatali': 'Hatalı sıfırlama kodu', 'sifre-sifirlandi-eposta': 'Şifresini e-postayla sıfırladı',
+    'eposta-dogrulandi': 'E-postasını doğruladı', 'eposta-kaldirildi': 'E-postasını kaldırdı', 'eposta-yonetici': 'E-postası yönetici tarafından ayarlandı',
+    'eposta-gonderildi': 'E-posta gönderildi', 'eposta-hatasi': 'E-posta gönderilemedi', 'eposta-test': 'Test e-postası', 'eposta-ayar': 'E-posta ayarları değişti',
+    'engel-kaldirildi': 'Engel kaldırıldı', 'kayit-indirildi': 'Kayıtlar indirildi', 'sunucu-basladi': 'Sunucu başladı', 'sunucu-hatasi': 'Sunucu hatası' };
+  const ADM_KOTU = /hatali|hatasi|kapatildi|oturumlar-kapandi|sifre-sifirlandi$|yoneticilik-alindi|kilitlendi|bot-engellendi|hiz-siniri/;
+  const ADM_TURLER = [['', 'Hepsi'], ['kotu', 'Sorunlar'], ['giris', 'Girişler'], ['hesap', 'Hesaplar'], ['ekip', 'Ekipler'], ['yonetim', 'Yönetim'],
+    ['eposta', 'E-posta'], ['bot', 'Bot / saldırı'], ['sistem', 'Sistem']];
+  function admSorgu(a, csv) {   // Kayıtlar süzgeci → adres sorgusu
+    const s = a.suz || {}, q = [];
+    if (s.tur) q.push('tur=' + encodeURIComponent(s.tur));
+    if (s.ara) q.push('ara=' + encodeURIComponent(s.ara));
+    if (csv) q.push('csv=1');
+    return q.join('&');
+  }
   const admZaman = t => (+t ? new Date(+t).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : '—');
   function admAjan(a) {
     a = String(a || '');
@@ -25455,7 +25601,7 @@ service cloud.firestore {
   function srvAdminHTML() {
     const a = sp.adm || (sp.adm = { tab: 'kisiler' }), me = sp.me;
     let h = '<div class="team-back"><button class="link-btn" type="button" data-tact="srv-home">← Ekip penceresine dön</button></div>' +
-      '<div class="adm-tabs" role="tablist" aria-label="Yönetim">' + [['kisiler', 'Kullanıcılar'], ['olaylar', 'Güvenlik olayları']].map(([t, ad]) =>
+      '<div class="adm-tabs" role="tablist" aria-label="Yönetim">' + [['kisiler', 'Kullanıcılar'], ['olaylar', 'Kayıtlar'], ['eposta', 'E-posta']].map(([t, ad]) =>
         '<button class="adm-tab' + (a.tab === t ? ' on' : '') + '" type="button" role="tab" aria-selected="' + (a.tab === t) + '" data-tact="srv-adm-tab" data-tab="' + t + '">' + ad + '</button>').join('') + '</div>';
     if (a.onayIste) {
       return h + '<div class="modal-section-label">Yönetici onayı</div>' +
@@ -25468,7 +25614,33 @@ service cloud.firestore {
         '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-adm-onay-iptal">Vazgeç</button></div>';
     }
     if (a.sonuc) h += '<div class="team-msg ok" role="status">' + a.sonuc + '</div>';
-    return h + (a.tab === 'olaylar' ? admOlaylarHTML(a) : admKisilerHTML(a, me));
+    return h + (a.tab === 'olaylar' ? admOlaylarHTML(a) : a.tab === 'eposta' ? admEpostaHTML(a, me) : admKisilerHTML(a, me));
+  }
+  /* E-posta (SMTP) ayarları: şifremi unuttum kodları, e-posta doğrulama ve güvenlik bildirimleri bununla gider */
+  function admEpostaHTML(a, me) {
+    if (!a.ep) return '<p class="team-hint">' + esc(a.hata || 'Yükleniyor…') + '</p>';
+    const x = a.ep.ayar || {}, v = (k, d) => escAttr(x[k] != null && x[k] !== '' ? x[k] : d);
+    let h = '<p class="adm-ep-durum">' + (a.ep.kurulu ? '✓ E-posta gönderimi kurulu: <b>' + esc(x.gonderen || '') + '</b> (' + esc(x.sunucu || '') + ':' + (+x.port || '') + ')'
+      : 'E-posta gönderimi kurulu değil: "Şifremi unuttum" çalışmaz, kişiler e-posta ekleyemez.') + '</p>';
+    h += '<div class="modal-section-label">SMTP ayarları</div>' +
+      '<p class="team-hint"><b>Gmail:</b> sunucu <code>smtp.gmail.com</code>, SSL ve 465 (ya da STARTTLS ve 587), kullanıcı adı Gmail adresin, şifre olarak Google hesabında ' +
+      'iki adımlı doğrulamayı açıp oluşturduğun 16 karakterlik <b>uygulama şifresi</b> (normal Gmail şifren çalışmaz). <b>Brevo</b> (ücretsiz, günde 300 e-posta): ' +
+      '<code>smtp-relay.brevo.com</code>, STARTTLS, 587, SMTP anahtarı. Şifre kaydedildikten sonra bir daha gösterilmez.</p>' +
+      '<form class="team-form adm-new" data-sform="adm-eposta" novalidate>' +
+      '<input class="modal-tags-input" id="admEpSunucu" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="253" placeholder="SMTP sunucusu (ör. smtp.gmail.com)" aria-label="SMTP sunucusu" value="' + v('sunucu', '') + '">' +
+      '<select class="modal-select" id="admEpGuv" aria-label="Güvenlik"><option value="ssl"' + (x.guvenlik === 'ssl' ? ' selected' : '') + '>SSL (465)</option>' +
+      '<option value="starttls"' + (x.guvenlik === 'starttls' ? ' selected' : '') + '>STARTTLS (587)</option></select>' +
+      '<input class="modal-tags-input" id="admEpPort" inputmode="numeric" maxlength="5" placeholder="Port" aria-label="Bağlantı noktası" value="' + v('port', '465') + '">' +
+      '<input class="modal-tags-input" id="admEpKul" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="SMTP kullanıcı adı (çoğunlukla e-posta adresi)" aria-label="SMTP kullanıcı adı" value="' + v('kullanici', '') + '">' +
+      '<input class="modal-tags-input" id="admEpSifre" type="password" autocomplete="new-password" maxlength="500" placeholder="' + (x.sifreVar ? 'Şifre kayıtlı (değiştirmek için yaz)' : 'SMTP şifresi / uygulama şifresi') + '" aria-label="SMTP şifresi">' +
+      '<input class="modal-tags-input" id="admEpGonderen" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="Gönderen adresi (ör. Gmail adresin)" aria-label="Gönderen adresi" value="' + v('gonderen', '') + '">' +
+      '<input class="modal-tags-input" id="admEpAd" autocomplete="off" maxlength="60" placeholder="Gönderen adı" aria-label="Gönderen adı" value="' + v('gonderenAd', 'White Note') + '">' +
+      '<button class="modal-btn primary" type="submit"' + srvDis() + '>Kaydet</button></form>';
+    h += '<div class="modal-section-label">Dene</div><form class="team-form" data-sform="adm-eposta-test" novalidate>' +
+      '<input class="modal-tags-input" id="admEpTest" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="Test e-postasının gideceği adres" aria-label="Test adresi" value="' + escAttr(me.eposta || '') + '">' +
+      '<button class="modal-btn" type="submit"' + srvDis() + (a.ep.kurulu ? '' : ' disabled') + '>Test e-postası gönder</button></form>';
+    if (a.ep.kurulu) h += '<div class="team-row-acts"><button class="modal-btn danger" type="button" data-tact="srv-adm-ep-kaldir"' + srvDis() + '>E-posta ayarlarını sil</button></div>';
+    return h;
   }
   function admKisilerHTML(a, me) {
     if (!a.list) return '<p class="team-hint">' + esc(a.hata || 'Yükleniyor…') + '</p>';
@@ -25480,6 +25652,7 @@ service cloud.firestore {
         '<span class="av" style="background:' + uidColor(u.id) + '" aria-hidden="true">' + esc(initials(u.gorunen || u.ad)) + '</span>' +
         '<div class="tm-txt"><b>' + esc(u.gorunen || u.ad) + (self ? ' <span class="tm-you">(sen)</span>' : '') + '</b>' +
         '<small>@' + esc(u.ad) + (etiket ? ' · ' + esc(etiket) : '') + '</small>' +
+        '<small>' + (u.eposta ? esc(u.eposta) + (u.epostaOnay ? '' : ' (doğrulanmamış)') : 'e-posta yok') + '</small>' +
         '<small>Son giriş: ' + esc(admZaman(u.songiris)) + ' · ' + (+u.oturum || 0) + ' açık oturum · ' + (+u.ekip || 0) + ' ekip</small></div>' +
         '<button class="modal-btn" type="button" data-tact="srv-adm-sec" data-id="' + id(u) + '" aria-expanded="' + acik + '">' + (acik ? 'Gizle' : 'İşlemler') + '</button></div>';
       if (!acik) return r;
@@ -25492,7 +25665,14 @@ service cloud.firestore {
         r += u.yonetici ? dugme('yonetici-al', 'Yöneticiliği al') : dugme('yonetici-yap', 'Yönetici yap');
         r += u.kapali ? dugme('ac', 'Hesabı aç') : dugme('kapat', 'Hesabı kapat', true);
       }
-      r += '<button class="modal-btn" type="button" data-tact="srv-adm-cihaz" data-id="' + id(u) + '">Cihazlar</button></div>';
+      r += '<button class="modal-btn" type="button" data-tact="srv-adm-cihaz" data-id="' + id(u) + '">Cihazlar</button>' +
+        '<button class="modal-btn" type="button" data-tact="srv-adm-epkul" data-id="' + id(u) + '">E-posta</button></div>';
+      if (a.epFor === u.id) {
+        r += '<form class="team-form adm-not" data-sform="adm-eposta-kul" data-id="' + id(u) + '" novalidate>' +
+          '<input class="modal-tags-input" id="admKulMail" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="E-posta adresi (boş: kaldır)" aria-label="E-posta adresi" value="' + escAttr(u.eposta || '') + '" data-autofocus>' +
+          '<button class="modal-btn primary" type="submit"' + srvDis() + '>Kaydet</button></form>' +
+          '<p class="team-hint adm-not">Yazdığın adres doğrulanmış sayılır: "Şifremi unuttum" kodları ve güvenlik bildirimleri oraya gider. Adresin kişiye ait olduğundan emin ol.</p>';
+      }
       if (self) r += '<p class="team-hint adm-not">Kendi şifreni ve iki adımlı doğrulamanı Hesap bölümünden değiştirirsin.</p>';
       if (a.sifreFor === u.id) {
         r += '<form class="team-form adm-not" data-sform="adm-sifre" data-id="' + id(u) + '" novalidate>' +
@@ -25513,6 +25693,7 @@ service cloud.firestore {
       '<input class="modal-tags-input" id="admNewName" autocomplete="off" maxlength="60" placeholder="Görünen ad (isteğe bağlı)" aria-label="Görünen ad">' +
       '<input class="modal-tags-input" id="admNewUserPass" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="200" placeholder="İlk şifresi (en az 10 karakter)" aria-label="İlk şifresi">' +
       '<button class="modal-btn" type="button" data-tact="srv-adm-uret" data-hedef="admNewUserPass">Üret</button>' +
+      '<input class="modal-tags-input" id="admNewMail" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="E-posta (isteğe bağlı)" aria-label="E-posta">' +
       '<label class="adm-check"><input type="checkbox" id="admNewAdmin"> Yönetici</label>' +
       '<button class="modal-btn primary" type="submit"' + srvDis() + '>Hesap aç</button></form>' +
       '<p class="team-hint">Bir ekibe katılması için ona ayrıca davet kodu ver. İlk şifresini girdikten sonra Hesap bölümünden değiştirsin.</p>';
@@ -25534,9 +25715,33 @@ service cloud.firestore {
     return '<div class="modal-section-label">Sunucu</div><p class="team-hint">' + esc(t) + '</p>';
   }
   function admOlaylarHTML(a) {
-    if (!a.olaylar) return '<p class="team-hint">' + esc(a.hata || 'Yükleniyor…') + '</p>';
-    if (!a.olaylar.length) return '<p class="team-hint">Kayıtlı olay yok.</p>';
-    return '<p class="team-hint">Girişler, hatalı denemeler ve hesap değişiklikleri (en yeni üstte). Tanımadığın bir adresten giriş ya da çok sayıda hatalı deneme görürsen o kişinin oturumlarını kapatıp şifresini sıfırla.</p>' +
+    const s = a.suz || (a.suz = { tur: '', ara: '' });
+    let h = '';
+    const oz = a.ozet;
+    if (oz) {
+      const kutu = (n, ad, kotu) => '<div class="' + (kotu && +n ? 'kotu' : '') + '"><b>' + (+n || 0) + '</b>' + ad + '</div>';
+      h += '<div class="modal-section-label">Son 24 saat</div><div class="adm-ozet">' + kutu(oz.giris, 'giriş') + kutu(oz.hataliGiris, 'hatalı giriş', true) +
+        kutu(oz.bot, 'bot / hız engeli', true) + kutu(oz.kilit, 'adres engeli', true) + kutu(oz.eposta, 'e-posta gönderildi') +
+        kutu(oz.epostaHata, 'e-posta hatası', true) + kutu(oz.hata, 'sunucu / yedek hatası', true) + '</div>';
+    }
+    const en = a.engel;
+    if (en && ((en.engeller && en.engeller.length) || (en.botlar && en.botlar.length))) {
+      h += '<div class="modal-section-label">Şu an engelli</div>' + (en.engeller || []).map(x =>
+        '<div class="adm-engel"><span><b>' + esc(x.tur) + ':</b> ' + esc(x.deger) + ' · ' + (+x.deneme || 0) + ' deneme · ' + (+x.kalanDk || 0) + ' dk kaldı</span>' +
+        '<button class="modal-btn" type="button" data-tact="srv-adm-engel" data-anahtar="' + escAttr(x.anahtar) + '"' + srvDis() + '>Kaldır</button></div>').join('') +
+        (en.botlar || []).map(x => '<div class="adm-engel"><span><b>Bot belirtisi:</b> ' + esc(x.ip) + ' · son 1 saatte ' + (+x.n || 0) + ' kez · bulmaca zorluğu ' + (+x.zorluk || 0) + '</span>' +
+          '<button class="modal-btn" type="button" data-tact="srv-adm-engel" data-anahtar="' + escAttr('bot:' + x.ip) + '"' + srvDis() + '>Sıfırla</button></div>').join('');
+    }
+    h += '<div class="modal-section-label">Kayıtlar</div>' +
+      '<div class="adm-suz" role="group" aria-label="Kayıt türü">' + ADM_TURLER.map(([t, ad]) =>
+        '<button type="button" class="' + (s.tur === t ? 'on' : '') + '" data-tact="srv-adm-suz" data-tur="' + t + '" aria-pressed="' + (s.tur === t) + '">' + ad + '</button>').join('') + '</div>' +
+      '<form class="team-form" data-sform="adm-ara" novalidate>' +
+      '<input class="modal-tags-input" id="admAra" type="search" autocomplete="off" spellcheck="false" maxlength="80" placeholder="Ara: kullanıcı adı, adres (IP), ayrıntı" aria-label="Kayıtlarda ara" value="' + escAttr(s.ara || '') + '">' +
+      '<button class="modal-btn" type="submit">Ara</button>' +
+      '<button class="modal-btn" type="button" data-tact="srv-adm-csv"' + srvDis() + '>CSV indir</button></form>';
+    if (!a.olaylar) return h + '<p class="team-hint">' + esc(a.hata || 'Yükleniyor…') + '</p>';
+    if (!a.olaylar.length) return h + '<p class="team-hint">' + (s.tur || s.ara ? 'Bu süzgece uyan kayıt yok.' : 'Kayıtlı olay yok.') + '</p>';
+    return h + '<p class="team-hint">Girişler, hatalı denemeler, engellenen botlar, hesap değişiklikleri, e-postalar ve sunucu hataları (en yeni üstte; 180 gün saklanır). Tanımadığın bir adresten giriş ya da çok sayıda hatalı deneme görürsen o kişinin oturumlarını kapatıp şifresini sıfırla.</p>' +
       '<div class="adm-olaylar">' + a.olaylar.map(o => {
         const kim = String(o.kim || ''), olay = String(o.olay || '');
         return '<div class="adm-olay' + (ADM_KOTU.test(olay) ? ' kotu' : '') + '"><span class="adm-z">' + esc(admZaman(o.zaman)) + '</span>' +
@@ -25551,10 +25756,21 @@ service cloud.firestore {
     try {
       if (ne === 'olaylar') {
         const son = daha && a.olaylar && a.olaylar.length ? a.olaylar[a.olaylar.length - 1].zaman : 0;
-        const r = await srvApi('GET', 'yonetim/olaylar' + (son ? '?once=' + encodeURIComponent(son) : ''), null, 10000);
+        const q = [admSorgu(a), son ? 'once=' + encodeURIComponent(son) : ''].filter(Boolean).join('&');
+        const r = await srvApi('GET', 'yonetim/olaylar' + (q ? '?' + q : ''), null, 10000);
         const L = Array.isArray(r.olaylar) ? r.olaylar.filter(o => o && typeof o === 'object') : [];
         a.olaylar = daha ? (a.olaylar || []).concat(L) : L;
         a.dahaVar = !!r.dahaVar;
+        if (r.ozet && typeof r.ozet === 'object') a.ozet = r.ozet;
+        if (!daha) {
+          try {
+            const e = await srvApi('GET', 'yonetim/engeller', null, 10000);
+            a.engel = { engeller: Array.isArray(e.engeller) ? e.engeller.filter(x => x && typeof x === 'object') : [], botlar: Array.isArray(e.botlar) ? e.botlar.filter(x => x && typeof x === 'object') : [] };
+          } catch (x) { a.engel = null; }
+        }
+      } else if (ne === 'eposta') {
+        const r = await srvApi('GET', 'yonetim/eposta', null, 10000);
+        a.ep = { kurulu: !!r.kurulu, ayar: r.ayar && typeof r.ayar === 'object' ? r.ayar : null };
       } else {
         const r = await srvApi('GET', 'yonetim/kullanicilar', null, 10000);
         a.list = (Array.isArray(r.kullanicilar) ? r.kullanicilar : []).filter(u => u && SAFE_UID.test(u.id || ''));
@@ -25576,7 +25792,7 @@ service cloud.firestore {
       const r = await fn();
       sp.busy = false; a.onayIste = false; a.bekleyen = null;
       a.sonuc = typeof ok === 'function' ? ok(r) : esc(ok || 'Tamam.');
-      await srvAdminLoad('kisiler');
+      await srvAdminLoad(a.tab === 'olaylar' || a.tab === 'eposta' ? a.tab : 'kisiler');   // açık sekme yenilenir
     } catch (e) {
       sp.busy = false;
       if (e && e.data && e.data.onayGerekli) { a.onayIste = true; a.bekleyen = { fn, ok }; renderTeamPanel(); return; }
@@ -25641,8 +25857,9 @@ service cloud.firestore {
         if (need(ad && sifre, 'Kullanıcı adını ve şifreni yaz.', ad ? 'sfPass' : 'sfUser')) return;
         sp.busy = true; renderTeamPanel();
         try {
-          const r = await srvApi('POST', 'giris', { ad: ad, sifre: sifre }, 15000);
+          const r = await srvApiKorumali('giris', { ad: ad, sifre: sifre }, 30000);
           if (r.totpGerekli) { sp.pending = { ad: ad, sifre: sifre, at: Date.now() }; sp.busy = false; tp.msg = ''; renderTeamPanel(); return; }
+          sp.formZaman = 0;
           await srvSignedIn();
         } catch (e) { srvFail(e); }
         return;
@@ -25652,7 +25869,7 @@ service cloud.firestore {
         if (!sp.pending || Date.now() - sp.pending.at > 5 * 60000) { sp.pending = null; srvFail({ msg: 'Süre doldu; yeniden giriş yap.' }); return; }
         if (need(/^\d{6}$/.test(kod), 'Uygulamadaki 6 haneli kodu yaz.', 'sfCode')) return;
         sp.busy = true; renderTeamPanel();
-        try { await srvApi('POST', 'giris', { ad: sp.pending.ad, sifre: sp.pending.sifre, kod: kod }, 15000); await srvSignedIn(); }
+        try { await srvApiKorumali('giris', { ad: sp.pending.ad, sifre: sp.pending.sifre, kod: kod }, 30000); sp.formZaman = 0; await srvSignedIn(); }
         catch (e) { srvFail(e); }
         return;
       }
@@ -25667,12 +25884,85 @@ service cloud.firestore {
         if (need(s1 === s2, 'Şifreler aynı değil.', 'sfPass2')) return;
         sp.busy = true; renderTeamPanel();
         try {
-          const r = await srvApi('POST', 'kayit', { davet: code, ad: ad, gorunen: gorunen, sifre: s1 }, 20000);
+          const r = await srvApiKorumali('kayit', { davet: code, ad: ad, gorunen: gorunen, sifre: s1 }, 30000);
+          sp.formZaman = 0;
           if (!SRV_ID_RE.test(r.ekip || '')) throw { msg: 'Sunucudan beklenmeyen cevap geldi.' };
           await srvRefreshMe();
           tp.invite = null; sp.busy = false;
           await switchWorkspace(r.ekip);
         } catch (e) { srvFail(e); }
+        return;
+      }
+      case 'forgot': {   // şifremi unuttum: kod iste
+        const ad = val('sfForgot').trim().toLowerCase();
+        if (need(ad, 'Kullanıcı adını ya da e-posta adresini yaz.', 'sfForgot')) return;
+        sp.busy = true; renderTeamPanel();
+        try {
+          const r = await srvApiKorumali('sifre-unuttum', { ad: ad }, 30000);
+          if (r.epostaYok) { srvFail({ msg: 'Bu sunucuda e-posta gönderimi kurulu değil. Şifreni bir yöneticiye sıfırlat: Yönetim bölümünden sana yeni bir şifre verir.' }); return; }
+          sp.unut = { adim: 2, ad: ad }; sp.formZaman = Date.now();
+          srvOk('Hesabında doğrulanmış bir e-posta varsa 6 haneli kod gönderildi. Birkaç dakika içinde gelmezse istenmeyen klasörüne bak.');
+        } catch (e) { srvFail(e); }
+        return;
+      }
+      case 'reset': {   // şifremi unuttum: kod + yeni şifre
+        const u = sp.unut || {}, kod = val('sfResetCode').replace(/\s/g, ''), s1 = val('sfResetPass'), s2 = val('sfResetPass2');
+        if (need(/^\d{6}$/.test(kod), 'E-postadaki 6 haneli kodu yaz.', 'sfResetCode')) return;
+        if (need(s1.length >= 10, 'Yeni şifre en az 10 karakter olmalı.', 'sfResetPass')) return;
+        if (need(s1 === s2, 'Yeni şifreler aynı değil.', 'sfResetPass2')) return;
+        sp.busy = true; renderTeamPanel();
+        try {
+          await srvApiKorumali('sifre-sifirla', { ad: u.ad, kod: kod, yeni: s1 }, 30000);
+          if (u.ad && !u.ad.includes('@')) sp.lastUser = u.ad;
+          sp.unut = null; sp.view = 'home'; sp.formZaman = Date.now();
+          srvOk('Şifren değişti; bütün cihazlardaki oturumların kapandı. Şimdi yeni şifrenle giriş yap.');
+        } catch (e) { srvFail(e); }
+        return;
+      }
+      case 'eposta': {   // hesap: e-posta ekle / değiştir → kod gider
+        const adres = val('sfMail').trim();
+        if (need(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(adres), 'Geçerli bir e-posta adresi yaz (ör. ad@ornek.com).', 'sfMail')) return;
+        sp.busy = true; renderTeamPanel();
+        try { await srvApi('POST', 'eposta', { eposta: adres }, 40000); sp.ep = { adim: 'kod', adres: adres }; srvOk(''); }
+        catch (e) { sp.ep = { adim: 'adres', adres: adres }; srvFail(e); }
+        return;
+      }
+      case 'eposta-kod': {
+        const kod = val('sfMailCode').replace(/\s/g, '');
+        if (need(/^\d{6}$/.test(kod), 'E-postadaki 6 haneli kodu yaz.', 'sfMailCode')) return;
+        sp.busy = true; renderTeamPanel();
+        try { await srvApi('POST', 'eposta/dogrula', { kod: kod }, 15000); sp.ep = null; await srvRefreshMe(); srvOk('E-posta adresin doğrulandı.'); }
+        catch (e) { srvFail(e); }
+        return;
+      }
+      case 'adm-ara': {
+        const a = sp.adm; (a.suz || (a.suz = {})).ara = val('admAra').trim().slice(0, 80);
+        a.olaylar = null; renderTeamPanel(); srvAdminLoad('olaylar');
+        return;
+      }
+      case 'adm-eposta': {
+        const port = parseInt(val('admEpPort'), 10), gon = val('admEpGonderen').trim(), sun = val('admEpSunucu').trim();
+        if (need(sun, 'SMTP sunucusunu yaz (ör. smtp.gmail.com).', 'admEpSunucu')) return;
+        if (need(port > 0 && port < 65536, 'Bağlantı noktasını yaz (SSL: 465, STARTTLS: 587).', 'admEpPort')) return;
+        if (need(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(gon), 'Gönderen e-posta adresini yaz.', 'admEpGonderen')) return;
+        const veri = { sunucu: sun, port: port, guvenlik: val('admEpGuv'), kullanici: val('admEpKul').trim(), sifre: val('admEpSifre'), gonderen: gon, gonderenAd: val('admEpAd').trim() };
+        await admYap(() => srvApi('POST', 'yonetim/eposta', veri, 15000), 'E-posta ayarları kaydedildi. Doğru çalıştığını görmek için bir test e-postası gönder.');
+        return;
+      }
+      case 'adm-eposta-test': {
+        const kime = val('admEpTest').trim();
+        if (need(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(kime), 'Test e-postasının gideceği adresi yaz.', 'admEpTest')) return;
+        await admYap(() => srvApi('POST', 'yonetim/eposta/test', { kime: kime }, 45000), () => 'Test e-postası gönderildi: <b>' + esc(kime) + '</b>. Gelen kutusunu (ve istenmeyen klasörünü) kontrol et.');
+        return;
+      }
+      case 'adm-eposta-kul': {
+        const id = form.dataset.id || '', adres = val('admKulMail').trim(), u = (sp.adm.list || []).find(x => x.id === id);
+        if (!u || !SAFE_UID.test(id)) return;
+        if (need(!adres || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(adres), 'Geçerli bir e-posta adresi yaz ya da kaldırmak için boş bırak.', 'admKulMail')) return;
+        await admYap(() => srvApi('POST', 'yonetim/kullanici/' + id + '/eposta', { eposta: adres }, 15000), () => {
+          sp.adm.epFor = '';
+          return '@' + esc(u.ad) + (adres ? ' için e-posta kaydedildi: ' + esc(adres) : ' için e-posta kaldırıldı') + '.';
+        });
         return;
       }
       case 'name': {
@@ -25724,10 +26014,12 @@ service cloud.firestore {
       }
       case 'adm-new': {
         const ad = val('admNewUser').trim().toLowerCase(), gorunen = val('admNewName').trim(), s1 = val('admNewUserPass'), yon = !!(el('admNewAdmin') || {}).checked;
+        const mail = val('admNewMail').trim();
         if (need(/^[a-z0-9][a-z0-9._-]{2,31}$/.test(ad), 'Kullanıcı adı 3–32 karakter olmalı: küçük harf, rakam, nokta, alt çizgi, tire (ilk karakter harf ya da rakam).', 'admNewUser')) return;
         if (need(s1.length >= 10, 'İlk şifre en az 10 karakter olmalı. "Üret" ile güçlü bir şifre oluşturabilirsin.', 'admNewUserPass')) return;
-        await admYap(() => srvApi('POST', 'yonetim/kullanici', { ad: ad, gorunen: gorunen, sifre: s1, yonetici: yon }, 20000), () => {
-          ['admNewUser', 'admNewName', 'admNewUserPass'].forEach(i => { const n = el(i); if (n) n.value = ''; });
+        if (need(!mail || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail), 'E-posta adresi geçersiz (isteğe bağlı; boş bırakabilirsin).', 'admNewMail')) return;
+        await admYap(() => srvApi('POST', 'yonetim/kullanici', { ad: ad, gorunen: gorunen, sifre: s1, yonetici: yon, eposta: mail }, 20000), () => {
+          ['admNewUser', 'admNewName', 'admNewUserPass', 'admNewMail'].forEach(i => { const n = el(i); if (n) n.value = ''; });
           const c = el('admNewAdmin'); if (c) c.checked = false;
           return '@' + esc(ad) + ' hesabı açıldı' + (yon ? ' (yönetici)' : '') + '. İlk şifresi: <code>' + esc(s1) + '</code>. Bunu kişiye güvendiğin bir yoldan ilet; bu pencereden çıkınca bir daha gösterilmez.';
         });
@@ -25749,17 +26041,59 @@ service cloud.firestore {
     const tid = cloud.on && cloud.prov === 'srv' && cloud.team ? cloud.team.id : '';
     switch (act) {
       case 'srv-retry': await srvPanelLoad(); return;
-      case 'srv-mode-register': sp.view = 'register'; tp.msg = ''; renderTeamPanel(); return;
-      case 'srv-mode-signin': sp.view = 'home'; tp.msg = ''; renderTeamPanel(); return;
-      case 'srv-forgot':
-        tp.msg = 'Şifreni unuttuysan bir yöneticiye söyle: Yönetim bölümünden sana yeni bir şifre verir. (Güvenlik için e-postayla sıfırlama yok.)';
-        tp.msgKind = ''; renderTeamPanel(); return;
+      case 'srv-mode-register': sp.view = 'register'; sp.formZaman = Date.now(); tp.msg = ''; renderTeamPanel(); return;
+      case 'srv-mode-signin': sp.view = 'home'; sp.unut = null; sp.formZaman = Date.now(); tp.msg = ''; renderTeamPanel(); return;
+      case 'srv-forgot': {   // şifremi unuttum: e-postaya kod
+        const u = el('sfUser');
+        sp.view = 'forgot'; sp.unut = { adim: 1, ad: (u && u.value.trim().toLowerCase()) || sp.lastUser || '' }; sp.formZaman = Date.now();
+        tp.msg = ''; renderTeamPanel(); return;
+      }
+      case 'srv-unut-kodum': {   // kod zaten geldi: doğrudan ikinci adıma
+        const ad = String((el('sfForgot') || {}).value || '').trim().toLowerCase();
+        if (!ad) { tp.msg = 'Önce kullanıcı adını ya da e-posta adresini yaz.'; tp.msgKind = 'err'; renderTeamPanel(); const n = el('sfForgot'); if (n) n.focus(); return; }
+        sp.unut = { adim: 2, ad: ad }; tp.msg = ''; renderTeamPanel(); return;
+      }
+      case 'srv-unut-geri': sp.unut = { adim: 1, ad: (sp.unut && sp.unut.ad) || '' }; sp.formZaman = Date.now(); tp.msg = ''; renderTeamPanel(); return;
+      case 'srv-ep-degis': sp.ep = { adim: 'adres', adres: '' }; tp.msg = ''; renderTeamPanel(); { const n = el('sfMail'); if (n) n.focus(); } return;
+      case 'srv-ep-iptal': sp.ep = null; tp.msg = ''; renderTeamPanel(); return;
+      case 'srv-ep-kaldir': {
+        if (!confirm('E-posta adresin hesabından kaldırılsın mı? Şifreni unutursan artık e-postayla sıfırlayamazsın.')) return;
+        sp.busy = true; renderTeamPanel();
+        try { await srvApi('POST', 'eposta/kaldir', {}, 10000); sp.ep = null; await srvRefreshMe(); srvOk('E-posta adresin kaldırıldı.'); }
+        catch (e) { srvFail(e); }
+        return;
+      }
+      case 'srv-adm-suz': {
+        const a = sp.adm; (a.suz || (a.suz = {})).tur = String(node.dataset.tur || '');
+        const ara = el('admAra'); if (ara) a.suz.ara = ara.value.trim().slice(0, 80);
+        a.olaylar = null; renderTeamPanel(); srvAdminLoad('olaylar'); return;
+      }
+      case 'srv-adm-csv': {
+        try {
+          const r = await fetch('api/yonetim/olaylar?' + admSorgu(sp.adm, true), { credentials: 'same-origin', cache: 'no-store' });
+          if (!r.ok) throw { msg: r.status === 401 ? 'Oturum kapalı; yeniden giriş yap.' : 'Kayıtlar indirilemedi (' + r.status + ').' };
+          download(await r.blob(), 'whitenote-kayitlar-' + new Date().toISOString().slice(0, 10) + '.csv', 'text/csv;charset=utf-8');
+        } catch (e) { srvFail(e && e.msg ? e : { msg: 'Kayıtlar indirilemedi.' }); }
+        return;
+      }
+      case 'srv-adm-engel': {
+        const anahtar = String(node.dataset.anahtar || '');
+        if (!anahtar) return;
+        await admYap(() => srvApi('POST', 'yonetim/engel-kaldir', { anahtar: anahtar }, 10000), 'Engel kaldırıldı.');
+        return;
+      }
+      case 'srv-adm-epkul': { const a = sp.adm; a.epFor = a.epFor === node.dataset.id ? '' : node.dataset.id; a.sifreFor = ''; a.cihaz = null; renderTeamPanel(); return; }
+      case 'srv-adm-ep-kaldir': {
+        if (!confirm('E-posta ayarları silinsin mi? "Şifremi unuttum" ve e-posta bildirimleri çalışmaz.')) return;
+        await admYap(() => srvApi('POST', 'yonetim/eposta', { kaldir: true }, 10000), 'E-posta ayarları silindi.');
+        return;
+      }
       case 'srv-cancel-totp': sp.pending = null; tp.msg = ''; renderTeamPanel(); return;
       case 'srv-account': sp.view = 'account'; tp.msg = ''; renderTeamPanel(); return;
       case 'srv-admin': sp.view = 'admin'; sp.adm = { tab: 'kisiler' }; tp.msg = ''; renderTeamPanel(); srvAdminLoad('kisiler'); return;
       case 'srv-adm-tab': {
         const a = sp.adm || (sp.adm = {});
-        a.tab = node.dataset.tab === 'olaylar' ? 'olaylar' : 'kisiler'; a.sonuc = ''; tp.msg = '';
+        a.tab = node.dataset.tab === 'olaylar' || node.dataset.tab === 'eposta' ? node.dataset.tab : 'kisiler'; a.sonuc = ''; tp.msg = '';
         renderTeamPanel(); srvAdminLoad(a.tab); return;
       }
       case 'srv-adm-sec': { const a = sp.adm; a.sec = a.sec === node.dataset.id ? '' : node.dataset.id; a.sifreFor = ''; a.cihaz = null; a.sonuc = ''; tp.msg = ''; renderTeamPanel(); return; }
@@ -25806,7 +26140,7 @@ service cloud.firestore {
         SRV.ended = true;   // bu sayfada artık sunucuya yazılmaz
         await srvCacheDrop();
         srvForgetMe();
-        sp.me = null; sp.busy = false; sp.view = 'home'; sp.davetler = null; sp.yeniDavet = null; sp.totp = null;
+        sp.me = null; sp.busy = false; sp.view = 'home'; sp.davetler = null; sp.yeniDavet = null; sp.totp = null; sp.ep = null; sp.unut = null; sp.adm = null;
         if (tid) { localSet('pref:ws', null); location.reload(); return; }
         SRV.ended = false;
         tp.msg = 'Çıkış yapıldı. Bu cihazdaki ekip kopyaları silindi.'; tp.msgKind = 'ok'; renderTeamPanel();

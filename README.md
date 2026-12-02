@@ -450,6 +450,12 @@ Sayfa White Note sunucusundan açıldığında Ekip penceresi kendiliğinden sun
 - **Giriş:** kullanıcı adı + şifre. İsteğe bağlı **iki adımlı doğrulama**: Ekip → **Hesap** → **İki adımlı
   doğrulamayı aç** → telefondaki doğrulama uygulamasıyla (Google Authenticator, Microsoft Authenticator,
   Aegis…) QR kodunu okut, çıkan 6 haneli kodu yaz. Bundan sonra girişte bu kod da sorulur.
+- **E-posta ve Şifremi unuttum:** Ekip → **Hesap** → **E-posta** bölümünden adresini ekleyip gelen kodla
+  doğrularsan, şifreni unuttuğunda giriş penceresindeki **Şifremi unuttum** ile adresine 6 haneli bir kod gelir;
+  kodla yeni şifre koyarsın. Hesabına yeni bir cihazdan girilince ya da şifren değişince de e-posta gelir.
+  (Sunucuda e-posta gönderimini yönetici kurar: Yönetim → E-posta.)
+- **Bot koruması:** giriş ve hesap açma formları gönderilirken tarayıcı arka planda küçük bir bulmaca çözer
+  (fark edilmez); botlar ve art arda denemeler yavaşlatılır, engellenenler yöneticinin **Kayıtlar** bölümünde görünür.
 - **Açık kayıt yok:** ilk kullanıcıyı sunucuyu kuran kişi Pi'de oluşturur. Diğerleri ekipten aldıkları
   **davet koduyla** hesap açar. Hesabı olan biri davet koduyla başka ekiplere de katılabilir.
 - **Davet:** ekibin sahibi ya da yöneticisi Ekip penceresinde rolü (yönetici / üye / okur), geçerlilik süresini
