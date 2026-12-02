@@ -506,6 +506,11 @@
   .menu button.danger:hover { background: var(--danger-soft); }
   .menu .sep { height: 1px; background: var(--line); margin: 0.3rem 0.4rem; }
   .menu [hidden] { display: none !important; }
+  /* Üst çubuktaki menüler pencereden uzunsa içi kaydırılır (kısa pencerede son satırlara inilemiyordu) */
+  .topbar .menu {
+    max-height: calc(100vh - 72px); max-height: calc(100dvh - 72px);
+    overflow-y: auto; overscroll-behavior: contain;
+  }
   /* Telefonda Şema / Akış "Dosya" menüsü açıkken arkadaki örtü (dokununca menü kapanır) */
   .menu-scrim { position: fixed; inset: 0; z-index: 90; background: var(--scrim); }
 
@@ -2255,6 +2260,18 @@
     .topbar { min-height: 56px; gap: 0.25rem; padding-top: env(safe-area-inset-top, 0px); }
     .topbar h2 { font-size: 1.2rem; font-weight: 760; }
     .topbar-right { gap: 0.1rem; }
+    /* Üst çubuktaki menüler (Dışa / İçe aktar, Görünüm): telefonda ekranın sağ kenarına hizalı, üst çubuğun hemen
+       altında açılır; ekrandan taşmaz, alttaki sekme çubuğunun üstünde biter, sığmazsa içi kaydırılır.
+       Eskiden menü ekrandan uzun olunca alt kısmı ("Uygulama" bölümü) sekme çubuğunun arkasında kalıyor ve menü
+       kaydırılamıyordu; Görünüm menüsü de dar ekranda (320 px) soldan taşıyordu. */
+    .topbar .menu {
+      position: fixed; left: auto; right: 0.5rem;
+      top: calc(60px + env(safe-area-inset-top, 0px));
+      max-width: calc(100vw - 1rem);
+      max-height: calc(100vh - 130px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+      max-height: calc(100dvh - 130px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+      overflow-y: auto; overscroll-behavior: contain;
+    }
 
     /* Alttaki sekme çubuğu */
     .view-toggle {
