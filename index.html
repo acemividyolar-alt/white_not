@@ -1142,6 +1142,14 @@
   .hizli-eklenen li::before { content: "\2713"; color: var(--green); font-weight: 700; margin-right: 0.45rem; }
   .hizli-ipucu { font-size: 0.8125rem; color: var(--muted); }
   .modal.hizli .modal-actions { margin-top: 1rem; }
+  /* Soru penceresi (tarayıcının prompt kutusu yerine). Başka bir pencerenin içinden de açıldığı için onların üstünde durur. */
+  #soruModal { z-index: 110; }
+  .modal.soru { max-width: 460px; }
+  .modal.soru .modal-heading { font-size: 1.05rem; line-height: 1.35; overflow-wrap: anywhere; }
+  .soru-aciklama { margin: 0 0 0.6rem; font-size: 0.875rem; color: var(--ink-2); white-space: pre-line; }
+  #soruMetin { display: block; width: 100%; height: 44px; font-size: 1rem; box-sizing: border-box; }
+  .modal.soru .modal-actions { margin-top: 1rem; }
+  .modal.soru .modal-actions-right { margin-left: auto; }
   .modal .color-dots { padding: 0; }
   .cover-controls { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
 
@@ -2332,12 +2340,12 @@
     .modal-title-input { font-size: 1.2rem; }
     .modal-actions { position: sticky; bottom: calc(-1.2rem - env(safe-area-inset-bottom, 0px)); background: var(--paper); margin: 1.1rem -1.1rem -1.2rem; padding: 0.7rem 1.1rem calc(0.8rem + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); }
 
-    /* Hızlı ekle penceresi telefonda üstten açılır: klavye açılınca altında kalmasın */
-    #hizliModal.modal-overlay { padding: 0.5rem; }
-    #hizliModal.modal-overlay.open { align-items: flex-start; }
-    #hizliModal .modal { border-radius: var(--r-xl); border-bottom: 1px solid var(--line); margin-top: env(safe-area-inset-top, 0px); padding-bottom: 0; }
-    #hizliModal.open .modal { animation: modalIn 0.18s ease-out; }
-    #hizliModal .modal-actions { position: static; margin: 1rem 0 0; padding: 0; border-top: 0; background: none; }
+    /* Hızlı ekle ve soru pencereleri telefonda üstten açılır: klavye açılınca altında kalmasın */
+    #hizliModal.modal-overlay, #soruModal.modal-overlay { padding: 0.5rem; }
+    #hizliModal.modal-overlay.open, #soruModal.modal-overlay.open { align-items: flex-start; }
+    #hizliModal .modal, #soruModal .modal { border-radius: var(--r-xl); border-bottom: 1px solid var(--line); margin-top: env(safe-area-inset-top, 0px); padding-bottom: 0; }
+    #hizliModal.open .modal, #soruModal.open .modal { animation: modalIn 0.18s ease-out; }
+    #hizliModal .modal-actions, #soruModal .modal-actions { position: static; margin: 1rem 0 0; padding: 0; border-top: 0; background: none; }
     #hizliModal .hizli-ipucu { display: none; }
     #hizliModal .modal-actions-right { margin-left: auto; }
 
@@ -3788,6 +3796,29 @@
   </div>
 </div>
 
+<!-- ===================================================================
+     SORU PENCERESİ: tarayıcının prompt() kutusunun yerine (sütun / proje / tablo / şema adı gibi tek satırlık sorular).
+     Enter: Tamam, Esc / Vazgeç / ×: vazgeç. Başka bir pencerenin içinden de açılabildiği için en sonda durur.
+     =================================================================== -->
+<div class="modal-overlay" id="soruModal">
+  <div class="modal soru" role="dialog" aria-modal="true" aria-labelledby="soruBaslik">
+    <div class="modal-head">
+      <div class="modal-heading" id="soruBaslik">Soru</div>
+      <button class="modal-close" id="soruKapat" type="button" aria-label="Kapat">&times;</button>
+    </div>
+    <form class="modal-body" id="soruForm" autocomplete="off">
+      <p class="soru-aciklama" id="soruAciklama" hidden></p>
+      <input class="modal-tags-input" type="text" id="soruMetin" maxlength="300" aria-labelledby="soruBaslik" aria-describedby="soruAciklama" enterkeyhint="done">
+      <div class="modal-actions">
+        <div class="modal-actions-right">
+          <button class="modal-btn" type="button" id="soruVazgec">Vazgeç</button>
+          <button class="modal-btn primary" type="submit" id="soruTamam">Tamam</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
 <script>
   /* ===================================================================
      JAVASCRIPT BÖLÜMÜ - Uygulamanın TÜM İŞLEYİŞİ burada.
@@ -4614,7 +4645,7 @@
   async function renameProject(id) {
     const p = projects.find(x => x.id === id);
     if (!p) return;
-    const name = prompt('Proje adı:', p.name);
+    const name = await soruSor('Proje adı:', p.name);
     if (name === null) return;
     const n = name.trim().slice(0, 40);
     if (!n || n === p.name) return;
@@ -5848,7 +5879,7 @@
   async function setColumnLimit(colId) {
     const c = columns.find(x => x.id === colId);
     if (!c) return;
-    const v = prompt('“' + c.name + '” sütununda en çok kaç kart olsun?\n(Kanban\'daki "aynı anda en fazla şu kadar iş" sınırı. Boş bırakırsan sınır kalkar.)', colLimit(c) || '');
+    const v = await soruSor('“' + c.name + '” sütununda en çok kaç kart olsun?\n(Kanban\'daki "aynı anda en fazla şu kadar iş" sınırı. Boş bırakırsan sınır kalkar.)', colLimit(c) || '', { sayi: true });
     if (v === null) return;
     const n = parseInt(String(v).trim(), 10);
     if (String(v).trim() && !(n >= 1 && n <= 999)) { alert('1 ile 999 arasında bir sayı yaz (ya da boş bırak).'); return; }
@@ -5936,11 +5967,11 @@
       renderProjects(); renderMain(); renderBoard();
     });
   }
-  function saveBoardTemplate() {
+  async function saveBoardTemplate() {
     el('boardTplMenu').classList.remove('open');
     const cols = projectColumns(activeProject);
     const p = projects.find(x => x.id === activeProject);
-    const name = prompt('Pano şablonunun adı:', (p ? p.name : 'Panom').slice(0, 40));
+    const name = await soruSor('Pano şablonunun adı:', (p ? p.name : 'Panom').slice(0, 40));
     if (name === null || !name.trim()) return;
     const mine = userBoardTemplates().filter(t => t.name !== name.trim());
     if (mine.length >= 20) { alert('En fazla 20 pano şablonu saklanabilir; önce birini sil.'); return; }
@@ -5961,7 +5992,7 @@
 
   /* ---- SÜTUN: YENİ EKLE ---- */
   async function addColumn() {
-    const name = prompt('Yeni sütun adı:', '');
+    const name = await soruSor('Yeni sütun adı:', '');
     if (name === null) return;
     const trimmed = name.trim();
     if (!trimmed) return;
@@ -5979,7 +6010,7 @@
   async function renameColumn(colId) {
     const c = columns.find(x => x.id === colId);
     if (!c) return;
-    const name = prompt('Sütun adı:', c.name);
+    const name = await soruSor('Sütun adı:', c.name);
     if (name === null) return;
     const trimmed = name.trim();
     if (!trimmed) return;
@@ -6071,6 +6102,50 @@
   // Dışarı tıklama: kutu boşsa kapatır; yazı varken kapatmaz (yanlışlıkla dokununca yazılan kaybolmasın)
   el('hizliModal').addEventListener('click', e => { if (e.target === el('hizliModal') && !el('hizliMetin').value.trim()) closeHizli(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && el('hizliModal').classList.contains('open')) { e.stopPropagation(); e.preventDefault(); closeHizli(); } }, true);
+
+  /* ---- SORU PENCERESİ ----
+     Tarayıcının prompt() kutusu yerine uygulamanın kendi penceresi (telefonda site adresiyle çıkan, temaya uymayan,
+     bazı tarayıcılarda "bu sayfa başka pencere açmasın" denince hiç açılmayan gri kutu yerine).
+     prompt() gibi kullanılır: await soruSor('Soru\nAçıklama satırları', 'varsayılan') → yazılan metin; vazgeçilirse null.
+     o: { sayi: rakam klavyesi, kopyala: metni yalnız gösterip seçtirir (Vazgeç yok, düğme "Kapat"), uzunluk } */
+  let soruBekleyen = null, soruIlk = '', soruOnceki = null;
+  function soruSor(metin, varsayilan, o) {
+    o = o || {};
+    if (soruBekleyen) soruBitir(null);   // önceki açık soru vazgeçilmiş sayılır
+    soruOnceki = document.activeElement;   // kapanınca odak buraya döner (klavyeyle kullananlar yerini kaybetmesin)
+    const satir = String(metin == null ? '' : metin).split('\n');
+    el('soruBaslik').textContent = satir[0].replace(/:\s*$/, '');
+    const ack = satir.slice(1).join('\n').trim();
+    el('soruAciklama').textContent = ack;
+    el('soruAciklama').hidden = !ack;
+    const g = el('soruMetin');
+    g.value = soruIlk = varsayilan == null ? '' : String(varsayilan);
+    g.maxLength = o.uzunluk || 300;
+    g.readOnly = !!o.kopyala;
+    g.inputMode = o.sayi ? 'numeric' : 'text';
+    el('soruVazgec').hidden = !!o.kopyala;
+    el('soruTamam').textContent = o.kopyala ? 'Kapat' : 'Tamam';
+    closeDrawer();
+    el('soruModal').classList.add('open');
+    g.focus();
+    g.select();   // varsayılan yazı seçili gelir: yazmaya başlayınca yerine geçer (prompt gibi)
+    return new Promise(res => { soruBekleyen = res; });
+  }
+  function soruBitir(deger) {
+    const res = soruBekleyen;
+    soruBekleyen = null;
+    el('soruModal').classList.remove('open');
+    const o = soruOnceki; soruOnceki = null;
+    if (o && o.isConnected && o !== document.body && !o.closest('.modal-overlay:not(.open), .menu:not(.open)')) { try { o.focus({ preventScroll: true }); } catch (e) {} }
+    if (res) res(deger);
+  }
+  el('soruForm').addEventListener('submit', e => { e.preventDefault(); soruBitir(el('soruMetin').readOnly ? null : el('soruMetin').value); });
+  el('soruVazgec').addEventListener('click', () => soruBitir(null));
+  el('soruKapat').addEventListener('click', () => soruBitir(null));
+  // Dışarı tıklama: yazı değişmediyse vazgeçer; değiştiyse kapatmaz (yanlışlıkla dokununca yazılan kaybolmasın)
+  el('soruModal').addEventListener('click', e => { if (e.target === el('soruModal') && el('soruMetin').value === soruIlk) soruBitir(null); });
+  // Esc yalnız bu pencereyi kapatır; altındaki pencere (ör. kart, tablo, ekip) açık kalır
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && el('soruModal').classList.contains('open')) { e.stopImmediatePropagation(); e.preventDefault(); soruBitir(null); } }, true);
 
   /* ---- KART: HIZLI EKLE (sütun altından) ----
      Sadece başlık sorar; detaylar sonra kart penceresinden düzenlenebilir. */
@@ -6385,10 +6460,10 @@
     const v = el('cTitle').value; el('cTitle').setSelectionRange(v.length, v.length);
     showSnack('“' + t.name + '” şablonu dolduruldu' + (composerSubs.length ? ' (' + composerSubs.length + ' alt görevle)' : '') + '; Ekle\'ye basınca kart oluşur.');
   }
-  function saveAsTemplate() {
+  async function saveAsTemplate() {
     const i = items.find(x => x.id === openCardId);
     if (!i) return;
-    const name = prompt('Şablonun adı:', (el('modalTitle').value.trim() || 'Şablonum').slice(0, 40));
+    const name = await soruSor('Şablonun adı:', (el('modalTitle').value.trim() || 'Şablonum').slice(0, 40));
     if (name === null || !name.trim()) return;
     const mine = userTemplates().filter(t => t.name !== name.trim());
     if (mine.length >= 30) { alert('En fazla 30 şablon saklanabilir; önce birini sil.'); return; }
@@ -6421,8 +6496,8 @@
     localSet('pref:listsort', el('listSort').value === 'new' ? '' : el('listSort').value);
     renderMain(); renderBoard();
   }
-  function saveView() {
-    const name = prompt('Görünümün adı (ör. "Bu haftaki ödevler"):', '');
+  async function saveView() {
+    const name = await soruSor('Görünümün adı (ör. "Bu haftaki ödevler"):', '');
     if (name === null || !name.trim()) return;
     const list = savedViews().filter(v => v.name !== name.trim());
     if (list.length >= 20) { alert('En fazla 20 görünüm saklanabilir.'); return; }
@@ -6466,7 +6541,7 @@
       for (const x of open) { x.done = true; await saveItem(x); await afterTaskDone(x, false); }
       showSnack(open.length ? open.length + ' görev tamamlandı.' : 'Seçilenlerde açık görev yok (notlar tamamlanmaz).');
     } else if (act === 'tag') {
-      const t = prompt('Eklenecek etiket(ler) (virgülle):', '');
+      const t = await soruSor('Eklenecek etiket(ler) (virgülle):', '');
       if (t === null) return;
       const add = t.split(',').map(x => x.trim()).filter(Boolean).slice(0, 20);
       if (!add.length) return;
@@ -7035,7 +7110,7 @@
   async function ttEditSlot(k) {
     const tt = ttGet(activeProject), s = tt && tt.slots[k];
     if (!s) return;
-    const v = prompt('Ders saati (ör. 08:30-09:10).\nBu saati silmek için kutuyu boşalt:', s.s + '-' + s.e);
+    const v = await soruSor('Ders saati (ör. 08:30-09:10).\nBu saati silmek için kutuyu boşalt:', s.s + '-' + s.e);
     if (v === null) return;
     if (!v.trim()) {
       const has = Object.keys(tt.cells).some(key => +key.split('-')[1] === k);
@@ -7146,7 +7221,7 @@
     const tt = ttGet(activeProject);
     if (!tt || !name) return;
     const nx = ttNextLesson(tt, name, baseDs || (calMode === 'day' ? calSel : todayStr()));
-    const title = prompt(name + ' ödevi' + (nx ? ' — teslim: ' + fmtLongDay(nx.date) + ' ' + nx.time + ' (bir sonraki ' + name + ' dersi)' : '') + '\nÖdevin adı:', name + ' ödevi');
+    const title = await soruSor(name + ' ödevi' + (nx ? ' — teslim: ' + fmtLongDay(nx.date) + ' ' + nx.time + ' (bir sonraki ' + name + ' dersi)' : '') + '\nÖdevin adı:', name + ' ödevi');
     if (title === null || !title.trim()) return;
     const cols = projectColumns(activeProject), colId = cols.length ? cols[0].id : null;
     const it = { id: uid(), projectId: activeProject, columnId: colId, order: Date.now(), type: 'task', title: title.trim().slice(0, 300), body: '',
@@ -8173,7 +8248,7 @@
      Ad sorar; içinde hazır bir "id INTEGER PRIMARY KEY" alanıyla oluşturur
      (SQLite'ta bu alan kendiliğinden artan numara alır). */
   async function addDbTable() {
-    const name = prompt('Yeni tablo adı (ör. musteriler):', '');
+    const name = await soruSor('Yeni tablo adı (ör. musteriler):', '');
     if (name === null) return;
     const n = name.trim();
     if (!n) return;
@@ -8199,7 +8274,7 @@
   async function quickAddField(tid) {
     const t = findTable(tid);
     if (!t) return;
-    const name = prompt('"' + t.name + '" tablosuna yeni alan (ör. musteri_id):', '');
+    const name = await soruSor('"' + t.name + '" tablosuna yeni alan (ör. musteri_id):', '');
     if (name === null) return;
     const n = name.trim();
     if (!n) return;
@@ -11087,7 +11162,7 @@
   async function conSaveQuery() {
     const ta = el('conSql'), sel = ta.value.slice(ta.selectionStart, ta.selectionEnd), sql = (sel.trim() ? sel : ta.value).trim();
     if (!sql || Object.values(CON_DEFAULT).includes(sql)) { conMsg('Kaydedilecek bir sorgu yaz.', 'info'); return; }
-    const name = prompt('Sorgunun adı (ör. "En çok sipariş veren 5 müşteri"):', conFirstLine(sql).slice(0, 50));
+    const name = await soruSor('Sorgunun adı (ör. "En çok sipariş veren 5 müşteri"):', conFirstLine(sql).slice(0, 50));
     if (name === null || !name.trim()) return;
     const n = name.replace(/\s+/g, ' ').trim().slice(0, 60), list = conQueries().filter(x => x.n !== n);
     if (list.length >= 50) { alert('En fazla 50 sorgu saklanabilir; önce birini sil.'); return; }
@@ -11530,7 +11605,7 @@
     if (k === 'typesel') {
       let v = e.target.value;
       if (v === '__custom__') {
-        const typed = prompt('Alan türünü yaz (ör. VARCHAR(100), TEXT COLLATE NOCASE):', f.type);
+        const typed = await soruSor('Alan türünü yaz (ör. VARCHAR(100), TEXT COLLATE NOCASE):', f.type);
         if (typed === null) { renderTableModal(); return; } // vazgeçildi: menü eski türe dönsün
         v = typed.trim();
       }
@@ -12817,7 +12892,7 @@
     el('flCanvas').scrollTo(0, 0);
   }
   async function flNewChart() {
-    const name = prompt('Yeni akış şemasının adı:', nextChartName(activeProject));
+    const name = await soruSor('Yeni akış şemasının adı:', nextChartName(activeProject));
     if (name === null) return;
     await createChart(activeProject, name.trim() || nextChartName(activeProject));
     flSel = null;
@@ -12829,7 +12904,7 @@
   async function flRenameChart() {
     const c = activeChart();
     if (!c) return;
-    const name = prompt('Akış şemasının adı:', c.name);
+    const name = await soruSor('Akış şemasının adı:', c.name);
     if (name === null || !name.trim() || name.trim() === c.name) return;
     const old = flFold(c.name.trim());
     c.name = name.trim().slice(0, 60);
@@ -13304,7 +13379,7 @@
     const K = FL_KINDS[kind];
     let text = K.def;
     if (K.ask) {
-      const t = prompt(K.ask + '\n(ör. ' + K.def + ')', '');
+      const t = await soruSor(K.ask + '\n(ör. ' + K.def + ')', '');
       if (t === null) return;
       text = t.trim() || K.def;
     }
@@ -24402,7 +24477,7 @@ service cloud.firestore {
         catch (e) { fail(e); }
         return;
       case 'rename': {
-        const n = prompt('Ekibin yeni adı:', cloud.team.name);
+        const n = await soruSor('Ekibin yeni adı:', cloud.team.name);
         if (n === null || !n.trim()) return;
         try { await withTimeout(F.updateDoc(F.doc(db, 'teams', cloud.team.id), { name: n.trim().slice(0, 40) })); }
         catch (e) { fail(e); }
@@ -26362,7 +26437,7 @@ service cloud.firestore {
       }
       case 'srv-rename': {
         if (!tid) return;
-        const n = prompt('Ekibin yeni adı:', cloud.team.name);
+        const n = await soruSor('Ekibin yeni adı:', cloud.team.name);
         if (n === null || !n.trim()) return;
         try { await srvApi('POST', 'ekip/' + tid + '/ad', { ad: n.trim().slice(0, 60) }, 10000); cloud.team.name = n.trim().slice(0, 60); srvRememberTeam(); updateSyncUI(); renderTeamPanel(); }
         catch (e) { srvFail(e); }
@@ -27628,7 +27703,7 @@ service cloud.firestore {
   async function ghCopyInvite(btn) {
     const url = ghInviteURL();
     try { await navigator.clipboard.writeText(url); btn.textContent = 'Kopyalandı ✓'; }
-    catch (e) { prompt('Bağlantıyı kopyala:', url); return; }
+    catch (e) { await soruSor('Bağlantıyı kopyala\nOtomatik kopyalanamadı. Bağlantı seçili: Ctrl+C ile ya da üstüne uzun basıp kopyala.', url, { kopyala: true }); return; }
     setTimeout(() => { if (btn.isConnected) btn.textContent = 'Kopyala'; }, 1800);
   }
   async function ghShareInvite() {
