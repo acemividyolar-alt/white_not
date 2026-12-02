@@ -456,8 +456,11 @@ Sayfa White Note sunucusundan açıldığında Ekip penceresi kendiliğinden sun
   (Sunucuda e-posta gönderimini yönetici kurar: Yönetim → E-posta.)
 - **Bot koruması:** giriş ve hesap açma formları gönderilirken tarayıcı arka planda küçük bir bulmaca çözer
   (fark edilmez); botlar ve art arda denemeler yavaşlatılır, engellenenler yöneticinin **Kayıtlar** bölümünde görünür.
-- **Açık kayıt yok:** ilk kullanıcıyı sunucuyu kuran kişi Pi'de oluşturur. Diğerleri ekipten aldıkları
-  **davet koduyla** hesap açar. Hesabı olan biri davet koduyla başka ekiplere de katılabilir.
+- **Hesap açma:** ilk kullanıcıyı sunucuyu kuran kişi Pi'de oluşturur. Diğerleri ekipten aldıkları
+  **davet koduyla** hesap açar. Sunucuda e-posta kuruluysa giriş penceresinde **Hesap aç** da çıkar: kullanıcı adı,
+  e-posta ve şifre yazılır, e-postaya gelen 6 haneli kodla hesap açılır (yönetici bunu kapatabilir). Böyle açılan
+  hesap hiçbir ekipte değildir; bir ekibe davet koduyla katılır ya da kendi ekibini kurar. Hesabı olan biri davet
+  koduyla başka ekiplere de katılabilir.
 - **Davet:** ekibin sahibi ya da yöneticisi Ekip penceresinde rolü (yönetici / üye / okur), geçerlilik süresini
   (1 / 7 / 30 gün) ve kaç kişinin kullanabileceğini seçip **Davet oluştur**'a basar. Çıkan bağlantıyı
   (`…#katil=KOD`) ya da kodu paylaşır. Kod yalnız bir kez gösterilir; açık davetler listelenir ve

@@ -157,6 +157,22 @@ Değiştiren her işlemden önce yöneticinin şifresi (iki adımlı açıksa ko
 10 dakika geçerlidir. Kendi hesabını kapatamaz, kendi yöneticiliğini alamazsın; son yöneticinin hesabı kapatılamaz.
 Her işlem güvenlik günlüğüne, yapan yöneticinin adıyla yazılır.
 
+## Davetsiz hesap açma (e-postayla doğrulanan)
+
+E-posta gönderimi kuruluysa giriş penceresinde **Hesap aç** çıkar:
+
+1. Kişi kullanıcı adı, görünen ad, e-posta ve şifre yazar; e-postasına 6 haneli bir kod gider (15 dakika geçerli,
+   5 yanlış denemede geçersiz). Hesap bu adımda açılmaz; kullanıcı adı 15 dakika ayrılmış sayılır.
+2. Kodu yazınca hesap açılır (e-postası doğrulanmış, yönetici değil, hiçbir ekipte değil) ve giriş yapılır.
+   E-postası doğrulanmış yöneticilere "yeni hesap açıldı" e-postası gider.
+
+- Adres zaten bir hesaba kayıtlıysa kod yerine o adrese "bu adresle zaten bir hesabın var" e-postası gider;
+  ekrandaki cevap aynıdır (kimin kayıtlı olduğu bu yoldan öğrenilemez).
+- Bot koruması açıktır (bulmaca, bal küpü, en az 2 saniye); bir adresten saatte en çok 5 hesap açma isteği.
+- **Kapatmak / açmak:** Yönetim → Kullanıcılar → **Davetsiz hesap açma**. Kapatınca bekleyen kayıtlar da düşer;
+  hesap yine davet koduyla ya da yöneticinin açmasıyla oluşur. E-posta kurulu değilse zaten kapalıdır.
+- Tanımadığın bir hesabı Yönetim → Kullanıcılar → İşlemler → **Hesabı kapat** ile kapatabilirsin.
+
 ## E-posta ve "Şifremi unuttum"
 
 E-posta gönderimi kurulunca:
@@ -332,8 +348,9 @@ değişiklikler kaybolur; cihazlarda gönderilmeyi bekleyen değişiklikler ise 
   kullanılamaz.
 
 **Hesap ve ekip**
-- Açık kayıt yok: yeni kişi ancak ekibin sahibinin ya da yöneticisinin verdiği davet koduyla katılır.
-  Kodun kendisi saklanmaz, yalnız özeti tutulur; açık davetler iptal edilebilir.
+- Bir ekibe ancak ekibin sahibinin ya da yöneticisinin verdiği davet koduyla katılınır. Kodun kendisi
+  saklanmaz, yalnız özeti tutulur; açık davetler iptal edilebilir. Davetsiz hesap açma (aşağıda) yalnız hesap
+  açar, hiçbir ekibe sokmaz; e-posta doğrulaması ister ve yönetici kapatabilir.
 - Okur rolündeki kişinin yazma istekleri sunucuda reddedilir.
 - Her ekibin bir depolama sınırı vardır; bir hesap ele geçse bile diski dolduramaz.
 

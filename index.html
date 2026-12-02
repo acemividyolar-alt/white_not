@@ -25340,6 +25340,9 @@ service cloud.firestore {
     const inv = tp.invite && tp.invite.srv ? tp.invite : null;
     if (inv && !inv.info && !inv.bad && !sp.offline) await srvInviteInfo(inv);
     if (inv && !sp.me && !sp.pending) sp.view = 'register';
+    if (!sp.me && !sp.offline) {   // davetsiz (e-postayla doğrulanan) hesap açma bu sunucuda açık mı?
+      try { sp.kayitAcik = !!(await srvApi('GET', 'durum', null, 5000)).kayit; } catch (e) { sp.kayitAcik = false; }
+    }
     renderTeamPanel();
     if (sp.me && cloud.on && cloud.ready && cloud.prov === 'srv' && (cloud.role === 'sahip' || cloud.role === 'yonetici') && !sp.offline) srvLoadInvites();
   }
@@ -25415,6 +25418,30 @@ service cloud.firestore {
         '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-unut-geri">Kodu yeniden gönder</button>' +
         '<button class="link-btn" type="button" data-tact="srv-mode-signin">Girişe dön</button></div>';
     }
+    if (sp.view === 'kaydol') {   // davetsiz hesap açma: 1) bilgiler → e-postaya kod, 2) kod → hesap açılır
+      const kd = sp.kaydol || (sp.kaydol = { adim: 1 });
+      h = '<div class="modal-section-label">Hesap aç</div>';
+      if (kd.adim === 2) {
+        return h + '<p class="team-hint"><b>' + esc(kd.eposta) + '</b> adresine 6 haneli bir kod gönderildi (15 dakika geçerli; gelmediyse istenmeyen / gereksiz klasörüne de bak). ' +
+          'Kodu yazınca <b>@' + esc(kd.ad) + '</b> hesabın açılır ve giriş yapılır.</p>' +
+          '<form class="team-form" data-sform="kaydol-kod" novalidate>' + srvBalHTML() +
+          '<input class="modal-tags-input" id="sfKayitKod" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="E-postadaki 6 haneli kod" aria-label="Kod" data-autofocus>' +
+          '<button class="modal-btn primary" type="submit"' + srvDis() + '>Hesabı aç</button></form>' +
+          '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-kaydol-geri">Bilgileri değiştir / kodu yeniden gönder</button>' +
+          '<button class="link-btn" type="button" data-tact="srv-mode-signin">Girişe dön</button></div>';
+      }
+      return h + '<p class="team-hint">Kullanıcı adını, görünen adını, e-posta adresini ve şifreni yaz. E-postana gelen kodu girince hesabın açılır. ' +
+        'Bir ekibe katılmak için ekipten davet kodu istersin ya da kendi ekibini kurarsın.</p>' +
+        '<form class="team-form" data-sform="kaydol" novalidate>' + srvBalHTML() +
+        '<input class="modal-tags-input" id="sfUser" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" placeholder="Kullanıcı adı (küçük harf, rakam, . _ -)" aria-label="Kullanıcı adı" value="' + escAttr(kd.ad || '') + '" data-autofocus>' +
+        '<input class="modal-tags-input" id="sfName" autocomplete="name" maxlength="60" placeholder="Görünen adın (ekipte görünür)" aria-label="Görünen ad" value="' + escAttr(kd.gorunen || '') + '">' +
+        '<input class="modal-tags-input" id="sfKayitMail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="E-posta adresin" aria-label="E-posta adresi" value="' + escAttr(kd.eposta || '') + '">' +
+        '<input class="modal-tags-input" id="sfPass" type="password" autocomplete="new-password" maxlength="200" placeholder="Şifre (en az 10 karakter)" aria-label="Şifre">' +
+        '<input class="modal-tags-input" id="sfPass2" type="password" autocomplete="new-password" maxlength="200" placeholder="Şifre (tekrar)" aria-label="Şifre (tekrar)">' +
+        '<button class="modal-btn primary" type="submit"' + srvDis() + '>Kod gönder</button></form>' +
+        '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-mode-signin">Hesabım var: giriş yap</button>' +
+        '<button class="link-btn" type="button" data-tact="srv-mode-register">Davet kodum var</button></div>';
+    }
     if (sp.view === 'register') {
       h += '<form class="team-form" data-sform="register" novalidate>' + srvBalHTML() +
         (inv ? '' : '<input class="modal-tags-input" id="sfInvite" autocomplete="off" spellcheck="false" maxlength="300" placeholder="Davet kodu ya da bağlantısı" aria-label="Davet kodu" data-autofocus>') +
@@ -25423,13 +25450,15 @@ service cloud.firestore {
         '<input class="modal-tags-input" id="sfPass" type="password" autocomplete="new-password" maxlength="200" placeholder="Şifre (en az 10 karakter)" aria-label="Şifre">' +
         '<input class="modal-tags-input" id="sfPass2" type="password" autocomplete="new-password" maxlength="200" placeholder="Şifre (tekrar)" aria-label="Şifre (tekrar)">' +
         '<button class="modal-btn primary" type="submit"' + srvDis() + '>' + (inv ? 'Hesap aç ve katıl' : 'Hesap aç') + '</button></form>' +
-        '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-mode-signin">Hesabım var: giriş yap</button></div>';
+        '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-mode-signin">Hesabım var: giriş yap</button>' +
+        (sp.kayitAcik && !inv ? '<button class="link-btn" type="button" data-tact="srv-kaydol">Davet kodum yok: e-postayla hesap aç</button>' : '') + '</div>';
     } else {
       h += '<form class="team-form" data-sform="signin" novalidate>' + srvBalHTML() +
         '<input class="modal-tags-input" id="sfUser" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" placeholder="Kullanıcı adı" aria-label="Kullanıcı adı" data-autofocus>' +
         '<input class="modal-tags-input" id="sfPass" type="password" autocomplete="current-password" maxlength="200" placeholder="Şifre" aria-label="Şifre">' +
         '<button class="modal-btn primary" type="submit"' + srvDis() + '>Giriş yap</button></form>' +
-        '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-mode-register">Davet kodum var: hesap aç</button>' +
+        '<div class="team-links">' + (sp.kayitAcik ? '<button class="link-btn" type="button" data-tact="srv-kaydol">Hesap aç</button>' : '') +
+        '<button class="link-btn" type="button" data-tact="srv-mode-register">' + (sp.kayitAcik ? 'Davet kodum var' : 'Davet kodum var: hesap aç') + '</button>' +
         '<button class="link-btn" type="button" data-tact="srv-forgot">Şifremi unuttum</button></div>';
     }
     if (inv || tp.pendingTeam) h += '<div class="modal-actions"><span></span><button class="modal-btn" type="button" data-tact="invite-cancel">Vazgeç</button></div>';
@@ -25596,7 +25625,7 @@ service cloud.firestore {
     'sifirlama-istegi': 'Şifremi unuttum isteği', 'sifirlama-hatali': 'Hatalı sıfırlama kodu', 'sifre-sifirlandi-eposta': 'Şifresini e-postayla sıfırladı',
     'eposta-dogrulandi': 'E-postasını doğruladı', 'eposta-kaldirildi': 'E-postasını kaldırdı', 'eposta-yonetici': 'E-postası yönetici tarafından ayarlandı',
     'eposta-gonderildi': 'E-posta gönderildi', 'eposta-hatasi': 'E-posta gönderilemedi', 'eposta-test': 'Test e-postası', 'eposta-ayar': 'E-posta ayarları değişti',
-    'engel-kaldirildi': 'Engel kaldırıldı', 'kayit-indirildi': 'Kayıtlar indirildi', 'sunucu-basladi': 'Sunucu başladı', 'sunucu-hatasi': 'Sunucu hatası' };
+    'engel-kaldirildi': 'Engel kaldırıldı', 'kaydol': 'E-postayla hesap açtı', 'kaydol-istegi': 'Hesap açma isteği', 'kaydol-hatali': 'Hatalı hesap açma kodu', 'ayar-degisti': 'Sunucu ayarı değişti', 'kayit-indirildi': 'Kayıtlar indirildi', 'sunucu-basladi': 'Sunucu başladı', 'sunucu-hatasi': 'Sunucu hatası' };
   const ADM_KOTU = /hatali|hatasi|kapatildi|oturumlar-kapandi|sifre-sifirlandi$|yoneticilik-alindi|kilitlendi|bot-engellendi|hiz-siniri/;
   const ADM_TURLER = [['', 'Hepsi'], ['kotu', 'Sorunlar'], ['giris', 'Girişler'], ['hesap', 'Hesaplar'], ['ekip', 'Ekipler'], ['yonetim', 'Yönetim'],
     ['eposta', 'E-posta'], ['bot', 'Bot / saldırı'], ['sistem', 'Sistem']];
@@ -25708,6 +25737,11 @@ service cloud.firestore {
       }
       return r;
     }).join('') + '</div>';
+    // Davetsiz hesap açma (giriş ekranındaki Hesap aç): e-postayla doğrulanır; e-posta kurulu değilse zaten çalışmaz
+    h += '<div class="modal-section-label">Davetsiz hesap açma</div><p class="team-hint">' + (a.acikKayit
+        ? (a.epostaVar ? '<b>Açık:</b> giriş ekranında "Hesap aç" var; herkes e-postasına gelen kodla hesap açabilir (bot koruması açık, sana bildirim gelir). Yeni hesaplar hiçbir ekibe üye değildir.' : '<b>Açık</b>, ama e-posta gönderimi kurulu olmadığı için şu an çalışmıyor (E-posta sekmesi).')
+        : '<b>Kapalı:</b> hesap yalnız davet koduyla ya da buradan, yönetici olarak açılır.') + '</p>' +
+      '<div class="team-row-acts"><button class="modal-btn' + (a.acikKayit ? ' danger' : '') + '" type="button" data-tact="srv-adm-acikkayit"' + srvDis() + '>' + (a.acikKayit ? 'Davetsiz hesap açmayı kapat' : 'Davetsiz hesap açmayı aç') + '</button></div>';
     h += '<div class="modal-section-label">Yeni kullanıcı</div>' +
       '<form class="team-form adm-new" data-sform="adm-new" novalidate>' +
       '<input class="modal-tags-input" id="admNewUser" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="32" placeholder="Kullanıcı adı" aria-label="Kullanıcı adı">' +
@@ -25795,6 +25829,7 @@ service cloud.firestore {
       } else {
         const r = await srvApi('GET', 'yonetim/kullanicilar', null, 10000);
         a.list = (Array.isArray(r.kullanicilar) ? r.kullanicilar : []).filter(u => u && SAFE_UID.test(u.id || ''));
+        a.acikKayit = r.acikKayit !== false; a.epostaVar = !!r.eposta;
         try {
           const d = await srvApi('GET', 'durum', null, 5000);
           const g = d.guncelleme;
@@ -25911,6 +25946,33 @@ service cloud.firestore {
           await srvRefreshMe();
           tp.invite = null; sp.busy = false;
           await switchWorkspace(r.ekip);
+        } catch (e) { srvFail(e); }
+        return;
+      }
+      case 'kaydol': {   // davetsiz hesap açma, 1. adım: bilgiler → e-postaya kod
+        const ad = val('sfUser').trim().toLowerCase(), gorunen = val('sfName').trim(), eposta = val('sfKayitMail').trim(), s1 = val('sfPass'), s2 = val('sfPass2');
+        sp.kaydol = { adim: 1, ad: ad, gorunen: gorunen, eposta: eposta };
+        if (need(/^[a-z0-9][a-z0-9._-]{2,31}$/.test(ad), 'Kullanıcı adı 3–32 karakter olmalı: küçük harf, rakam, nokta, alt çizgi, tire (ilk karakter harf ya da rakam).', 'sfUser')) return;
+        if (need(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(eposta), 'Geçerli bir e-posta adresi yaz (ör. ad@ornek.com).', 'sfKayitMail')) return;
+        if (need(s1.length >= 10, 'Şifre en az 10 karakter olmalı.', 'sfPass')) return;
+        if (need(s1 === s2, 'Şifreler aynı değil.', 'sfPass2')) return;
+        sp.busy = true; renderTeamPanel();
+        try {
+          await srvApiKorumali('kaydol', { ad: ad, gorunen: gorunen, eposta: eposta, sifre: s1 }, 45000, 2000);
+          sp.kaydol = { adim: 2, ad: ad, gorunen: gorunen, eposta: eposta }; sp.lastUser = ad; sp.formZaman = Date.now();
+          srvOk('');
+        } catch (e) { srvFail(e); }
+        return;
+      }
+      case 'kaydol-kod': {   // 2. adım: kod → hesap açılır, giriş yapılır
+        const kd = sp.kaydol || {}, kod = val('sfKayitKod').replace(/\s/g, '');
+        if (need(/^\d{6}$/.test(kod), 'E-postadaki 6 haneli kodu yaz.', 'sfKayitKod')) return;
+        sp.busy = true; renderTeamPanel();
+        try {
+          await srvApiKorumali('kaydol/dogrula', { eposta: kd.eposta, kod: kod }, 30000);
+          sp.kaydol = null; sp.formZaman = 0; sp.view = 'home';
+          await srvSignedIn();
+          tp.msg = 'Hesabın açıldı. Bir ekibe katılmak için davet kodunu yapıştır ya da kendi ekibini kur.'; tp.msgKind = 'ok'; renderTeamPanel();
         } catch (e) { srvFail(e); }
         return;
       }
@@ -26066,7 +26128,9 @@ service cloud.firestore {
     switch (act) {
       case 'srv-retry': await srvPanelLoad(); return;
       case 'srv-mode-register': sp.view = 'register'; sp.formZaman = Date.now(); tp.msg = ''; renderTeamPanel(); return;
-      case 'srv-mode-signin': sp.view = 'home'; sp.unut = null; sp.formZaman = Date.now(); tp.msg = ''; renderTeamPanel(); return;
+      case 'srv-mode-signin': sp.view = 'home'; sp.unut = null; sp.kaydol = null; sp.formZaman = Date.now(); tp.msg = ''; renderTeamPanel(); return;
+      case 'srv-kaydol': sp.view = 'kaydol'; sp.kaydol = { adim: 1, ad: String((el('sfUser') || {}).value || '').trim().toLowerCase() }; sp.formZaman = Date.now(); tp.msg = ''; renderTeamPanel(); return;
+      case 'srv-kaydol-geri': if (sp.kaydol) sp.kaydol.adim = 1; sp.formZaman = Date.now(); tp.msg = ''; renderTeamPanel(); return;
       case 'srv-forgot': {   // şifremi unuttum: e-postaya kod
         const u = el('sfUser');
         sp.view = 'forgot'; sp.unut = { adim: 1, ad: (u && u.value.trim().toLowerCase()) || sp.lastUser || '' }; sp.formZaman = Date.now();
@@ -26107,6 +26171,11 @@ service cloud.firestore {
         return;
       }
       case 'srv-adm-epkul': { const a = sp.adm; a.epFor = a.epFor === node.dataset.id ? '' : node.dataset.id; a.sifreFor = ''; a.cihaz = null; renderTeamPanel(); return; }
+      case 'srv-adm-acikkayit': {
+        const ac = !sp.adm.acikKayit;
+        await admYap(() => srvApi('POST', 'yonetim/ayar', { acikKayit: ac }, 10000), ac ? 'Davetsiz hesap açma açıldı: giriş ekranında "Hesap aç" görünür.' : 'Davetsiz hesap açma kapatıldı; bekleyen kayıtlar da iptal edildi.');
+        return;
+      }
       case 'srv-adm-ep-kaldir': {
         if (!confirm('E-posta ayarları silinsin mi? "Şifremi unuttum" ve e-posta bildirimleri çalışmaz.')) return;
         await admYap(() => srvApi('POST', 'yonetim/eposta', { kaldir: true }, 10000), () => { srvRefreshMe().catch(() => {}); return 'E-posta ayarları silindi.'; });

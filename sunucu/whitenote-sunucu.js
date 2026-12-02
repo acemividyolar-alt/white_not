@@ -127,6 +127,9 @@ function veritabaniAc() {
     CREATE TABLE IF NOT EXISTS cihaz (
       kullanici TEXT NOT NULL REFERENCES kullanici(id) ON DELETE CASCADE, ajan TEXT NOT NULL,
       ilk INTEGER NOT NULL, son INTEGER NOT NULL, PRIMARY KEY (kullanici, ajan));
+    CREATE TABLE IF NOT EXISTS on_kayit (
+      eposta TEXT PRIMARY KEY, ad TEXT NOT NULL, gorunen TEXT NOT NULL, sifre TEXT NOT NULL,
+      kod TEXT NOT NULL, bitis INTEGER NOT NULL, deneme INTEGER NOT NULL DEFAULT 0);
     CREATE TABLE IF NOT EXISTS kod (
       kullanici TEXT NOT NULL REFERENCES kullanici(id) ON DELETE CASCADE, amac TEXT NOT NULL, ozet TEXT NOT NULL,
       deger TEXT, bitis INTEGER NOT NULL, deneme INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (kullanici, amac));
@@ -166,7 +169,7 @@ const tx = fn => (...a) => { db.exec('BEGIN IMMEDIATE'); try { const r = fn(...a
 const kirp = (x, n) => (x == null || x === '' ? null : String(x).replace(/[\u0000-\u001f\u007f-\u009f]/g, '?').slice(0, n));
 /* Saldırı belirtisi olan olaylar sistem günlüğüne (journalctl) de tek satır yazılır: fail2ban gibi araçlar bu
    satırdaki adresi okuyup güvenlik duvarında engelleyebilir (bkz. sunucu/README.md) */
-const SALDIRI_OLAYI = /^(giris-hatali|totp-hatali|bot-engellendi|hiz-siniri|sifirlama-hatali|yonetim-onay-hatali)$/;
+const SALDIRI_OLAYI = /^(giris-hatali|totp-hatali|bot-engellendi|hiz-siniri|sifirlama-hatali|kaydol-hatali|yonetim-onay-hatali)$/;
 function gunluk(olay, kim, ip, ayrinti) {
   try { Q('INSERT INTO gunluk VALUES (?, ?, ?, ?, ?)').run(Date.now(), olay, kirp(kim, 64), kirp(ip, 64), kirp(ayrinti, 300)); } catch (e) {}
   if (ip && SALDIRI_OLAYI.test(olay)) console.log('WN-GUVENLIK olay=' + olay + ' ip=' + kirp(ip, 64));
@@ -684,7 +687,7 @@ function kodDogrula(kid, amac, kod) {   // doğruysa kaydı (deger dahil) dönd�
   Q('DELETE FROM kod WHERE kullanici = ? AND amac = ?').run(kid, amac);
   return r;
 }
-setInterval(() => { try { Q('DELETE FROM kod WHERE bitis < ?').run(Date.now()); } catch (e) {} }, 600000).unref();
+setInterval(() => { try { Q('DELETE FROM kod WHERE bitis < ?').run(Date.now()); Q('DELETE FROM on_kayit WHERE bitis < ?').run(Date.now()); } catch (e) {} }, 600000).unref();
 
 /* ---------- bot koruması ----------
    1) İşlem kanıtı (proof-of-work, ALTCHA benzeri): herkese açık formlar (giriş, hesap açma, davet, şifremi unuttum)
@@ -706,7 +709,7 @@ setInterval(() => {
 }, 60000).unref();
 function powZorluk(ip) {
   let n = 0;
-  for (const k of ['ip:' + ip, 'kayit:' + ip, 'sifirla:' + ip]) { const x = deneme.get(k); if (x) n += x.n; }
+  for (const k of ['ip:' + ip, 'kayit:' + ip, 'sifirla:' + ip, 'kaydol:' + ip, 'kaydol-kod:' + ip]) { const x = deneme.get(k); if (x) n += x.n; }
   const b = botSayac.get(ip);
   if (b) n += b.n * 3;
   return Math.min(20, 12 + Math.floor(n / 2));
@@ -782,9 +785,11 @@ function guncellemeDurumu() {
   guncelleOnb = { t: Date.now(), v };
   return v;
 }
+/* Açık kayıt (davetsiz, e-postayla doğrulanan hesap açma): e-posta gönderimi kuruluysa açık; yönetici kapatabilir */
+const kayitAcikMi = () => (Q("SELECT v FROM ayar WHERE k = 'acik_kayit'").get() || { v: '1' }).v !== '0' && !!epostaAyar();
 yol('GET', /^\/api\/durum$/, (req, res) => {
   const s = sayfa();
-  json(res, 200, { whitenote: true, surum: SURUM, uygulama: s ? s.surum : '', guncelleme: guncellemeDurumu() });
+  json(res, 200, { whitenote: true, surum: SURUM, uygulama: s ? s.surum : '', guncelleme: guncellemeDurumu(), kayit: kayitAcikMi() });
 }, { acik: true });
 
 yol('POST', /^\/api\/giris$/, async (req, res, p, b) => {
@@ -924,6 +929,88 @@ yol('POST', /^\/api\/eposta\/kaldir$/, (req, res, p, b, k) => {
   gunluk('eposta-kaldirildi', k.id, ipOf(req));
   json(res, 200, { tamam: true });
 });
+
+/* ---------- açık kayıt: davetsiz hesap açma, e-postayla doğrulanır ----------
+   1) /api/kaydol: kullanıcı adı, görünen ad, e-posta, şifre → e-postaya 6 haneli kod (15 dk). Hesap henüz açılmaz;
+      kullanıcı adı bu sürede ayrılmış sayılır. Adres zaten bir hesapta doğrulanmışsa kod yerine o adrese bilgi gider,
+      cevap aynıdır (kimin kayıtlı olduğu bu yoldan öğrenilemez).
+   2) /api/kaydol/dogrula: e-posta + kod → hesap açılır (e-postası doğrulanmış, yönetici değil, hiçbir ekipte değil),
+      oturum açılır; e-postası doğrulanmış yöneticilere bildirim gider.
+   Bot koruması (bulmaca, bal küpü, en az 2 sn), adres başına saatte 5 istek, kod başına 5 deneme.
+   E-posta gönderimi kurulu değilse ya da yönetici kapattıysa (Yönetim → Kullanıcılar) kapalıdır. */
+const KAYIT_KAPALI = 'Bu sunucuda davetsiz hesap açma kapalı; bir ekipten davet kodu iste ya da bir yöneticiden hesap açmasını iste.';
+yol('POST', /^\/api\/kaydol$/, async (req, res, p, b) => {
+  const ip = ipOf(req);
+  if (!kayitAcikMi()) return hata(res, 403, KAYIT_KAPALI);
+  const dk = sinirli('kaydol:' + ip, 5, SAAT);
+  if (dk) return hata(res, 429, 'Çok fazla deneme. ' + dk + ' dakika sonra yeniden dene.');
+  if (botMu(req, res, b, 'hesap açma (açık kayıt)', 2000)) return;
+  const ad = String(b.ad || '').trim().toLowerCase(), gorunen = metin(b.gorunen, 60) || ad, ep = String(b.eposta || '').trim().toLowerCase();
+  if (!AD_RE.test(ad)) return hata(res, 400, 'Kullanıcı adı 3–32 karakter olmalı: küçük harf, rakam, nokta, alt çizgi, tire.');
+  if (!epostaGecerli(ep)) return hata(res, 400, 'Geçerli bir e-posta adresi yaz (ör. ad@ornek.com).');
+  const u = sifreUygun(b.sifre, ad);
+  if (u) return hata(res, 400, u);
+  const s = Date.now();
+  if (Q('SELECT 1 FROM kullanici WHERE ad = ?').get(ad) || Q('SELECT 1 FROM on_kayit WHERE ad = ? AND eposta <> ? AND bitis > ?').get(ad, ep, s))
+    return hata(res, 409, 'Bu kullanıcı adı alınmış; başka bir ad seç.');
+  basarisiz('kaydol:' + ip, 5, SAAT);   // adres başına saatte en fazla 5 istek
+  const ozetli = await sifreIsi(res, 'kaydol-ad:' + ad, () => sifreOzetA(b.sifre));   // iki yolda da aynı süre
+  if (!ozetli) return;
+  const mevcut = Q('SELECT * FROM kullanici WHERE eposta = ? AND eposta_onay = 1').get(ep);
+  if (mevcut) {
+    gunluk('kaydol-istegi', mevcut.id, ip, 'adres zaten kayıtlı: bilgi e-postası gönderildi');
+    await epostaGonder(ep, 'White Note: bu adresle zaten bir hesabın var', 'Merhaba,\n\nBu e-posta adresiyle White Note\'ta yeni bir hesap açılmak istendi, ama adres zaten @' +
+      mevcut.ad + ' hesabına kayıtlı.\n\nSen istediysen yeni hesap açmana gerek yok: giriş penceresinden @' + mevcut.ad +
+      ' ile gir; şifreni hatırlamıyorsan "Şifremi unuttum"u kullan.', mevcut.id, ip);
+    return json(res, 200, { tamam: true });
+  }
+  const kod = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+  Q('INSERT OR REPLACE INTO on_kayit (eposta, ad, gorunen, sifre, kod, bitis, deneme) VALUES (?, ?, ?, ?, ?, ?, 0)')
+    .run(ep, ad, gorunen, ozetli, ozet('kaydol:' + ep + ':' + kod), s + KOD_SURE);
+  gunluk('kaydol-istegi', ad, ip, ep);
+  const r = await epostaGonder(ep, 'White Note hesap açma kodun: ' + kod, 'Merhaba ' + gorunen + ',\n\nWhite Note\'ta @' + ad +
+    ' hesabını açmak için doğrulama kodun:\n\n    ' + kod + '\n\nKod 15 dakika geçerli; hesap açma penceresine yaz. Bunu sen istemediysen bu e-postayı yok say: hesap açılmaz.', null, ip);
+  if (r.hata) { Q('DELETE FROM on_kayit WHERE eposta = ?').run(ep); return hata(res, 502, 'Doğrulama e-postası gönderilemedi; biraz sonra yeniden dene.'); }
+  json(res, 200, { tamam: true });
+}, { acik: true });
+yol('POST', /^\/api\/kaydol\/dogrula$/, (req, res, p, b) => {
+  const ip = ipOf(req);
+  if (!kayitAcikMi()) return hata(res, 403, KAYIT_KAPALI);
+  const dk = sinirli('kaydol-kod:' + ip, 10, DK15);
+  if (dk) return hata(res, 429, 'Çok fazla deneme. ' + dk + ' dakika sonra yeniden dene.');
+  if (botMu(req, res, b, 'hesap açma kodu', 0)) return;
+  const ep = String(b.eposta || '').trim().toLowerCase().slice(0, 254), kod = String(b.kod || '').replace(/\s/g, '');
+  const r = Q('SELECT * FROM on_kayit WHERE eposta = ?').get(ep);
+  const yanlis = () => { basarisiz('kaydol-kod:' + ip, 10, DK15); gunluk('kaydol-hatali', r ? r.ad : ep.slice(0, 64), ip); return hata(res, 400, 'Kod yanlış ya da süresi dolmuş.'); };
+  if (!r || r.bitis < Date.now() || r.deneme >= 5) { if (r) Q('DELETE FROM on_kayit WHERE eposta = ?').run(ep); return yanlis(); }
+  const a = Buffer.from(ozet('kaydol:' + ep + ':' + kod)), c = Buffer.from(r.kod);
+  if (!/^\d{6}$/.test(kod) || a.length !== c.length || !crypto.timingSafeEqual(a, c)) {
+    Q('UPDATE on_kayit SET deneme = deneme + 1 WHERE eposta = ?').run(ep);
+    return yanlis();
+  }
+  const id = yeniId(), s = Date.now();
+  const sonuc = tx(() => {
+    if (Q('SELECT 1 FROM kullanici WHERE ad = ?').get(r.ad)) return 'ad';
+    if (Q('SELECT 1 FROM kullanici WHERE eposta = ? AND eposta_onay = 1').get(ep)) return 'eposta';
+    Q('INSERT INTO kullanici (id, ad, gorunen, sifre, olusturma, eposta, eposta_onay) VALUES (?, ?, ?, ?, ?, ?, 1)').run(id, r.ad, r.gorunen, r.sifre, s, ep);
+    Q('DELETE FROM on_kayit WHERE eposta = ?').run(ep);
+    return '';
+  })();
+  if (sonuc === 'ad') return hata(res, 409, 'Bu kullanıcı adı bu arada alındı; baştan başla ve başka bir ad seç.');
+  if (sonuc === 'eposta') return hata(res, 409, 'Bu e-posta adresi bu arada başka bir hesaba eklendi; giriş yap ya da "Şifremi unuttum"u kullan.');
+  const k = Q('SELECT * FROM kullanici WHERE id = ?').get(id);
+  const ajan = String(req.headers['user-agent'] || '').slice(0, 160);
+  Q('INSERT OR IGNORE INTO cihaz (kullanici, ajan, ilk, son) VALUES (?, ?, ?, ?)').run(id, ajan, s, s);
+  oturumAc(res, k, ajan);
+  gunluk('kaydol', id, ip, ep);
+  for (const y of Q('SELECT * FROM kullanici WHERE yonetici = 1 AND kapali = 0 AND eposta_onay = 1').all()) {
+    kullaniciyaEposta(y, 'White Note: yeni hesap açıldı (@' + k.ad + ')', 'Merhaba,\n\nWhite Note sunucunda e-postayla doğrulanan yeni bir hesap açıldı:\n\n' +
+      '  Kullanıcı adı: @' + k.ad + '\n  Görünen ad: ' + k.gorunen + '\n  E-posta: ' + ep + '\n  Adres: ' + ip + '\n\n' +
+      'Hesap hiçbir ekibe üye değil; bir ekibe katılması için davet kodu gerekir. Tanımadığın biriyse Yönetim → Kullanıcılar\'dan hesabını kapatabilirsin; ' +
+      'davetsiz hesap açmayı da aynı yerden kapatabilirsin.', ip);
+  }
+  json(res, 200, { kullanici: kullaniciDisa(k) });
+}, { acik: true });
 
 /* ---------- şifremi unuttum: doğrulanmış e-postaya 6 haneli kod gider, kodla yeni şifre konur ----------
    Cevap, hesap var olsun olmasın aynıdır (hangi kullanıcı adlarının / adreslerin kayıtlı olduğu öğrenilemez);
@@ -1314,7 +1401,7 @@ yol('GET', /^\/api\/yonetim\/kullanicilar$/, (req, res, p, b, k) => {
       (SELECT COUNT(*) FROM uye u WHERE u.kullanici = k.id) AS ekip,
       (SELECT MAX(g.zaman) FROM gunluk g WHERE g.kim = k.id AND g.olay = 'giris') AS son
     FROM kullanici k ORDER BY k.ad`).all(s, s - OTURUM_EN_UZUN);
-  json(res, 200, { ben: k.id, onay: onayKalan(k), eposta: !!epostaAyar(), kullanicilar: L.map(x => ({
+  json(res, 200, { ben: k.id, onay: onayKalan(k), eposta: !!epostaAyar(), acikKayit: (Q("SELECT v FROM ayar WHERE k = 'acik_kayit'").get() || { v: '1' }).v !== '0', kullanicilar: L.map(x => ({
     id: x.id, ad: x.ad, gorunen: x.gorunen, yonetici: !!x.yonetici, totp: !!x.iki, kapali: !!x.kapali,
     olusturma: x.olusturma, oturum: x.oturum, ekip: x.ekip, songiris: x.son || 0,
     eposta: x.eposta || '', epostaOnay: !!x.eposta_onay })) });
@@ -1444,12 +1531,12 @@ yol('GET', new RegExp('^/api/yonetim/kullanici/' + KUL + '/oturumlar$'), (req, r
    ?csv=1 ile süzülen kayıtlar (en çok 10 000) CSV dosyası olarak iner. Son 24 saatin özeti de döner. */
 const OLAY_GRUPLARI = {
   giris: ['giris', 'giris-hatali', 'totp-hatali', 'kilitlendi'],
-  hesap: ['kayit', 'kullanici-eklendi', 'sifre-degisti', 'sifre-sifirlandi', 'sifre-sifirlandi-eposta', 'sifirlama-istegi', 'sifirlama-hatali',
+  hesap: ['kayit', 'kaydol', 'kaydol-istegi', 'kaydol-hatali', 'kullanici-eklendi', 'sifre-degisti', 'sifre-sifirlandi', 'sifre-sifirlandi-eposta', 'sifirlama-istegi', 'sifirlama-hatali',
     'totp-acildi', 'totp-kapandi', 'totp-kapatildi', 'kullanici-kapatildi', 'kullanici-acildi', 'eposta-dogrulandi', 'eposta-kaldirildi', 'eposta-yonetici'],
   ekip: ['ekip-kuruldu', 'katildi', 'davet', 'davet-iptal', 'uye-degisti'],
-  yonetim: ['yonetim-onay', 'yonetim-onay-hatali', 'yonetici-yapildi', 'yoneticilik-alindi', 'oturumlar-kapandi', 'engel-kaldirildi', 'eposta-ayar', 'kayit-indirildi'],
+  yonetim: ['yonetim-onay', 'yonetim-onay-hatali', 'yonetici-yapildi', 'yoneticilik-alindi', 'oturumlar-kapandi', 'engel-kaldirildi', 'eposta-ayar', 'kayit-indirildi', 'ayar-degisti'],
   eposta: ['eposta-gonderildi', 'eposta-hatasi', 'eposta-test'],
-  bot: ['bot-engellendi', 'hiz-siniri', 'kilitlendi', 'giris-hatali', 'sifirlama-hatali'],
+  bot: ['bot-engellendi', 'hiz-siniri', 'kilitlendi', 'giris-hatali', 'sifirlama-hatali', 'kaydol-hatali'],
   sistem: ['yedek', 'yedek-hatasi', 'sunucu-basladi', 'sunucu-hatasi']
 };
 function olaySuzgeci(url) {
@@ -1498,7 +1585,7 @@ yol('GET', /^\/api\/yonetim\/olaylar$/, (req, res, p, b, k, rol, url) => {
 });
 
 /* Şu an engelli olanlar: çok hatalı deneme yüzünden kilitlenen adresler / kullanıcı adları, hız sınırını aşanlar, bot belirtisi */
-const ENGEL_TURU = { 'ip': 'Adres (giriş)', 'ad': 'Kullanıcı adı', 'kayit': 'Adres (davet / hesap açma)', 'sifirla': 'Adres (şifremi unuttum)',
+const ENGEL_TURU = { 'kaydol': 'Adres (davetsiz hesap açma)', 'kaydol-kod': 'Adres (hesap açma kodu)', 'ip': 'Adres (giriş)', 'ad': 'Kullanıcı adı', 'kayit': 'Adres (davet / hesap açma)', 'sifirla': 'Adres (şifremi unuttum)',
   'sifirla-k': 'Hesap (şifremi unuttum)', 'eposta': 'Hesap (e-posta kodu)', 'eposta-kod': 'Hesap (e-posta doğrulama)' };
 yol('GET', /^\/api\/yonetim\/engeller$/, (req, res, p, b, k) => {
   if (yoneticiDegil(res, k)) return;
@@ -1524,6 +1611,16 @@ yol('POST', /^\/api\/yonetim\/engel-kaldir$/, (req, res, p, b, k) => {
   if (!oldu) return hata(res, 404, 'Bu engel artık yok.');
   yonetimKaydi('engel-kaldirildi', null, k, req, a);
   json(res, 200, { tamam: true });
+});
+
+/* Sunucu ayarları: şimdilik davetsiz (e-postayla doğrulanan) hesap açma açık / kapalı */
+yol('POST', /^\/api\/yonetim\/ayar$/, (req, res, p, b, k) => {
+  if (yoneticiDegil(res, k, true)) return;
+  if (typeof b.acikKayit !== 'boolean') return hata(res, 400, 'Geçersiz istek.');
+  Q("INSERT OR REPLACE INTO ayar VALUES ('acik_kayit', ?)").run(b.acikKayit ? '1' : '0');
+  if (!b.acikKayit) Q('DELETE FROM on_kayit').run();   // bekleyen kayıtlar da düşer
+  yonetimKaydi('ayar-degisti', null, k, req, 'davetsiz hesap açma ' + (b.acikKayit ? 'açıldı' : 'kapatıldı'));
+  json(res, 200, { tamam: true, acikKayit: b.acikKayit, kayitEtkin: kayitAcikMi() });
 });
 
 /* E-posta ayarları (SMTP). Şifre hiç geri gönderilmez; boş bırakılırsa eskisi korunur. */
