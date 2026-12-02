@@ -5218,6 +5218,10 @@
   }
 
   /* Tüm pano görünümünü çizer: aktif projenin sütunlarını ve her sütundaki kartları. */
+  /* Pano parça parça çizimi: ayrıntı aşağıda, panoDahaCiz üstünde */
+  const PANO_PARCA = 40;
+  const panoAcik = new Map(), panoSira = new Map();   // sütun → açılan kart sayısı / sıralı bütün kartları
+  let panoBaglam = '', panoGozcu = null;
   function renderBoard() {
     const wrap = el('boardWrap');
     if (!wrap) return;
@@ -5229,17 +5233,26 @@
     const cols = projectColumns(activeProject);
     const sf = searchFilter(); // arama panoyu da süzer
 
+    // Kartlar sütunlara tek geçişte dağıtılır (eskiden her sütun bütün notları baştan tarıyordu)
+    const gruplar = new Map(cols.map(c => [c.id, []]));
+    for (const i of items) {
+      if (i.projectId !== activeProject) continue;
+      const g = gruplar.get(i.columnId);
+      if (g && (!sf || sf.test(i))) g.push(i);
+    }
+    // Parça parça çizim: proje ya da arama değişince her sütun yeniden ilk PANO_PARCA kartla başlar
+    const baglam = activeProject + '\u0001' + el('search').value.trim();
+    if (baglam !== panoBaglam) { panoBaglam = baglam; panoAcik.clear(); }
+    panoSira.clear();
+
     let html = '';
     cols.forEach(col => {
-      // Bu sütundaki öğeler (sabitlenmişler önce, sonra yeniden eskiye)
-      let cardsIn = items.filter(i => i.projectId === activeProject && i.columnId === col.id);
-      if (sf) cardsIn = cardsIn.filter(sf.test);
-      // Sıralama: önce sabitlenmişler, sonra kullanıcının elle verdiği sıra (order),
+      // Bu sütundaki öğeler. Sıralama: önce sabitlenmişler, sonra kullanıcının elle verdiği sıra (order),
       // order yoksa oluşturma zamanına göre. order kartları sürükleyince güncellenir.
-      cardsIn.sort((a,b) =>
-        (b.pinned - a.pinned) ||
-        ((a.order ?? a.created) - (b.order ?? b.created))
-      );
+      const cardsIn = gruplar.get(col.id);
+      cardsIn.sort(panoSirala);
+      panoSira.set(col.id, cardsIn);
+      const cizilecek = Math.min(cardsIn.length, Math.max(PANO_PARCA, panoAcik.get(col.id) || 0));
 
       const color = safeColor(col.color);
       const lim = colLimit(col), total = lim ? colCount(col.id) : cardsIn.length;
@@ -5261,7 +5274,7 @@
           '<button data-coldelete="' + col.id + '">Sütunu sil</button>' +
         '</div>' +
         '<div class="column-cards" data-cards="' + col.id + '">' +
-          cardsIn.map(cardHTML).join('') +
+          cardsIn.slice(0, cizilecek).map(cardHTML).join('') + panoDahaHTML(col.id, cardsIn.length - cizilecek) +
         '</div>' +
         '<button class="add-card-btn" data-addcard="' + col.id + '">+ Kart ekle</button>' +
       '</div>';
@@ -5273,6 +5286,40 @@
       '<div class="menu" id="boardTplMenu" role="menu"></div></div></div>';
     wrap.innerHTML = html;
     bindBoardEvents();
+    panoGozle();
+  }
+  /* PANO PARÇA PARÇA ÇİZİLİR. Çok kartlı sütunda bütün kartları bir seferde kurmak (ve her birine olay bağlamak)
+     telefonda saniyeler sürüyordu (1500 kartta bilgisayarda bile ~0,5 sn). Her sütunda önce PANO_PARCA kart çizilir;
+     sütunun sonundaki "… kart daha" düğmesi ekrana yaklaşınca (ya da dokununca) sıradaki parça eklenir. Açılan
+     kart sayısı, aynı proje ve aramada yeniden çizimlerde korunur. */
+  const panoSirala = (a, b) => (b.pinned - a.pinned) || ((a.order ?? a.created) - (b.order ?? b.created));
+  const panoDahaHTML = (colId, kalan) => kalan > 0
+    ? '<button type="button" class="list-more pano-more" data-panomore="' + escAttr(colId) + '">' + kalan + ' kart daha — göster</button>' : '';
+  function panoGozle() {
+    const wrap = el('boardWrap');
+    if (panoGozcu) panoGozcu.disconnect();
+    const dugmeler = wrap ? wrap.querySelectorAll('.pano-more') : [];
+    dugmeler.forEach(b => b.addEventListener('click', () => panoDahaCiz(b.dataset.panomore)));
+    if (!dugmeler.length || !('IntersectionObserver' in window)) return;
+    if (!panoGozcu) panoGozcu = new IntersectionObserver(es => {
+      if (drag.active) return;   // sürüklerken sütun değişmesin
+      es.forEach(e => { if (e.isIntersecting) panoDahaCiz(e.target.dataset.panomore); });
+    }, { rootMargin: '400px' });
+    dugmeler.forEach(b => panoGozcu.observe(b));
+  }
+  function panoDahaCiz(colId) {
+    const zone = el('boardWrap') && el('boardWrap').querySelector('[data-cards="' + CSS.escape(colId) + '"]');
+    const btn = zone && zone.querySelector('.pano-more');
+    const tum = panoSira.get(colId);
+    if (!zone || !btn || !tum) return;
+    const cizilen = zone.querySelectorAll(':scope > .card').length;
+    const dilim = tum.slice(cizilen, cizilen + PANO_PARCA);
+    btn.insertAdjacentHTML('beforebegin', dilim.map(cardHTML).join(''));
+    panoAcik.set(colId, cizilen + dilim.length);
+    bindCards([...zone.querySelectorAll(':scope > .card')].slice(cizilen));
+    const kalan = tum.length - cizilen - dilim.length;
+    if (kalan > 0) btn.textContent = kalan + ' kart daha — göster';
+    else { if (panoGozcu) panoGozcu.unobserve(btn); btn.remove(); }
   }
 
   /* Sütun menüsündeki renk noktalarını üretir. */
@@ -5282,31 +5329,32 @@
     ).join('');
   }
 
-  /* Pano çizildikten sonra tüm tıklama, sürükleme ve menü olaylarını bağlar. */
-  function bindBoardEvents() {
-    const wrap = el('boardWrap');
-
-    // --- Kartlar: tıkla (detay aç) + dokunmatik/fare sürükleme ---
-    wrap.querySelectorAll('.card').forEach(card => {
+  /* Kart olayları (pano ilk çizilince ve parça parça eklenen kartlarda) */
+  function bindCards(kartlar) {
+    kartlar.forEach(card => {
       const id = card.dataset.card;
-
       // Karta tıklayınca detay penceresini aç (onay kutusu hariç, sürükleme değilse)
       card.addEventListener('click', e => {
         if (e.target.closest('.card-check')) return; // onay kutusuna basıldıysa açma
         if (justDragged) return;                       // az önce sürüklendiyse tıklama sayma
         openCard(id);
       });
-
       // Sürüklemeyi başlat (hem fare hem dokunmatik): pointerdown
       card.addEventListener('pointerdown', e => onCardPointerDown(e, card, id));
       // Telefonda uzun basınca tarayıcının menüsü (kopyala/paylaş) açılmasın
       card.addEventListener('contextmenu', e => { if (drag.touch) e.preventDefault(); });
+      // Onay kutusu (görev tamamlandı)
+      card.querySelectorAll('.card-check').forEach(c =>
+        c.addEventListener('change', e => { e.stopPropagation(); toggleDone(c.dataset.check); }));
     });
+  }
 
-    // Onay kutuları (görev tamamlandı)
-    wrap.querySelectorAll('.card-check').forEach(c =>
-      c.addEventListener('change', e => { e.stopPropagation(); toggleDone(c.dataset.check); })
-    );
+  /* Pano çizildikten sonra tüm tıklama, sürükleme ve menü olaylarını bağlar. */
+  function bindBoardEvents() {
+    const wrap = el('boardWrap');
+
+    // --- Kartlar: tıkla (detay aç) + dokunmatik/fare sürükleme; onay kutuları ---
+    bindCards(wrap.querySelectorAll('.card'));
 
     // --- Sütunlar: başlıktan (veya üstteki renk şeridinden) tutup sürükle -> yerini değiştir ---
     wrap.querySelectorAll('.column').forEach(col => {
@@ -5563,7 +5611,12 @@
       const ordered = [...zone.children]
         .map(ch => ch === ph ? '__PH__' : (ch.classList && ch.classList.contains('card') && ch.style.display !== 'none' ? ch.dataset.card : null))
         .filter(v => v !== null);
-      await dropCard(drag.id, targetColId, ordered);
+      // Ekranda olmayan kartlar (pano parça parça çizildiği için henüz çizilmeyenler, aramanın gizledikleri) sıranın
+      // sonunda kendi sıralarıyla kalır. Eskiden yalnız görünenler yeniden numaralanıyor, görünmeyenler araya karışıyordu.
+      const gorunen = new Set(ordered);
+      const gorunmeyen = items.filter(x => x.projectId === activeProject && x.columnId === targetColId && x.id !== drag.id && !gorunen.has(x.id))
+        .sort(panoSirala).map(x => x.id);
+      await dropCard(drag.id, targetColId, ordered.concat(gorunmeyen));
     }
 
     // Sürükleme bitti: kısa süre tıklamayı yut (yanlışlıkla detay açılmasın)
@@ -5746,13 +5799,18 @@
     // Sürüklenen kartı, yer tutucu işaretinin (__PH__) olduğu yere yerleştir
     const finalOrder = orderedIds.map(v => v === '__PH__' ? itemId : v);
 
-    // Hedef sütundaki tüm kartlara yeni order ver (10'ar artarak, araya ekleme kolaylığı için)
+    // Hedef sütundaki tüm kartlara yeni order ver (10'ar artarak, araya ekleme kolaylığı için). Yalnız sütunu ya da
+    // sırası gerçekten değişen kart kaydedilir: eskiden her bırakışta sütundaki bütün kartlar yeniden yazılıyordu
+    // (ekipte her biri sunucuya ayrı bir yazma demekti).
+    const byId = new Map(items.map(x => [x.id, x]));
     let n = 0;
     for (const cid of finalOrder) {
-      const it = items.find(x => x.id === cid);
+      const it = byId.get(cid);
       if (!it) continue;
+      const yeniSira = (n++) * 10;
+      if (it.columnId === targetColId && it.order === yeniSira) continue;
       it.columnId = targetColId;
-      it.order = (n++) * 10;
+      it.order = yeniSira;
       await saveItem(it);
     }
 
@@ -6044,6 +6102,8 @@
         };
         items.push(item);
         await saveItem(item);
+        // Kart sütunun sonuna eklendi: pano parça parça çizildiği için o sütunun tamamı açılır, yeni kart görünsün
+        panoAcik.set(colId, items.filter(x => x.projectId === pid && x.columnId === colId).length);
         renderProjects(); renderMain(); renderBoard();
       }
     });
