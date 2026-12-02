@@ -17,6 +17,10 @@
 <head>
 <meta charset="UTF-8">                                   <!-- Türkçe karakterlerin (ş,ğ,ı...) doğru görünmesi için -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- Telefonda doğru ölçeklenmesi için -->
+<!-- Yazı tipleri sayfanın en başında istenir: yazılar yazı tipi gelene kadar çizilmediği için (font-display: block)
+     yavaş telefon bağlantısında sayfa 3 saniyeye yakın boş kalıyordu; artık büyük sayfanın inmesini beklemeden birlikte iner -->
+<link rel="preload" href="fonts/recursive-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/recursive-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="wn-sunucu" content="">                       <!-- White Note sunucusu (Raspberry Pi) sayfayı sunarken buraya "1" yazar: ekip alanı o sunucuda açılır -->
 <meta name="wn-surum" content="">                        <!-- sunucu buraya sayfanın sürümünü yazar: sunucuda yeni sürüm olunca sayfa kendiliğinden yenilenir -->
 <title>White Note</title>                                 <!-- Tarayıcı sekmesinde görünen başlık -->
