@@ -24659,7 +24659,8 @@ service cloud.firestore {
     const k = r && r.kullanici;
     if (!k || !SAFE_UID.test(k.id || '')) return null;
     const me = { id: k.id, ad: String(k.ad || '').slice(0, 40), gorunen: String(k.gorunen || k.ad || '').slice(0, 60), totp: !!k.totp, yonetici: !!k.yonetici,
-      eposta: String(k.eposta || '').slice(0, 254), epostaOnay: !!k.epostaOnay };
+      eposta: String(k.eposta || '').slice(0, 254), epostaOnay: !!k.epostaOnay,
+      epostaKurulu: k.epostaKurulu !== false };   // eski sunucu bunu göndermez: kurulu say, sunucu yine söyler
     localSet('pref:sben', JSON.stringify(me));
     if (Array.isArray(r.ekipler)) {
       localSet('pref:steams', JSON.stringify(r.ekipler.filter(e => e && SRV_ID_RE.test(e.id || '')).slice(0, 200)
@@ -25514,9 +25515,18 @@ service cloud.firestore {
     h += '<div class="modal-section-label">E-posta</div>';
     const ep = sp.ep;
     if (me.eposta && me.epostaOnay && !ep) {
-      h += '<p class="team-hint">Doğrulanmış adres: <b>' + esc(me.eposta) + '</b>. Şifreni unutursan sıfırlama kodu ve güvenlik bildirimleri (yeni bir cihazdan giriş, şifre değişikliği) buraya gelir.</p>' +
-        '<div class="team-row-acts"><button class="modal-btn" type="button" data-tact="srv-ep-degis">Değiştir</button>' +
+      h += '<p class="team-hint">Doğrulanmış adres: <b>' + esc(me.eposta) + '</b>. Şifreni unutursan sıfırlama kodu ve güvenlik bildirimleri (yeni bir cihazdan giriş, şifre değişikliği) buraya gelir.' +
+        (me.epostaKurulu ? '' : ' <b>Ama bu sunucuda e-posta gönderimi şu an kurulu değil:</b> kodlar ve bildirimler gitmez' + (me.yonetici ? '; Yönetim → E-posta bölümünden kur.' : '; bir yöneticiye haber ver.')) + '</p>' +
+        '<div class="team-row-acts">' + (!me.epostaKurulu && me.yonetici ? '<button class="modal-btn primary" type="button" data-tact="srv-admin-eposta">Yönetim → E-posta</button>' : '') +
+        '<button class="modal-btn" type="button" data-tact="srv-ep-degis">Değiştir</button>' +
         '<button class="modal-btn danger" type="button" data-tact="srv-ep-kaldir"' + srvDis() + '>Kaldır</button></div>';
+    } else if (!me.epostaKurulu) {
+      // Sunucuda gönderici (SMTP) yok: kod gönderilemez. Yönetici doğrudan ayara gider; diğerleri yöneticiye haber verir.
+      h += '<p class="team-hint">' + (me.eposta ? 'Kayıtlı adres: <b>' + esc(me.eposta) + '</b>' + (me.epostaOnay ? '' : ' (doğrulanmamış)') + '. ' : '') +
+        'Bu sunucuda e-posta gönderimi henüz kurulu değil, bu yüzden doğrulama kodu gönderilemez. ' +
+        (me.yonetici ? 'Yönetici sensin: önce gönderici hesabını (SMTP: Gmail uygulama şifresi ya da Brevo) ayarla, sonra buraya dönüp adresini ekle.</p>' +
+          '<div class="team-row-acts"><button class="modal-btn primary" type="button" data-tact="srv-admin-eposta">Yönetim → E-posta</button></div>'
+          : 'Bir yöneticiden kurmasını iste (Yönetim → E-posta); kurulunca adresini buradan eklersin.</p>');
     } else if (ep && ep.adim === 'kod') {
       h += '<p class="team-hint"><b>' + esc(ep.adres) + '</b> adresine 6 haneli bir kod gönderildi (15 dakika geçerli; gelmediyse istenmeyen klasörüne de bak).</p>' +
         '<form class="team-form" data-sform="eposta-kod" novalidate>' +
@@ -25946,7 +25956,10 @@ service cloud.firestore {
         if (need(port > 0 && port < 65536, 'Bağlantı noktasını yaz (SSL: 465, STARTTLS: 587).', 'admEpPort')) return;
         if (need(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(gon), 'Gönderen e-posta adresini yaz.', 'admEpGonderen')) return;
         const veri = { sunucu: sun, port: port, guvenlik: val('admEpGuv'), kullanici: val('admEpKul').trim(), sifre: val('admEpSifre'), gonderen: gon, gonderenAd: val('admEpAd').trim() };
-        await admYap(() => srvApi('POST', 'yonetim/eposta', veri, 15000), 'E-posta ayarları kaydedildi. Doğru çalıştığını görmek için bir test e-postası gönder.');
+        await admYap(() => srvApi('POST', 'yonetim/eposta', veri, 15000), () => {
+          srvRefreshMe().catch(() => {});   // Hesap → E-posta bölümü artık kod gönderebilir
+          return 'E-posta ayarları kaydedildi. Doğru çalıştığını görmek için bir test e-postası gönder; sonra Hesap → E-posta bölümünden kendi adresini ekle.';
+        });
         return;
       }
       case 'adm-eposta-test': {
@@ -26085,12 +26098,13 @@ service cloud.firestore {
       case 'srv-adm-epkul': { const a = sp.adm; a.epFor = a.epFor === node.dataset.id ? '' : node.dataset.id; a.sifreFor = ''; a.cihaz = null; renderTeamPanel(); return; }
       case 'srv-adm-ep-kaldir': {
         if (!confirm('E-posta ayarları silinsin mi? "Şifremi unuttum" ve e-posta bildirimleri çalışmaz.')) return;
-        await admYap(() => srvApi('POST', 'yonetim/eposta', { kaldir: true }, 10000), 'E-posta ayarları silindi.');
+        await admYap(() => srvApi('POST', 'yonetim/eposta', { kaldir: true }, 10000), () => { srvRefreshMe().catch(() => {}); return 'E-posta ayarları silindi.'; });
         return;
       }
       case 'srv-cancel-totp': sp.pending = null; tp.msg = ''; renderTeamPanel(); return;
       case 'srv-account': sp.view = 'account'; tp.msg = ''; renderTeamPanel(); return;
       case 'srv-admin': sp.view = 'admin'; sp.adm = { tab: 'kisiler' }; tp.msg = ''; renderTeamPanel(); srvAdminLoad('kisiler'); return;
+      case 'srv-admin-eposta': if (!sp.me || !sp.me.yonetici) return; sp.view = 'admin'; sp.adm = { tab: 'eposta' }; tp.msg = ''; renderTeamPanel(); srvAdminLoad('eposta'); return;
       case 'srv-adm-tab': {
         const a = sp.adm || (sp.adm = {});
         a.tab = node.dataset.tab === 'olaylar' || node.dataset.tab === 'eposta' ? node.dataset.tab : 'kisiler'; a.sonuc = ''; tp.msg = '';

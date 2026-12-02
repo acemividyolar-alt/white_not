@@ -437,7 +437,8 @@ const rolOf = (ekip, kid) => { const r = Q('SELECT rol FROM uye WHERE ekip = ? A
 const yazabilir = rol => rol === 'sahip' || rol === 'yonetici' || rol === 'uye';
 const yonetebilir = rol => rol === 'sahip' || rol === 'yonetici';
 const kullaniciDisa = k => ({ id: k.id, ad: k.ad, gorunen: k.gorunen, yonetici: !!k.yonetici, totp: !!k.totp,
-  eposta: k.eposta || '', epostaOnay: !!k.eposta_onay });
+  eposta: k.eposta || '', epostaOnay: !!k.eposta_onay,
+  epostaKurulu: !!epostaAyar() });   // sunucu e-posta gönderebiliyor mu (Hesap → E-posta bölümü buna göre yazılır)
 function davetBul(kod) {
   kod = String(kod || '');
   if (!DAVET_RE.test(kod)) return null;
@@ -864,7 +865,9 @@ yol('GET', /^\/api\/pow$/, (req, res) => {
 yol('POST', /^\/api\/eposta$/, async (req, res, p, b, k) => {
   const e = String(b.eposta || '').trim();
   if (!epostaGecerli(e)) return hata(res, 400, 'Geçerli bir e-posta adresi yaz (ör. ad@ornek.com).');
-  if (!epostaAyar()) return hata(res, 503, 'Bu sunucuda e-posta gönderimi kurulu değil; bir yöneticiye söyle (Yönetim → E-posta).');
+  if (!epostaAyar()) return hata(res, 503, k.yonetici
+    ? 'Bu sunucuda e-posta gönderimi henüz kurulu değil. Yönetici sensin: önce Ekip → Yönetim → E-posta bölümünden gönderici hesabını (SMTP) ayarla, sonra buradan kodu iste.'
+    : 'Bu sunucuda e-posta gönderimi henüz kurulu değil; bir yöneticiden kurmasını iste (Yönetim → E-posta).');
   const dk = sinirli('eposta:' + k.id, 5, SAAT);
   if (dk) return hata(res, 429, 'Çok fazla kod istendi. ' + dk + ' dakika sonra yeniden dene.');
   basarisiz('eposta:' + k.id, 5, SAAT);   // saatte en fazla 5 kod
