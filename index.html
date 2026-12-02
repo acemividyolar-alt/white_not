@@ -3281,6 +3281,7 @@
       <p class="modal-note">Kişisel alanının (projeler, notlar, pano, şema, akış) kopyası <b>bu cihazda</b> kendiliğinden saklanır. Yanlışlıkla sildiğin ya da bozduğun bir şeyi buradan geri getirebilirsin.</p>
       <div class="oy-list" id="oyListe" aria-live="polite"></div>
       <p class="modal-note oy-uyari">Değişiklik oldukça en sık yarım saatte bir kopya alınır; son iki haftanın her günü ve son iki ayın her haftası için bir kopya kalır. Tarayıcının site verilerini silersen kopyalar da silinir: önemli şeyler için ara sıra <b>İndir</b> ile dosyasını da al.</p>
+      <p class="modal-note" id="oyDis"></p>
       <div class="modal-actions">
         <button class="modal-btn danger" id="oySil" type="button">Kopyaları sil</button>
         <div class="modal-actions-right">
@@ -21822,6 +21823,7 @@
   }
   function exportJSON() {
     download(JSON.stringify(backupData(), null, 2), 'notlar-yedek-' + todayStr() + '.json', 'application/json');
+    if (!cloud.on) disYedekKaydet();   // ekip alanındayken inen dosya ekibin verisidir, kişisel alanın yedeği sayılmaz
   }
 
   /* ---- YEDEK DOĞRULAMA ----
@@ -22098,6 +22100,7 @@
     oyZamanla(Math.max(20000, oy.son + OY_ARALIK - Date.now()));
   };
   async function oyBasla() {   // açılışta: son kopyadan beri değişiklik varsa (ve en az 10 dakika geçtiyse) hemen bir kopya
+    setTimeout(disYedekBak, 4000);   // dış yedek hatırlatması (otomatik yedek saklanamayan tarayıcıda da); öteki açılış bildirimlerinden sonra
     if (!oyOk() || cloud.on) return;
     try {
       const l = await oyListe();
@@ -22107,6 +22110,39 @@
       // (Chrome sormadan karar verir; soru çıkaran tarayıcılarda yalnız "Otomatik yedekler" penceresi açılınca istenir.)
       if (window.chrome && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     } catch (e) {}
+  }
+
+  /* DIŞ YEDEK HATIRLATMASI
+     Kişisel alan yalnız bu tarayıcıda durur; otomatik kopyalar da aynı tarayıcıda. Telefon kaybolur, bozulur ya da
+     tarayıcı verisi silinirse hepsi birlikte gider. İçerik varken 30 gündür (hiç indirilmediyse ilk açılıştan 7 gün sonra)
+     yedek dosyası indirilmediyse "Yedek indir" düğmeli bir bildirim çıkar; haftada en çok bir kez.
+     Yedek dosyası sayılanlar: "JSON yedeği indir" (kişisel alandayken) ve Otomatik yedekler'deki "İndir".
+     Saklanan: pref:disYedek (son indirilen kopyanın zamanı), pref:disYedekSor (son hatırlatma), pref:ilkAcilis. */
+  const GUN_MS = 86400000;
+  function disYedekKaydet(t) {
+    const z = Math.min(Date.now(), +t || Date.now());
+    if (z > (+localGet('pref:disYedek') || 0)) localSet('pref:disYedek', String(z));
+  }
+  function disYedekDurum() {   // Otomatik yedekler penceresindeki satır
+    const son = +localGet('pref:disYedek') || 0;
+    if (!son) return 'Bu cihazın dışına hiç yedek dosyası indirilmedi.';
+    const g = Math.floor((Date.now() - son) / GUN_MS);
+    return 'Son yedek dosyası: ' + (g < 1 ? 'bugün' : g === 1 ? 'dün' : g + ' gün önce') + '.';
+  }
+  function disYedekBak() {
+    if (cloud.on || !storageOK) return;
+    const s = Date.now();
+    const ilk = +localGet('pref:ilkAcilis') || 0;
+    if (!ilk) { localSet('pref:ilkAcilis', String(s)); return; }
+    const son = +localGet('pref:disYedek') || 0, sor = +localGet('pref:disYedekSor') || 0;
+    if (s - sor < 7 * GUN_MS) return;
+    if (son ? s - son < 30 * GUN_MS : s - ilk < 7 * GUN_MS) return;
+    if (items.length + dbTables.length + flowNodes.length < 5) return;   // az içerik: rahatsız etme
+    if (document.querySelector('.modal-overlay.open') || el('snack').classList.contains('show')) { setTimeout(disYedekBak, 60000); return; }
+    localSet('pref:disYedekSor', String(s));
+    const g = son ? Math.floor((s - son) / GUN_MS) : 0;
+    // telefonda bildirim en çok üç satır: kısa tutulur
+    showSnack('Notların yalnız bu cihazda; ' + (son ? g + ' gündür yedek dosyası alınmadı.' : 'hiç yedek dosyası alınmadı.'), () => exportJSON(), 'Yedek indir');
   }
   document.addEventListener('visibilitychange', () => {   // sekme arka plana geçerken: oturumun son hâli de saklansın
     if (document.hidden && oy.kirli && !cloud.on && Date.now() - oy.son >= 10 * 60000) oyAl('');
@@ -22121,6 +22157,7 @@
   const oyBoyut = b => b >= 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
   async function renderOy() {
     const kutu = el('oyListe');
+    el('oyDis').textContent = disYedekDurum();
     el('oySimdi').disabled = cloud.on || !oyOk() || !storageOK;
     el('oySimdi').title = cloud.on ? 'Ekip alanı açıkken alınmaz: ekip verileri sunucuda durur' : '';
     if (!oyOk()) { kutu.innerHTML = '<div class="oy-bos">Bu tarayıcıda otomatik yedek saklanamıyor.</div>'; el('oySil').disabled = true; return; }
@@ -22174,6 +22211,8 @@
     if (ind) {
       const d = new Date(data.exported);
       download(JSON.stringify(data, null, 2), 'notlar-yedek-' + dateStr(d) + '-' + pad2(d.getHours()) + pad2(d.getMinutes()) + '.json', 'application/json');
+      disYedekKaydet(data.exported);
+      renderOy();
       return;
     }
     if (cloud.on) return;
