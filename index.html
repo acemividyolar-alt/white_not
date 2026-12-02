@@ -2332,7 +2332,14 @@
     .modal, .modal.wide {
       margin: 0; max-width: none; border-radius: var(--r-xl) var(--r-xl) 0 0; border-bottom: 0;
       max-height: 94dvh; overflow-y: auto; padding-bottom: env(safe-area-inset-bottom, 0px);
+      max-height: calc(94dvh - var(--klavye, 0px));
     }
+    /* Klavye açıkken pencere klavyenin üstünde biter: alttaki Kaydet / Sil düğmeleri klavyenin arkasında kalıyordu
+       (--klavye, klavyenin kapladığı yükseklik; aşağıdaki betik visualViewport'tan hesaplar) */
+    .modal-overlay.open:not(.gs-overlay) { padding-bottom: var(--klavye, 0px); }
+    /* Pencere açıkken bildirim ekranın üstünde çıkar: altta penceredeki düğmelerin üstüne biniyordu */
+    body:has(.modal-overlay.open:not(.gs-overlay)) .snack { top: calc(0.35rem + env(safe-area-inset-top, 0px)); bottom: auto; transform: translate(0, -14px); }
+    body:has(.modal-overlay.open:not(.gs-overlay)) .snack.show { transform: translate(0, 0); }
     .modal-overlay.open .modal { animation: sheetIn 0.22s ease-out; }
     @keyframes sheetIn { from { transform: translateY(40px); opacity: 0.4; } }
     .modal-head { padding: 1rem 0.9rem 0.3rem 1.1rem; }
@@ -2423,6 +2430,17 @@
   /* Hareketi azalt tercihi: kayma ve açılma hareketleri kapanır */
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+
+  /* Dokunmatik ekranda 28 piksellik küçük düğmeler parmakla zor tutturuluyordu: kartın Sabitle / Sil'i, açıklamanın
+     biçim düğmeleri, tablo satırı düğmeleri, etiketler, son tarih süzgeçleri. Asıl kurallardan sonra gelmeli
+     (aynı ağırlıktaki kurallarda sonra gelen geçerli). */
+  @media (pointer: coarse) {
+    .actions button { height: 36px; padding: 0 0.7rem; }
+    .md-tools button { min-width: 36px; height: 36px; }   /* 36: 375 piksellik telefonda biçim düğmeleri + Önizle tek satıra sığar */
+    .tbl-mini { width: 34px; height: 34px; }
+    button.tag { padding: 0.3rem 0.7rem; }
+    .df { height: 34px; }
   }
 </style>
 </head>
@@ -6146,6 +6164,24 @@
   el('soruModal').addEventListener('click', e => { if (e.target === el('soruModal') && el('soruMetin').value === soruIlk) soruBitir(null); });
   // Esc yalnız bu pencereyi kapatır; altındaki pencere (ör. kart, tablo, ekip) açık kalır
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && el('soruModal').classList.contains('open')) { e.stopImmediatePropagation(); e.preventDefault(); soruBitir(null); } }, true);
+
+  /* ---- TELEFON KLAVYESİ ----
+     Telefonda klavye sayfanın üstüne açılır (sayfa küçülmez): alttan açılan pencerenin Kaydet / Sil düğmeleri klavyenin
+     arkasında kalıyordu. Klavyenin kapladığı yükseklik --klavye değişkenine yazılır; CSS pencereyi onun üstünde bitirir.
+     Yakınlaştırılmışken (iki parmakla) ve küçük farklarda (adres çubuğunun gizlenmesi) sıfır sayılır. */
+  (function () {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    let son = -1;
+    const ayarla = () => {
+      const kb = Math.abs(vv.scale - 1) < 0.02 ? Math.round(window.innerHeight - vv.height - vv.offsetTop) : 0;
+      const v = kb > 80 ? kb : 0;
+      if (v !== son) { son = v; document.documentElement.style.setProperty('--klavye', v + 'px'); }
+    };
+    vv.addEventListener('resize', ayarla);
+    vv.addEventListener('scroll', ayarla);
+    ayarla();
+  })();
 
   /* ---- KART: HIZLI EKLE (sütun altından) ----
      Sadece başlık sorar; detaylar sonra kart penceresinden düzenlenebilir. */
