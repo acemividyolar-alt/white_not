@@ -124,6 +124,9 @@ function veritabaniAc() {
     CREATE TABLE IF NOT EXISTS gunluk (zaman INTEGER NOT NULL, olay TEXT NOT NULL, kim TEXT, ip TEXT, ayrinti TEXT);
     CREATE INDEX IF NOT EXISTS gunluk_zaman ON gunluk (zaman);
     CREATE INDEX IF NOT EXISTS gunluk_olay ON gunluk (olay, zaman);
+    CREATE TABLE IF NOT EXISTS cihaz (
+      kullanici TEXT NOT NULL REFERENCES kullanici(id) ON DELETE CASCADE, ajan TEXT NOT NULL,
+      ilk INTEGER NOT NULL, son INTEGER NOT NULL, PRIMARY KEY (kullanici, ajan));
     CREATE TABLE IF NOT EXISTS kod (
       kullanici TEXT NOT NULL REFERENCES kullanici(id) ON DELETE CASCADE, amac TEXT NOT NULL, ozet TEXT NOT NULL,
       deger TEXT, bitis INTEGER NOT NULL, deneme INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (kullanici, amac));
@@ -149,6 +152,11 @@ function veritabaniAc() {
   const ku = kolonlar('kullanici');
   if (!ku.includes('eposta')) db.exec('ALTER TABLE kullanici ADD COLUMN eposta TEXT');                    // küçük harfle
   if (!ku.includes('eposta_onay')) db.exec('ALTER TABLE kullanici ADD COLUMN eposta_onay INTEGER NOT NULL DEFAULT 0');
+  // Tanınan cihazlar tablosu yeni ve boşsa açık oturumlardan doldurulur: güncellemeden sonraki ilk girişte herkese
+  // "yeni cihaz" e-postası gitmesin
+  if (!db.prepare('SELECT 1 FROM cihaz LIMIT 1').get()) {
+    db.prepare("INSERT OR IGNORE INTO cihaz (kullanici, ajan, ilk, son) SELECT kullanici, ajan, MIN(olusturma), MAX(olusturma) FROM oturum WHERE ajan <> '' GROUP BY kullanici, ajan").run();
+  }
 }
 veritabaniAc();
 const Q = sql => db.prepare(sql);
@@ -605,6 +613,25 @@ function epostaSiniri(anahtar, max) {
   x.n++;
   return false;
 }
+/* Bağlantı hatalarını anlaşılır yazar. Ad hem IPv4 hem IPv6'ya çözülünce Node ikisini de dener; ikisi de olmazsa
+   iletisi boş bir AggregateError gelir: içindeki ilk hatanın koduna bakılır. */
+function smtpHataMetni(e, a) {
+  const ic = e && Array.isArray(e.errors) && e.errors.length ? e.errors[0] : e;
+  const yer = (a ? a.sunucu + ':' + a.port : 'SMTP sunucusu');
+  const kod = ic && ic.code;
+  const acik = {
+    ECONNREFUSED: yer + ' bağlantıyı reddetti (sunucu adı ya da port yanlış olabilir; Gmail: SSL 465 ya da STARTTLS 587)',
+    ENOTFOUND: yer.split(':')[0] + ' adı bulunamadı (yazımı doğru mu? Pi internete bağlı mı?)',
+    EAI_AGAIN: yer.split(':')[0] + ' adı çözülemedi (Pi internete bağlı mı?)',
+    ETIMEDOUT: yer + ' cevap vermedi (zaman aşımı; port ya da güvenlik türü yanlış olabilir)',
+    ECONNRESET: yer + ' bağlantıyı kesti (güvenlik türü yanlış olabilir: 465 için SSL, 587 için STARTTLS)',
+    ENETUNREACH: yer + ' ağına ulaşılamıyor (Pi internete bağlı mı?)',
+    EHOSTUNREACH: yer + ' adresine ulaşılamıyor (Pi internete bağlı mı?)',
+    CERT_HAS_EXPIRED: yer + ' sertifikasının süresi dolmuş görünüyor (Pi\'nin saati doğru mu?)'
+  }[kod];
+  const ham = String((ic && ic.message) || (e && e.message) || kod || e || 'bilinmeyen hata');
+  return (acik || ham).replace(/[\r\n]+/g, ' ').slice(0, 200);
+}
 /* Gönderir; sonucu günlüğe yazar. Hata fırlatmaz: { tamam } ya da { hata } döner.
    tur: 'kod' (doğrulama / sıfırlama kodu, test) ya da 'bildirim' (yeni cihaz, şifre değişti, yönetici uyarısı). Alıcı başına
    saatlik sınır türe göre ayrı sayılır: biri art arda giriş yapıp bildirim ürettirerek sahibin sıfırlama kodunu engelleyemesin. */
@@ -619,7 +646,7 @@ async function epostaGonder(kime, konu, metin, kim, ip, tur) {
     gunluk('eposta-gonderildi', kim, ip, kime + ' · ' + konu);
     return { tamam: true };
   } catch (e) {
-    const m = String(e && e.message || e).replace(/[\r\n]+/g, ' ').slice(0, 200);
+    const m = smtpHataMetni(e, a);
     console.error('E-posta gönderilemedi (' + kime + '):', m);
     gunluk('eposta-hatasi', kim, ip, kime + ' · ' + m);
     return { hata: 'E-posta gönderilemedi: ' + m };
@@ -790,10 +817,13 @@ yol('POST', /^\/api\/giris$/, async (req, res, p, b) => {
       Q('UPDATE kullanici SET totp_son = ? WHERE id = ?').run(a, k.id);
     }
     deneme.delete('ad:' + ad);
-    // Bu tarayıcıdan (aynı tarayıcı / cihaz bilgisi) daha önce açılmış oturum yoksa: yeni cihaz bildirimi
-    const ajan = String(req.headers['user-agent'] || '').slice(0, 160);
-    const yeniCihaz = !Q('SELECT 1 FROM oturum WHERE kullanici = ? AND ajan = ? LIMIT 1').get(k.id, ajan) &&
+    // Bu tarayıcı (aynı tarayıcı / cihaz bilgisi) bu hesapta daha önce görülmediyse: yeni cihaz bildirimi.
+    // Tanınan cihazlar oturumlardan ayrı tutulur: şifre değişince oturumlar silinir ama cihaz "yeni" sayılmaz.
+    const ajan = String(req.headers['user-agent'] || '').slice(0, 160), simdi = Date.now();
+    const yeniCihaz = !Q('SELECT 1 FROM cihaz WHERE kullanici = ? AND ajan = ?').get(k.id, ajan) &&
+      !Q('SELECT 1 FROM oturum WHERE kullanici = ? AND ajan = ? LIMIT 1').get(k.id, ajan) &&
       !!Q("SELECT 1 FROM gunluk WHERE kim = ? AND olay = 'giris' LIMIT 1").get(k.id);
+    Q('INSERT INTO cihaz (kullanici, ajan, ilk, son) VALUES (?, ?, ?, ?) ON CONFLICT (kullanici, ajan) DO UPDATE SET son = excluded.son').run(k.id, ajan, simdi, simdi);
     oturumAc(res, k, ajan);
     gunluk('giris', k.id, ip, yeniCihaz ? 'yeni cihaz' : '');
     if (yeniCihaz) kullaniciyaEposta(k, 'White Note: yeni bir cihazdan giriş',
@@ -1713,6 +1743,7 @@ function yedekAl() {
   Q('DELETE FROM oturum WHERE bitis < ? OR olusturma < ?').run(s, s - OTURUM_EN_UZUN);
   Q('DELETE FROM davet WHERE bitis < ? OR kalan < 1').run(s);
   Q('DELETE FROM gunluk WHERE zaman < ?').run(s - 180 * GUN);
+  Q('DELETE FROM cihaz WHERE son < ?').run(s - 365 * GUN);   // bir yıldır girilmeyen cihaz yeniden "yeni" sayılır
   // 180 günden eski etkinlik ve eski sürümler; ekiplerin eski sürüm boyutu yeniden hesaplanır
   Q('DELETE FROM olay WHERE t < ?').run(s - 180 * GUN);
   Q('DELETE FROM onceki WHERE t < ?').run(s - 180 * GUN);
@@ -1726,7 +1757,10 @@ function geceYedegi() {
 }
 
 /* ---------- komut satırı ---------- */
-/* Satır okuyucu: boru ile verilen satırlar (kurulum betiği) de kaybolmasın diye satırlar sıraya alınır */
+/* Satır okuyucu: boru ile verilen satırlar (kurulum betiği) de kaybolmasın diye satırlar sıraya alınır.
+   Şifre sorularında boş satır atlanır: Windows'taki ssh Enter'ı bazen CR LF gönderir (okuyucu bunu iki satır sayar,
+   ikinci şifre boş kalırdı: "Şifreler aynı değil"), sudo'nun şifre satırından da bir boş satır artabilir. Şifre boş
+   olamayacağı için bu satırlar yok sayılır; girdi kapanırsa (EOF) boş cevapla bitilir. */
 let rlOrtak = null, gizliMi = false;
 const satirlar = [], bekleyenler = [];
 function sor(soru, gizli) {
@@ -1734,14 +1768,22 @@ function sor(soru, gizli) {
   if (!rlOrtak) {
     rlOrtak = require('node:readline').createInterface({ input: process.stdin, output: tty ? process.stdout : undefined, terminal: tty });
     if (tty) { const yaz = rlOrtak._writeToOutput.bind(rlOrtak); rlOrtak._writeToOutput = x => { if (!gizliMi) yaz(x); }; }   // şifre ekrana yazılmaz
-    rlOrtak.on('line', l => { if (bekleyenler.length) bekleyenler.shift()(l); else satirlar.push(l); });
-    rlOrtak.on('close', () => { while (bekleyenler.length) bekleyenler.shift()(''); });
+    rlOrtak.on('line', l => {
+      l = l.replace(/\r$/, '');
+      if (bekleyenler.length) { if (bekleyenler[0](l)) bekleyenler.shift(); }
+      else satirlar.push(l);
+    });
+    rlOrtak.on('close', () => { while (bekleyenler.length) bekleyenler.shift()('', true); });
   }
   process.stdout.write(soru);
   gizliMi = !!gizli;
   return new Promise(ok => {
-    const bitir = l => { gizliMi = false; if (gizli || !tty) process.stdout.write('\n'); ok(l); };
-    if (satirlar.length) bitir(satirlar.shift()); else bekleyenler.push(bitir);
+    const bitir = (l, zorla) => {   // true: cevap alındı; false: boş satır atlandı, beklemeye devam
+      if (gizli && l === '' && !zorla) return false;
+      gizliMi = false; if (gizli || !tty) process.stdout.write('\n'); ok(l); return true;
+    };
+    while (satirlar.length) if (bitir(satirlar.shift())) return;
+    bekleyenler.push(bitir);
   });
 }
 function sunucuCalisiyor() {   // aynı bağlantı noktasında bir sunucu cevap veriyor mu?

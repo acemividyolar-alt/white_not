@@ -25534,13 +25534,18 @@ service cloud.firestore {
           '<div class="team-row-acts"><button class="modal-btn primary" type="button" data-tact="srv-admin-eposta">Yönetim → E-posta</button></div>'
           : 'Bir yöneticiden kurmasını iste (Yönetim → E-posta); kurulunca adresini buradan eklersin.</p>');
     } else if (ep && ep.adim === 'kod') {
-      h += '<p class="team-hint"><b>' + esc(ep.adres) + '</b> adresine 6 haneli bir kod gönderildi (15 dakika geçerli; gelmediyse istenmeyen klasörüne de bak).</p>' +
+      h += '<p class="team-hint"><b>' + esc(ep.adres) + '</b> adresine 6 haneli bir kod gönderildi (15 dakika geçerli; gelmediyse istenmeyen klasörüne de bak). ' +
+        '<b>Adres, kodu yazıp Doğrula\'ya basınca kaydedilir;</b> o zamana kadar hesabında e-posta yok.</p>' +
         '<form class="team-form" data-sform="eposta-kod" novalidate>' +
         '<input class="modal-tags-input" id="sfMailCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="E-postadaki kod" aria-label="Doğrulama kodu" data-autofocus>' +
         '<button class="modal-btn primary" type="submit"' + srvDis() + '>Doğrula</button></form>' +
         '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-ep-iptal">Vazgeç</button></div>';
     } else {
-      h += '<p class="team-hint">' + (me.eposta && !me.epostaOnay ? 'Kayıtlı adres (' + esc(me.eposta) + ') doğrulanmamış. ' : '') +
+      // Kutuda önceki denemeden kalan adres durabilir (kod gönderilemedi / vazgeçilmedi): kaydedilmiş sanılmasın
+      h += (ep && ep.adres ? '<div class="team-msg" role="status"><b>Henüz kaydedilmedi:</b> ' + esc(ep.adres) +
+          ' hesabına eklenmedi. "Kod gönder"e bas, e-postana gelen kodu yazıp doğrulayınca kaydedilir.</div>' : '') +
+        '<p class="team-hint">' + (me.eposta && !me.epostaOnay ? 'Kayıtlı adres (' + esc(me.eposta) + ') doğrulanmamış. ' : '') +
+        (ep ? '' : 'Hesabında kayıtlı e-posta yok. ') +
         'Bir e-posta adresi ekle: şifreni unutursan kendin sıfırlayabilirsin, hesabına yeni bir cihazdan girilince haber alırsın.</p>' +
         '<form class="team-form" data-sform="eposta" novalidate>' +
         '<input class="modal-tags-input" id="sfMail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="ad@ornek.com" aria-label="E-posta adresi" value="' + escAttr(ep && ep.adres || '') + '">' +
