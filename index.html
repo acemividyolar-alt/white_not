@@ -10836,22 +10836,31 @@
     el('conMsg').textContent = text || '';
   }
 
+  /* Motor kurulurken (ilk açılış, yavaş bağlantı) basılan Çalıştır kaybolmasın: istek saklanır, motor hazır olunca
+     çalışır. Eskiden o sırada Çalıştır'a basmak hiçbir şey yapmıyordu, mesaj da çıkmıyordu. */
+  let conYukleniyor = false, conBekleyen = null;
   async function openConsole() {
     el('consoleModal').classList.add('open');
     const s = schemaSettings();
     el('conSql').value = s.consoleSql || CON_DEFAULT[conDialect()];
     renderConDialect();
     el('conOut').innerHTML = '';
+    let kurulumHatasi = '';
     if (!erConsole || erConsole.pid !== activeProject) {
       conMsg('SQLite motoru yükleniyor…');
+      conYukleniyor = true;
       try {
-        const err = await buildConsoleFromSchema();
-        conMsg(err ? '✕ Şema kurulurken SQLite hata verdi: ' + err : '', err ? 'err' : 'info');
-      } catch (e) { conMsg('✕ ' + e.message, 'err'); return; }
+        kurulumHatasi = await buildConsoleFromSchema() || '';
+        conMsg(kurulumHatasi ? '✕ Şema kurulurken SQLite hata verdi: ' + kurulumHatasi : '', kurulumHatasi ? 'err' : 'info');
+      } catch (e) { conBekleyen = null; conMsg('✕ ' + e.message, 'err'); return; }
+      finally { conYukleniyor = false; }
     } else conMsg('');
     renderConsoleInfo();
     if (!el('qbPanel').hidden) renderQB();
     el('conSql').focus();
+    // Yüklenirken Çalıştır'a basıldıysa şimdi çalışır (şema hata verdiyse o mesaj görünür kalır, sorgu beklemez)
+    const bekleyen = conBekleyen; conBekleyen = null;
+    if (bekleyen && !kurulumHatasi && el('consoleModal').classList.contains('open')) runConsole.apply(null, bekleyen);
   }
 
   /* Kaynak bilgisi, "şema değişti" uyarısı ve tablo düğmeleri (satır sayılarıyla). */
@@ -10889,7 +10898,12 @@
       (raw && msg ? '<div class="con-err-raw">SQLite: ' + esc(raw) + '</div>' : '') + (extra || '') + '</div>';
   }
   function runConsole(sqlOverride, from, append) {
-    if (!erConsole) return;
+    if (conYukleniyor) {   // motor daha kuruluyor: istek saklanır, openConsole bitince çalıştırır
+      conBekleyen = [sqlOverride, from, append];
+      conMsg('SQLite motoru yükleniyor… Hazır olunca sorgun çalışacak.');
+      return;
+    }
+    if (!erConsole) { conMsg('SQLite motoru hazır değil. Konsolu kapatıp yeniden aç.', 'err'); return; }
     const ta = el('conSql');
     const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd);
     const sql = sqlOverride != null ? sqlOverride : (sel.trim() ? sel : ta.value);
@@ -25826,7 +25840,9 @@ service cloud.firestore {
         try {
           const r = await srvApi('POST', 'ekip/' + tid + '/davet', { rol: rol, gun: gun, kac: kac }, 10000);
           if (!SRV_CODE_RE.test(r.kod || '')) throw { msg: 'Sunucudan beklenmeyen cevap geldi.' };
-          sp.yeniDavet = { ekip: tid, kod: r.kod, rol: srvRole(r.rol), bitis: +r.bitis || 0, kac: Math.max(1, Math.floor(+r.kac) || 1), oz: await srvSha(r.kod) };
+          sp.yeniDavet = { ekip: tid, kod: r.kod, rol: srvRole(r.rol), bitis: +r.bitis || 0, kac: Math.max(1, Math.floor(+r.kac) || 1),
+            // davetin kimliği: sunucu söyler; eski sunucuda tarayıcıda hesaplanır (http'de crypto.subtle yok, '' döner)
+            oz: /^[A-Za-z0-9_-]{43}$/.test(r.id || '') ? r.id : await srvSha(r.kod) };
           sp.busy = false; tp.msg = ''; renderTeamPanel();
           srvLoadInvites();
         } catch (e) { srvFail(e); }

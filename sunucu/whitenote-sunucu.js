@@ -717,10 +717,12 @@ yol('POST', new RegExp('^/api/ekip/' + EKIP + '/davet$'), (req, res, p, b, k, ro
   if (r === 'yonetici' && rol !== 'sahip') return hata(res, 403, 'Yönetici davetini yalnız sahip oluşturur.');
   const gun = Math.min(30, Math.max(1, Math.floor(+b.gun) || 7)), kac = Math.min(50, Math.max(1, Math.floor(+b.kac) || 1));
   if (Q('SELECT COUNT(*) n FROM davet WHERE ekip = ? AND bitis > ? AND kalan > 0').get(p[1], Date.now()).n >= 50) return hata(res, 400, 'Çok fazla açık davet var; eskilerden bazılarını iptal et.');
-  const kod = rastgele(18), bitis = Date.now() + gun * GUN;
-  Q('INSERT INTO davet VALUES (?, ?, ?, ?, ?, ?)').run(ozet(kod), p[1], r, k.id, bitis, kac);
+  const kod = rastgele(18), id = ozet(kod), bitis = Date.now() + gun * GUN;
+  Q('INSERT INTO davet VALUES (?, ?, ?, ?, ?, ?)').run(id, p[1], r, k.id, bitis, kac);
   gunluk('davet', k.id, ipOf(req), p[1] + ' ' + r);
-  json(res, 200, { kod, rol: r, bitis, kac });
+  // id: davetler listesindeki ve iptaldeki kimlik. Uygulama onu kendisi hesaplayamayabilir (http'de tarayıcının
+  // SHA-256'sı, crypto.subtle, kapalıdır); yeni davet kartı kullanılınca / iptal edilince bununla kalkar.
+  json(res, 200, { kod, id, rol: r, bitis, kac });
 }, { ekip: true });
 
 /* Açık davetler (kodun kendisi saklanmaz, yalnız özeti; iptal etmek için kimlik olarak o kullanılır) */
@@ -1041,7 +1043,9 @@ const TURLER = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; c
    SQLite motorunun indiği iki adres çalışır. GitHub ile paylaş için api.github.com'a bağlanılabilir. */
 function cspHesapla(html) {
   const ozetler = [];
-  html.replace(/<!--[\s\S]*?-->/g, '').replace(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/g, (m, at, ic) => {
+  // Tarayıcı sayfayı okurken satır sonlarını (CRLF, tek CR) LF'e çevirir ve özeti o hâliyle hesaplar. Dosya Windows'tan
+  // CRLF ile kopyalandıysa ham baytların özeti tutmaz, bütün satır içi betikler engellenir ve uygulama hiç çalışmaz.
+  html.replace(/\r\n?/g, '\n').replace(/<!--[\s\S]*?-->/g, '').replace(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/g, (m, at, ic) => {
     if (!/\bsrc=/.test(at || '') && ic.trim()) ozetler.push("'sha256-" + crypto.createHash('sha256').update(ic).digest('base64') + "'");
     return m;
   });
