@@ -634,6 +634,10 @@ kayıtların artık o depoya gider. Bağlantıyı tanımadığın birinden aldı
 - Ekip alanı Firebase kütüphanesini ilk kullanımda internetten bir kez yükler; ekip alanı sadece sitenin
   internetteki adresinden açıldığında çalışır (dosyadan açılan sayfada değil).
 - `script.js` ve `style.css` eski bir sürümden kalmadır ve kullanılmaz.
+- GitHub Pages sürümü `.github/workflows/pages.yml` ile yayınlanır: `.github/pages-csp.js` sayfaya bir içerik
+  güvenlik politikası (CSP, `<meta http-equiv>`) ekler; satır içi betiklerin özetleri her yayında yeniden hesaplanır.
+  Bunun için bir kez depo → **Settings → Pages → Source: GitHub Actions** seçilmelidir. Raspberry Pi sunucusu aynı
+  politikayı yanıt başlığı olarak kendisi gönderir.
 
 ## Kısayollar
 
