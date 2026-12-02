@@ -601,6 +601,9 @@ kayıtların artık o depoya gider. Bağlantıyı tanımadığın birinden aldı
   (bkz. GitHub ile paylaşma).
 - Tarayıcılar bu alana sınır koyar (çoğunda yaklaşık 5 MB). Kapak resimleri bu yüzden
   otomatik küçültülür; kullanılan alan liste görünümünün altında görünür.
+- Yüklenen resim ve belgeler en fazla **10 MB** olabilir: kart kapağı, şema / veritabanı dosyası (.db, .sqlite,
+  .sql) ve takvim dosyası (.ics). Daha büyüğü seçilince uyarı çıkar, dosya yüklenmez (çok büyük dosya tarayıcıyı,
+  özellikle telefonda, dondurur). JSON yedekleri bu sınırın dışındadır.
 - Sayfa yeniden açılınca **en son çalıştığın proje** açılır (kişisel alan ve her ekip ayrı hatırlanır).
 - Uygulama aynı bilgisayarda **iki sekmede** (ya da sekme + yüklü uygulama) açıksa, birinde yapılan
   değişiklik birkaç saniye içinde öbürüne de gelir. O sırada öbür sekmede bir pencere açıksa ya da

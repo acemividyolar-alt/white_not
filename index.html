@@ -7296,7 +7296,7 @@
     return { list: out, dup: dup, old: old };
   }
   async function importICS(file) {
-    if (file.size > 5 * 1024 * 1024) { alert('Takvim dosyası çok büyük (en fazla 5 MB).'); return; }
+    if (dosyaCokBuyuk(file, 'Takvim dosyası')) return;
     let text;
     try { text = await file.text(); } catch (e) { alert('Dosya okunamadı.'); return; }
     if (!/BEGIN:VCALENDAR/i.test(text.slice(0, 5000))) { alert('Bu bir takvim dosyası (.ics) değil gibi görünüyor.'); return; }
@@ -11706,7 +11706,7 @@
   el('impFile').addEventListener('change', e => {
     const f = e.target.files[0];
     e.target.value = ''; // aynı dosya tekrar seçilebilsin
-    if (f) runImport(mode => importSchemaFile(f, mode));
+    if (f && !dosyaCokBuyuk(f, 'Dosya')) runImport(mode => importSchemaFile(f, mode));
   });
   el('impTextBtn').addEventListener('click', () => {
     const text = el('impText').value;
@@ -22856,11 +22856,22 @@
     });
   }
 
+  /* Yüklenen resim ve belgeler (kart kapağı, şema / veritabanı dosyası, takvim dosyası) en çok 10 MB olabilir:
+     çok büyük dosya tarayıcıyı (özellikle telefonda) dondurur. Aşılırsa uyarır ve true döner. */
+  const DOSYA_EN_COK = 10 * 1024 * 1024;
+  function dosyaCokBuyuk(f, ne) {
+    if (!f || f.size <= DOSYA_EN_COK) return false;
+    // yukarı yuvarlanır: sınırı az aşan dosya "10,0 MB" görünüp kafa karıştırmasın
+    alert(ne + ' çok büyük (' + (Math.ceil(f.size / 104857.6) / 10).toFixed(1).replace('.', ',') + ' MB). En fazla 10 MB olabilir.');
+    return true;
+  }
+
   // Dosya seçilince resmi (gerekirse küçültüp) karta kaydet
   el('modalCoverFile').addEventListener('change', async e => {
     const f = e.target.files[0];
     e.target.value = '';
     if (!f || !openCardId) return;
+    if (dosyaCokBuyuk(f, 'Resim')) return;   // telefonda büyük fotoğraf için ekran görüntüsü ya da daha küçük boyut iş görür
     const id = openCardId;
     let data;
     try {
