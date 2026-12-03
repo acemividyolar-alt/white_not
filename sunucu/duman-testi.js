@@ -3,7 +3,7 @@
    White Note — duman testi
    Yeni bir sürüm (whitenote-guncelle) ya da yeni bir Node.js (whitenote-bilesen) asıl hizmete geçmeden önce, sunucu
    veritabanının KOPYASIYLA ayrı bir bağlantı noktasında açılır; bu betik onu dener:
-     sayfa (200, sunucu işareti, güvenlik politikası sayfadaki betiklerle tutuyor mu) → /api/durum → sw.js →
+     sayfa (200, sunucu işareti, güvenlik politikası sayfadaki betiklerle tutuyor mu) → /api/durum → sw.js → sql-isci.js →
      geçici bir hesapla giriş (işlem kanıtı çözülerek) → /api/ben → ekip kurma → çıkış.
    Geçici hesap yalnız kopyada açılır; gerçek veriye dokunulmaz. Kopyada e-posta ayarı olmadığı için e-posta gitmez.
    Kullanım:  node duman-testi.js http://127.0.0.1:8081 /kopyanin/veri/klasoru
@@ -62,6 +62,9 @@ function powCoz(p) {
   adim = 'sw';
   r = await iste('GET', '/sw.js');
   if (r.kod !== 200) gecmedi('sw.js ' + r.kod);
+  adim = 'sql-isci';   // SQL konsolunun ek işlevleri ve işçisi: betik olarak sunulmalı (yoksa işçi açılmaz)
+  r = await iste('GET', '/sql-isci.js');
+  if (r.kod !== 200 || !/javascript/.test(r.baslik.get('content-type') || '') || r.metin.indexOf('function wnSqlIslevleri') < 0) gecmedi('sql-isci.js ' + r.kod + ' ' + (r.baslik.get('content-type') || ''));
 
   // 2) Geçici hesap: sürümün kendi komut satırıyla, yalnız kopyada açılır
   adim = 'hesap';

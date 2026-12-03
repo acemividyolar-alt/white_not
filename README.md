@@ -180,6 +180,11 @@ Aynı menünün altında:
   - Konsol: veri ekle, sorgu yaz, sonuçları tablo olarak gör. Komutlar tek tek çalışır; biri hata verirse
     hangi komutun neden durduğu Türkçe açıklanır (ör. "Bu değer zaten var", "boş bırakılamaz") ve
     **Bu komutu atla, kalanları çalıştır** ile devam edilebilir
+  - **Sorgular ayrı iş parçacığında:** okuma sorguları (ve içinde `SELECT` olan yazma komutları) sayfayı
+    dondurmadan ayrı bir iş parçacığında (Web Worker, `sql-isci.js`) çalışır. Yarım saniyeyi geçen sorguda
+    "Sorgu çalışıyor… N sn" ve **Durdur** düğmesi çıkar (Esc de durdurur); 10 saniyede bitmeyen sorgu
+    kendiliğinden durur ve nedeni açıklanır (ör. durma koşulu olmayan `WITH RECURSIVE`, `ON`'suz `JOIN`).
+    Durdurulan komut veritabanını değiştirmez
   - **SQL türü seçimi (konsol):** SQLite, MySQL / MariaDB, PostgreSQL, SQL Server. SQLite dışındaki yazımlar
     çalıştırılmadan önce SQLite'a çevrilir ve çevrilen hâli sonucun altında görünür: `AUTO_INCREMENT` /
     `SERIAL` / `IDENTITY`, `ENUM`, `ENGINE=…`, `TOP n`, `OFFSET … FETCH`, `N'…'`, `GO`, `x::int`, `ILIKE`,
@@ -634,8 +639,10 @@ kayıtların artık o depoya gider. Bağlantıyı tanımadığın birinden aldı
   internetten bir kez yüklenir (~650 KB). Diyagram ve SQL üretimi internetsiz çalışır.
 - Uygulamanın tamamı `index.html` içindedir. Yanındaki dosyalar: `sw.js` ve `manifest.webmanifest`
   (uygulama olarak yükleme, internetsiz çalışma), `icons/` (simgeler), `fonts/` (Recursive yazı tipi,
-  SIL Open Font License), `firestore.rules` (ekip alanının Firestore güvenlik kuralları).
-  Sadece `index.html` indirilse de çalışır; o zaman sistem yazı tipi kullanılır.
+  SIL Open Font License), `sql-isci.js` (SQL konsolunun ek işlevleri ve sorguları ayrı iş parçacığında
+  çalıştıran işçisi), `ornekler/` (örnek veritabanları), `firestore.rules` (ekip alanının Firestore
+  güvenlik kuralları). Sadece `index.html` indirilse de çalışır; o zaman sistem yazı tipi kullanılır,
+  konsolda MySQL / SQL Server'a özgü bazı işlevler (`DATEADD`, `DATE_FORMAT` …) ve sorgu durdurma olmaz.
 - Ekip alanı Firebase kütüphanesini ilk kullanımda internetten bir kez yükler; ekip alanı sadece sitenin
   internetteki adresinden açıldığında çalışır (dosyadan açılan sayfada değil).
 - `script.js` ve `style.css` eski bir sürümden kalmadır ve kullanılmaz.

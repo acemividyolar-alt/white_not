@@ -1390,6 +1390,7 @@
   .con-stale { font-size: 0.8125rem; color: var(--warn); background: var(--warn-soft); border-radius: var(--r-sm); padding: 0.4rem 0.6rem; margin-bottom: 0.5rem; }
   .con-tables { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.6rem; }
   .con-hint { font-size: 0.75rem; color: var(--muted); }
+  #conDurdur[hidden] { display: none; }
   .con-out { margin-top: 0.9rem; display: flex; flex-direction: column; gap: 0.7rem; }
   .con-ok { font-size: 0.78rem; color: var(--green); word-break: break-all; }
   .con-err { font-size: 0.8rem; color: var(--danger); white-space: pre-wrap; }
@@ -3290,8 +3291,11 @@
       <div class="qb" id="qbPanel" hidden></div>
       <textarea class="modal-desc sql-in" id="conSql" spellcheck="false"></textarea>
       <div class="modal-actions">
-        <span class="con-hint">Ctrl+Enter ile çalıştır · bir kısmı seçiliyse sadece o çalışır</span>
-        <button class="modal-btn primary" id="conRun">Çalıştır</button>
+        <span class="con-hint">Ctrl+Enter ile çalıştır · bir kısmı seçiliyse sadece o çalışır · uzun süren sorgu Esc ile durur</span>
+        <div class="modal-actions-right">
+          <button class="modal-btn danger" id="conDurdur" type="button" hidden title="Çalışan sorguyu durdur (Esc). Veritabanı değişmez.">&#9632; Durdur</button>
+          <button class="modal-btn primary" id="conRun">Çalıştır</button>
+        </div>
       </div>
       <div class="er-msg" id="conMsg"></div>
       <div class="con-out" id="conOut"></div>
@@ -9821,6 +9825,9 @@
     'https://cdn.jsdelivr.net/npm/sql.js@' + SQLJS_VERSION + '/dist/'
   ];
   let sqlJsPromise = null;
+  let sqlJsTaban = null, sqlJsMotor = null;   // sql.js'in yüklendiği adres ve motorun kendisi (konsolun işçisi de oradan yükler)
+  // Konsolun ek SQL işlevleri ve işçisi (Web Worker). Dosya değişince ?v= sayısını artır: eski kopya önbellekte kalmasın.
+  const SQL_ISCI = 'sql-isci.js?v=1';
 
   function loadScriptOnce(src) {
     return new Promise((resolve, reject) => {
@@ -9836,10 +9843,15 @@
     if (sqlJsPromise) return sqlJsPromise;
     sqlJsPromise = (async () => {
       let lastErr = null;
+      // Ek işlevler (sql-isci.js) motorla aynı anda iner; inmezse konsol onlarsız çalışır
+      const ek = typeof wnSqlIslevleri === 'function' ? null : loadScriptOnce(SQL_ISCI).catch(() => {});
       for (const base of SQLJS_SOURCES) {
         try {
           if (!window.initSqlJs) await loadScriptOnce(base + 'sql-wasm.js');
-          return await window.initSqlJs({ locateFile: file => base + file });
+          const SQL = await window.initSqlJs({ locateFile: file => base + file });
+          sqlJsTaban = base; sqlJsMotor = SQL;
+          await ek;
+          return SQL;
         } catch (e) { lastErr = e; }
       }
       throw new Error('SQLite motoru yüklenemedi. İnternet bağlantını kontrol et. (' + (lastErr ? lastErr.message : '') + ')');
@@ -11324,217 +11336,14 @@
     return out;
   }
 
-  /* ---------- Konsola eklenen fonksiyonlar (MySQL / PostgreSQL / SQL Server uyumu) ---------- */
-  const CD_MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  const CD_DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const cdPad = (n, w) => String(Math.trunc(Math.abs(n))).padStart(w || 2, '0');
-  function cdParse(v) { // → { t: saf saat (UTC ms), time: saat var mı }
-    if (v == null) return null;
-    if (typeof v === 'number') return isFinite(v) ? { t: Math.round((v - 2440587.5) * 86400000), time: true } : null; // jülyen gün (SQLite)
-    const s = String(v).trim();
-    let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?)?\s*(?:Z|[+-]\d{2}:?\d{2})?$/);
-    if (m) return { t: Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0), m[7] ? +(m[7] + '00').slice(0, 3) : 0), time: m[4] != null };
-    if ((m = s.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/))) return { t: Date.UTC(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)), time: m[4] != null };
-    if ((m = s.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/))) return { t: Date.UTC(1900, 0, 1, +m[1], +m[2], +(m[3] || 0)), time: true };
-    return null;
-  }
-  function cdFmt(t, time) {
-    const d = new Date(t);
-    const s = d.getUTCFullYear() + '-' + cdPad(d.getUTCMonth() + 1) + '-' + cdPad(d.getUTCDate());
-    return time ? s + ' ' + cdPad(d.getUTCHours()) + ':' + cdPad(d.getUTCMinutes()) + ':' + cdPad(d.getUTCSeconds()) : s;
-  }
-  function cdNow() { const d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()); }
-  function cdAdd(t, unit, n) {
-    const d = new Date(t);
-    if (unit === 'year' || unit === 'quarter' || unit === 'month') {
-      const mo = d.getUTCMonth() + Math.trunc(n) * (unit === 'year' ? 12 : unit === 'quarter' ? 3 : 1);
-      const y = d.getUTCFullYear() + Math.floor(mo / 12), m = ((mo % 12) + 12) % 12;
-      const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
-      return Date.UTC(y, m, Math.min(d.getUTCDate(), last), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds(), d.getUTCMilliseconds());
-    }
-    const ms = { week: 6048e5, day: 864e5, dayofyear: 864e5, weekday: 864e5, hour: 36e5, minute: 6e4, second: 1e3, millisecond: 1, microsecond: 1e-3 }[unit];
-    return ms ? t + n * ms : null;
-  }
-  function cdPart(t, unit) {
-    const d = new Date(t);
-    switch (unit) {
-      case 'year': return d.getUTCFullYear();
-      case 'quarter': return Math.floor(d.getUTCMonth() / 3) + 1;
-      case 'month': return d.getUTCMonth() + 1;
-      case 'day': return d.getUTCDate();
-      case 'dayofyear': return Math.round((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 1)) / 864e5) + 1;
-      case 'weekday': return d.getUTCDay() + 1; // SQL Server: 1 = Pazar
-      case 'week': { const j = Date.UTC(d.getUTCFullYear(), 0, 1); return Math.floor((Math.round((t - j) / 864e5) + new Date(j).getUTCDay()) / 7) + 1; }
-      case 'hour': return d.getUTCHours();
-      case 'minute': return d.getUTCMinutes();
-      case 'second': return d.getUTCSeconds();
-      case 'millisecond': return d.getUTCMilliseconds();
-    }
-    return null;
-  }
-  function cdDiff(unit, a, b) { // SQL Server DATEDIFF: aradaki birim sınırı sayısı
-    const A = new Date(a), B = new Date(b);
-    const ym = x => x.getUTCFullYear() * 12 + x.getUTCMonth();
-    switch (unit) {
-      case 'year': return B.getUTCFullYear() - A.getUTCFullYear();
-      case 'quarter': return (B.getUTCFullYear() * 4 + Math.floor(B.getUTCMonth() / 3)) - (A.getUTCFullYear() * 4 + Math.floor(A.getUTCMonth() / 3));
-      case 'month': return ym(B) - ym(A);
-      case 'week': { const w = x => Math.floor((Math.floor(x / 864e5) + 4) / 7); return w(b) - w(a); } // hafta Pazar başlar
-      case 'day': case 'dayofyear': case 'weekday': return Math.floor(b / 864e5) - Math.floor(a / 864e5);
-      case 'hour': return Math.floor(b / 36e5) - Math.floor(a / 36e5);
-      case 'minute': return Math.floor(b / 6e4) - Math.floor(a / 6e4);
-      case 'second': return Math.floor(b / 1e3) - Math.floor(a / 1e3);
-      case 'millisecond': return b - a;
-    }
-    return null;
-  }
-  function cdFormat(t, fmt, style) { // style: 'mysql' (%Y-%m-%d) ya da 'pg' (YYYY-MM-DD)
-    const d = new Date(t), Y = d.getUTCFullYear(), M = d.getUTCMonth(), D = d.getUTCDate(), h = d.getUTCHours(), mi = d.getUTCMinutes(), s = d.getUTCSeconds(), wd = d.getUTCDay();
-    const h12 = h % 12 || 12;
-    if (style === 'mysql') {
-      const F = { Y: Y, y: cdPad(Y % 100), m: cdPad(M + 1), c: M + 1, d: cdPad(D), e: D, H: cdPad(h), k: h, h: cdPad(h12), I: cdPad(h12), l: h12, i: cdPad(mi), s: cdPad(s), S: cdPad(s),
-        p: h < 12 ? 'AM' : 'PM', M: CD_MON[M], b: CD_MON[M].slice(0, 3), W: CD_DAY[wd], a: CD_DAY[wd].slice(0, 3), j: cdPad(cdPart(t, 'dayofyear'), 3), w: wd,
-        T: cdPad(h) + ':' + cdPad(mi) + ':' + cdPad(s), r: cdPad(h12) + ':' + cdPad(mi) + ':' + cdPad(s) + ' ' + (h < 12 ? 'AM' : 'PM'), f: '000000', '%': '%' };
-      return String(fmt).replace(/%(.)/g, (m, k) => (k in F ? String(F[k]) : k));
-    }
-    const P = [['YYYY', Y], ['YY', cdPad(Y % 100)], ['MONTH', CD_MON[M].toUpperCase()], ['Month', CD_MON[M]], ['MON', CD_MON[M].slice(0, 3).toUpperCase()], ['Mon', CD_MON[M].slice(0, 3)],
-      ['MM', cdPad(M + 1)], ['DDD', cdPad(cdPart(t, 'dayofyear'), 3)], ['DD', cdPad(D)], ['DAY', CD_DAY[wd].toUpperCase()], ['Day', CD_DAY[wd]], ['DY', CD_DAY[wd].slice(0, 3).toUpperCase()],
-      ['Dy', CD_DAY[wd].slice(0, 3)], ['D', wd + 1], ['HH24', cdPad(h)], ['HH12', cdPad(h12)], ['HH', cdPad(h12)], ['MI', cdPad(mi)], ['SS', cdPad(s)], ['AM', h < 12 ? 'AM' : 'PM'], ['PM', h < 12 ? 'AM' : 'PM']];
-    let out = '', i = 0;
-    const f = String(fmt);
-    while (i < f.length) {
-      const hit = P.find(([k]) => f.startsWith(k, i));
-      if (hit) { out += hit[1]; i += hit[0].length; } else { out += f[i]; i++; }
-    }
-    return out;
-  }
-  function cdParseFmt(s, fmt, style) { // STR_TO_DATE / TO_DATE: biçime göre okur
-    const map = style === 'mysql' ? { '%Y': 'Y', '%y': 'y', '%m': 'm', '%c': 'm', '%d': 'd', '%e': 'd', '%H': 'H', '%k': 'H', '%i': 'i', '%s': 's', '%S': 's' }
-                                  : { YYYY: 'Y', YY: 'y', MM: 'm', DD: 'd', HH24: 'H', HH: 'H', MI: 'i', SS: 's' };
-    const keys = Object.keys(map).sort((a, b) => b.length - a.length);
-    let re = '', order = [], i = 0;
-    const f = String(fmt);
-    while (i < f.length) {
-      const k = keys.find(x => f.startsWith(x, i));
-      if (k) { re += map[k] === 'Y' ? '(\\d{4})' : '(\\d{1,2})'; order.push(map[k]); i += k.length; }
-      else { re += f[i].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); i++; }
-    }
-    const m = String(s).trim().match(new RegExp('^' + re + '$'));
-    if (!m) return null;
-    const v = { Y: 1900, m: 1, d: 1, H: 0, i: 0, s: 0 };
-    order.forEach((k, j) => { const x = +m[j + 1]; if (k === 'y') v.Y = 2000 + x; else v[k] = x; });
-    const time = order.some(k => 'His'.includes(k));
-    return cdFmt(Date.UTC(v.Y, v.m - 1, v.d, v.H, v.i, v.s), time);
-  }
-
-  /* Veritabanı bağlantısına uyum fonksiyonlarını ekler (çevirinin SQLite'ın kendi fonksiyonlarıyla yazamadıkları).
-     SQLite türünde sadece SQLite'ın matematik fonksiyonları (ceiling, pow, ln, mod, trunc, log2) ve regexp çalışır;
-     ötekiler gerçek SQLite gibi "no such function" der. Not: sql.js'te eklenen fonksiyonlar CHECK ve indeks
-     ifadelerinde kullanılamaz; bu yüzden çeviri mümkün olan her şeyi SQLite'ın kendi fonksiyonlarına çevirir. */
-  const conRegexCache = new Map();
+  /* ---------- Konsola eklenen fonksiyonlar (MySQL / PostgreSQL / SQL Server uyumu) ----------
+     İşlevlerin kendisi sql-isci.js dosyasında: aynı dosya konsolun işçisi (Web Worker) olarak da çalışır, böylece
+     işçide çalışan sorgular da DATEADD, DATE_FORMAT, REGEXP… kullanabilir. Dosya sql.js ile birlikte yüklenir
+     (loadSqlJs); yüklenemezse konsol yine çalışır, yalnız bu ek işlevler olmaz. */
+  let conFnKaydet = null;
   function conRegisterFns(db, getDialect) {
-    const num = x => (x == null ? null : typeof x === 'number' ? x : isNaN(parseFloat(x)) ? 0 : parseFloat(x));
-    const str = x => (x == null ? null : x instanceof Uint8Array ? '' : String(x));
-    const dt = x => cdParse(x);
-    const unit = x => SQL_UNITS[String(x).toLowerCase()] || null;
-    const def = (names, fn, always) => names.split(' ').forEach(nm => {
-      const w = function () {
-        if (!always && getDialect() === 'sqlite') throw 'no such function: ' + nm.toUpperCase();
-        try { return fn.apply(null, Array.from(arguments)); }
-        catch (e) { throw typeof e === 'string' ? e : nm + '( ): ' + (e && e.message || e); }
-      };
-      Object.defineProperty(w, 'length', { value: -1 }); // sql.js değer sayısını buradan alır: -1 = istenen sayıda
-      try { db.create_function(nm, w); } catch (e) { /* eklenemezse geç */ }
-    });
-    // --- matematik (SQLite 3.35+ ile aynı; her türde) ---
-    def('ceiling', x => (x == null ? null : Math.ceil(num(x))), true);
-    def('pow', (a, b) => (a == null || b == null ? null : Math.pow(num(a), num(b))), true);
-    def('ln', x => (x == null || num(x) <= 0 ? null : Math.log(num(x))), true);
-    def('mod', (a, b) => (a == null || b == null || num(b) === 0 ? null : num(a) % num(b)), true);
-    def('trunc', (x, dg) => { if (x == null) return null; const p = Math.pow(10, dg == null ? 0 : Math.trunc(num(dg))); return Math.trunc(num(x) * p) / p; }, true);
-    def('log2', x => (x == null || num(x) <= 0 ? null : Math.log2(num(x))), true);
-    def('regexp', (p, v) => {
-      if (p == null || v == null) return null;
-      let src = String(p), fl = 'u';
-      if (src.startsWith('(?i)')) { src = src.slice(4); fl = 'iu'; }
-      const key = fl + '/' + src;
-      let re = conRegexCache.get(key);
-      if (!re) { try { re = new RegExp(src, fl); } catch (e) { throw 'geçersiz düzenli ifade (REGEXP): ' + e.message; } if (conRegexCache.size > 200) conRegexCache.clear(); conRegexCache.set(key, re); }
-      return re.test(String(v)) ? 1 : 0;
-    }, true);
-    // --- tarih ve saat (çevirinin SQLite'a yazamadıkları) ---
-    def('dateadd', (u, n, x) => {
-      const p = dt(x), un = unit(u);
-      if (!p || !un || n == null) return null;
-      const t = cdAdd(p.t, un, num(n));
-      return t == null ? null : cdFmt(t, p.time || !['year', 'quarter', 'month', 'week', 'day', 'dayofyear', 'weekday'].includes(un));
-    });
-    def('datediff datediff_big', (a, b, c) => {
-      if (c === undefined) { const A = dt(a), B = dt(b); return A && B ? Math.floor(A.t / 864e5) - Math.floor(B.t / 864e5) : null; } // MySQL: gün farkı
-      const un = unit(a), A = dt(b), B = dt(c);
-      return un && A && B ? cdDiff(un, A.t, B.t) : null;
-    });
-    def('timestampdiff', (u, a, b) => { // MySQL: tam birim sayısı
-      const un = unit(u), A = dt(a), B = dt(b);
-      if (!un || !A || !B) return null;
-      if (un === 'year' || un === 'quarter' || un === 'month') {
-        let m = cdDiff('month', A.t, B.t);
-        const adj = cdAdd(A.t, 'month', m);
-        if (m > 0 && adj > B.t) m--; else if (m < 0 && adj < B.t) m++;
-        return un === 'month' ? m : Math.trunc(m / (un === 'year' ? 12 : 3));
-      }
-      const ms = { week: 6048e5, day: 864e5, hour: 36e5, minute: 6e4, second: 1e3, millisecond: 1, microsecond: 1e-3 }[un];
-      return ms ? Math.trunc((B.t - A.t) / ms) : null;
-    });
-    def('timestampadd', (u, n, x) => { const p = dt(x), un = unit(u); if (!p || !un) return null; const t = cdAdd(p.t, un, num(n)); return t == null ? null : cdFmt(t, true); });
-    def('datepart date_part', (u, x) => { const p = dt(x), lu = String(u).toLowerCase(), un = unit(u); if (!p) return null; if (lu === 'dow') return new Date(p.t).getUTCDay(); return un ? cdPart(p.t, un) : null; });
-    def('datename', (u, x) => { const p = dt(x), un = unit(u); if (!p || !un) return null; const dd = new Date(p.t); return un === 'month' ? CD_MON[dd.getUTCMonth()] : un === 'weekday' ? CD_DAY[dd.getUTCDay()] : String(cdPart(p.t, un)); });
-    def('date_trunc datetrunc', (u, x) => {
-      const p = dt(x), un = unit(u);
-      if (!p || !un) return null;
-      const dd = new Date(p.t), Y = dd.getUTCFullYear(), M = dd.getUTCMonth();
-      const t = un === 'year' ? Date.UTC(Y, 0, 1) : un === 'quarter' ? Date.UTC(Y, M - M % 3, 1) : un === 'month' ? Date.UTC(Y, M, 1) : un === 'week' ? Date.UTC(Y, M, dd.getUTCDate() - (dd.getUTCDay() + 6) % 7)
-        : un === 'day' ? Date.UTC(Y, M, dd.getUTCDate()) : un === 'hour' ? Math.floor(p.t / 36e5) * 36e5 : un === 'minute' ? Math.floor(p.t / 6e4) * 6e4 : Math.floor(p.t / 1e3) * 1e3;
-      return cdFmt(t, true);
-    });
-    def('week', x => { const p = dt(x); return p ? cdPart(p.t, 'week') - 1 : null; });
-    def('dayname', x => { const p = dt(x); return p ? CD_DAY[new Date(p.t).getUTCDay()] : null; });
-    def('monthname', x => { const p = dt(x); return p ? CD_MON[new Date(p.t).getUTCMonth()] : null; });
-    def('eomonth', (x, n) => { const p = dt(x); if (!p) return null; const dd = new Date(cdAdd(p.t, 'month', n == null ? 0 : num(n))); return cdFmt(Date.UTC(dd.getUTCFullYear(), dd.getUTCMonth() + 1, 0), false); });
-    def('date_format', (x, f) => { const p = dt(x); return p && f != null ? cdFormat(p.t, f, 'mysql') : null; });
-    def('to_char', (x, f) => { const p = dt(x); if (p && f != null) return cdFormat(p.t, f, 'pg'); return x == null ? null : String(x); });
-    def('str_to_date', (x, f) => (x == null || f == null ? null : cdParseFmt(x, f, 'mysql')));
-    def('to_date', (x, f) => { if (x == null) return null; if (f == null) { const p = dt(x); return p ? cdFmt(p.t, false) : null; } const r = cdParseFmt(x, f, 'pg'); return r ? r.slice(0, 10) : null; });
-    def('to_timestamp', (x, f) => { if (x == null) return null; if (f == null) { if (typeof x === 'number') { const dd = new Date(x * 1000); return cdFmt(Date.UTC(dd.getFullYear(), dd.getMonth(), dd.getDate(), dd.getHours(), dd.getMinutes(), dd.getSeconds()), true); } const p = dt(x); return p ? cdFmt(p.t, true) : null; } return cdParseFmt(x, f, 'pg'); });
-    def('from_unixtime', (n, f) => { if (n == null) return null; const dd = new Date(num(n) * 1000); const t = Date.UTC(dd.getFullYear(), dd.getMonth(), dd.getDate(), dd.getHours(), dd.getMinutes(), dd.getSeconds()); return f == null ? cdFmt(t, true) : cdFormat(t, f, 'mysql'); });
-    // --- metin ---
-    def('locate', (sub, x, from) => { if (sub == null || x == null) return null; const c = str(x), k = c.indexOf(str(sub), from == null ? 0 : Math.max(0, num(from) - 1)); return k < 0 ? 0 : Array.from(c.slice(0, k)).length + 1; });
-    def('split_part', (x, dl, n) => { if (x == null || dl == null || n == null) return null; const p = str(x).split(str(dl)); const k = num(n); return (k > 0 ? p[k - 1] : p[p.length + k]) || ''; });
-    const pad = left => (x, n, pp) => {
-      if (x == null || n == null) return null;
-      const c = Array.from(str(x)), k = Math.min(num(n), 1e6), fill = Array.from(pp == null ? ' ' : str(pp));
-      if (c.length >= k) return c.slice(0, k).join('');
-      if (!fill.length) return null;
-      const add = [];
-      while (add.length < k - c.length) add.push(fill[add.length % fill.length]);
-      return left ? add.join('') + c.join('') : c.join('') + add.join('');
-    };
-    def('lpad', pad(true));
-    def('rpad', pad(false));
-    def('choose', function (i) { const a = Array.from(arguments); const k = num(i); return k >= 1 && k < a.length ? a[k] : null; });
-    def('newid', () => cryptoUuid().toUpperCase());
-    def('uuid gen_random_uuid uuid_generate_v4', () => cryptoUuid());
-    def('rand', seed => (seed == null ? Math.random() : Math.abs(Math.sin(num(seed)) * 10000) % 1));
-    def('regexp_like', (v, p, f) => (v == null || p == null ? null : (new RegExp(String(p), (String(f || '').includes('i') ? 'i' : '') + 'u').test(String(v)) ? 1 : 0)));
-    def('regexp_replace', (v, p, r, f) => (v == null || p == null ? null : String(v).replace(new RegExp(String(p), (String(f || '').includes('i') ? 'i' : '') + (getDialect() !== 'postgres' || String(f || '').includes('g') ? 'g' : '') + 'u'), r == null ? '' : String(r))));
-    def('truncate', (x, dg) => { if (x == null) return null; const p = Math.pow(10, dg == null ? 0 : Math.trunc(num(dg))); return Math.trunc(num(x) * p) / p; });
-  }
-  function cryptoUuid() {
-    if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
-    const b = new Uint8Array(16); (typeof crypto !== 'undefined' ? crypto : require('crypto').webcrypto).getRandomValues(b);
-    b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
-    const h = Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
-    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+    if (!conFnKaydet && typeof wnSqlIslevleri === 'function') conFnKaydet = wnSqlIslevleri(SQL_UNITS);
+    if (conFnKaydet) conFnKaydet(db, getDialect);
   }
 
   /* SQLite hata iletisini Türkçe açıklar. */
@@ -11573,7 +11382,151 @@
 
   let erConsole = null; // { db, pid, source, builtSql }  (builtSql: şemadan kurulduysa kullanılan SQL)
 
+  /* ---------- KONSOL İŞÇİSİ: sorgular ayrı iş parçacığında (sql-isci.js) ----------
+     Okuma komutları (SELECT, WITH … SELECT, VALUES, EXPLAIN) sayfanın kendisinde değil, ayrı bir iş parçacığında
+     (Web Worker) çalışır: sonsuz döngüye giren bir sorgu sayfayı dondurmaz. İçinde SELECT olan yazma komutları
+     (INSERT … SELECT, alt sorgulu UPDATE / DELETE, CREATE TABLE … AS SELECT) önce işçide denenir, bitiyorsa sayfada
+     da çalıştırılır. Diğer komutlar (INSERT … VALUES, CREATE, BEGIN …) eskisi gibi doğrudan sayfada çalışır.
+     İşçiye veritabanının anlık kopyası gider (VACUUM INTO; yalnız veritabanı değiştiyse yenilenir); sayfadaki
+     veritabanı tek doğru kaynaktır. 300 ms'den uzun süren komutta "çalışıyor… Durdur" görünür; Durdur, Esc ya da
+     10 saniye sınırı işçiyi kapatır ve o komut veritabanını değiştirmemiş olur. İşçi kurulamazsa (dosyadan açılan
+     sayfa, eski tarayıcı) ya da açık bir işlem (BEGIN) varsa komutlar eskisi gibi sayfada çalışır. */
+  const CON_SURE_SINIRI = 10000;   // ms: bir komut bu kadar sürerse durdurulur
+  // İşçideki kopyada bulunmayan şeyler (geçici tablo, eklenmiş veritabanı …): komut sayfada yeniden denenir
+  const CON_ISCI_YENIDEN = /^(?:Error:\s*)?(?:no such (?:table|column|function|module|collation)|unknown database)\b/i;
+  const CON_DURDU = {
+    sure: 'Sorgu ' + CON_SURE_SINIRI / 1000 + ' saniyede bitmedi, durduruldu. Sonsuz döngü olabilir: WITH RECURSIVE sorgusunda durma koşulu (ör. WHERE x < 100) ya da LIMIT var mı? Tabloları ON koşulu olmadan JOIN ile birleştirmek de çok büyük bir sonuç üretir.',
+    el: 'Sorguyu sen durdurdun.',
+    kapat: 'Konsol kapatıldığı için sorgu durduruldu.'
+  };
+  let conIsci = null;         // { w, sayac, istek, db, anahtar, hazir, kuruldu }
+  let conIsciYok = false;     // işçi bu sayfada kurulamadı: komutlar sayfada çalışır
+  let conCalisiyor = null;    // işçide süren komut: { durdur(neden) }
+  let conMesgul = false;      // bir çalıştırma sürüyor
+
+  /* Veritabanının baytları, bağlantıyı kapatmadan: VACUUM INTO boş bir sql.js veritabanının dosyasına yazar.
+     (sql.js'in export()'u bağlantıyı kapatıp açar: geçici tablolar, PRAGMA ayarları ve ek işlevler gider.)
+     Açık bir işlem (BEGIN, COMMIT'siz) varken SQLite kopyalamaya izin vermez: hata fırlatır. */
+  function dbAnlikKopya(db) {
+    const k = new sqlJsMotor.Database();
+    try {
+      db.exec("VACUUM INTO '/" + String(k.filename).replace(/'/g, "''") + "'");
+      return k.export();
+    } finally { try { k.close(); } catch (e) {} }
+  }
+  function conIsciIste(i, msg, aktar) {
+    return new Promise(coz => { msg.id = ++i.sayac; i.istek = { id: msg.id, coz: coz }; i.w.postMessage(msg, aktar || []); });
+  }
+  function conIsciKapat(i) {
+    i = i || conIsci;
+    if (!i) return;
+    if (conIsci === i) conIsci = null;
+    try { i.w.terminate(); } catch (e) {}
+    const r = i.istek; i.istek = null;
+    if (r) r.coz({ hata: 'SQLite işçisi kapatıldı.' });
+  }
+  function conIsciAc() {
+    if (conIsci) return conIsci;
+    if (conIsciYok || !sqlJsTaban || !sqlJsMotor || typeof Worker !== 'function' || location.protocol === 'file:') return null;
+    let w;
+    try { w = new Worker(SQL_ISCI); } catch (e) { conIsciYok = true; return null; }
+    const i = { w: w, sayac: 0, istek: null, db: null, anahtar: null, kuruldu: false };
+    w.onmessage = e => { const m = e.data || {}, r = i.istek; if (r && m.id === r.id) { i.istek = null; r.coz(m); } };
+    w.onerror = e => {   // işçi dosyası yüklenemedi ya da işçi beklenmedik biçimde çöktü (ör. bellek yetmedi)
+      if (e && e.preventDefault) e.preventDefault();
+      if (!i.kuruldu) conIsciYok = true;
+      const r = i.istek; i.istek = null;
+      if (conIsci === i) conIsci = null;
+      try { w.terminate(); } catch (_) {}
+      if (r) r.coz({ cokme: true, hata: 'SQLite işçisi beklenmedik biçimde kapandı' + (e && e.message ? ' (' + e.message + ')' : '') + '. Bellek yetmemiş olabilir: sonucu WHERE ya da LIMIT ile küçült.' });
+    };
+    i.hazir = conIsciIste(i, { tip: 'kur', taban: sqlJsTaban, birimler: SQL_UNITS }).then(m => { if (m.hata) throw new Error(m.hata); i.kuruldu = true; });
+    i.hazir.catch(() => { conIsciYok = true; conIsciKapat(i); });   // işçide motor kurulamadı: bu sayfada komutlar sayfada çalışır
+    conIsci = i;
+    return i;
+  }
+  /* İşçiyi hazırlar ve veritabanının güncel kopyasını verir. Olmazsa null: komut sayfada çalışır. */
+  async function conIsciHazir(db) {
+    const i = conIsciAc();
+    if (!i) return null;
+    // İlk kurulum (sql.js'in işçide yüklenmesi) takılırsa beklenmez: işçi bırakılır, komutlar sayfada çalışır
+    try { await Promise.race([i.hazir, new Promise((_, red) => setTimeout(() => red(new Error('süre doldu')), 8000))]); }
+    catch (e) { if (!i.kuruldu) { conIsciYok = true; conIsciKapat(i); } return null; }
+    if (conIsci !== i) return null;
+    let anahtar = null;   // bağlantı + yapılan değişiklik sayısı + şema sürümü: biri değiştiyse kopya yenilenir
+    try { anahtar = [db.db, sqlRows(db, 'SELECT total_changes() AS n')[0].n, sqlRows(db, 'PRAGMA schema_version')[0].schema_version].join(':'); } catch (e) {}
+    if (anahtar && i.db === db && i.anahtar === anahtar) return i;
+    let bayt;
+    try { bayt = dbAnlikKopya(db); } catch (e) { return null; }   // açık işlem (BEGIN) varken kopya alınamaz
+    const tampon = bayt.byteOffset === 0 && bayt.byteLength === bayt.buffer.byteLength ? bayt.buffer : bayt.slice().buffer;
+    const m = await conIsciIste(i, { tip: 'db', bayt: tampon }, [tampon]);
+    if (m.hata || conIsci !== i) return null;
+    i.db = db; i.anahtar = anahtar;
+    return i;
+  }
+  /* Bir komutu işçide çalıştırır. Cevap: { son, dml, degisen } | { hata } | { durdu: 'sure' | 'el' | 'kapat' } */
+  function conIsciSorgu(i, sql, d) {
+    return new Promise(coz => {
+      const t0 = performance.now();
+      let bitti = false, saat = null;
+      const goster = () => {
+        el('conDurdur').hidden = false;
+        conMsg('Sorgu çalışıyor… ' + Math.floor((performance.now() - t0) / 1000) + ' sn · Durdur ya da Esc ile kesebilirsin (' + CON_SURE_SINIRI / 1000 + ' saniyede bitmezse kendiliğinden durur).');
+      };
+      const bekle = setTimeout(() => { goster(); saat = setInterval(goster, 1000); }, 300);
+      const sinir = setTimeout(() => { if (conCalisiyor === cal) cal.durdur('sure'); }, CON_SURE_SINIRI);
+      const bitir = v => {
+        if (bitti) return;
+        bitti = true;
+        clearTimeout(bekle); clearTimeout(sinir);
+        if (saat) { clearInterval(saat); conMsg(''); }
+        el('conDurdur').hidden = true;
+        if (conCalisiyor === cal) conCalisiyor = null;
+        coz(v);
+      };
+      const cal = { durdur: neden => { conIsciKapat(i); bitir({ durdu: neden }); } };
+      conCalisiyor = cal;
+      conIsciIste(i, { tip: 'sorgu', sql: sql, lehce: d, sinir: 20000 }).then(m => {
+        if (m.hata && /\b(?:abort|out of memory)/i.test(m.hata)) conIsciKapat(i);   // motor bozuldu: sonraki komut yeni işçiyle
+        bitir(m);
+      });
+    });
+  }
+  /* Komutun türü: 'oku' (yalnız okur: işçide çalışır), 'riskli' (içinde SELECT olan yazma: önce işçide denenir),
+     'yaz' (doğrudan sayfada). Metinlerin, tırnaklı adların ve yorumların içindekiler sayılmaz. */
+  function conKomutTuru(sql) {
+    const s = String(sql).replace(/'(?:[^']|'')*'|"(?:[^"]|"")*"|`[^`]*`|\[[^\]]*\]|--[^\n]*|\/\*[\s\S]*?\*\//g, ' ');
+    const parcalar = s.split(';').map(x => x.trim()).filter(Boolean);
+    if (!parcalar.length) return 'yaz';
+    let tur = 'oku';
+    for (const p of parcalar) {
+      let fiil = (p.match(/^[A-Za-z]+/) || [''])[0].toUpperCase();
+      if (fiil === 'WITH') {   // WITH … AS ( … ) sonrasındaki asıl komut: ayraç dışındaki ilk fiil
+        let derin = 0;
+        fiil = '';
+        for (const m of p.slice(4).matchAll(/[()]|[A-Za-z_]\w*/g)) {
+          if (m[0] === '(') derin++;
+          else if (m[0] === ')') derin--;
+          else if (!derin && /^(?:SELECT|VALUES|INSERT|UPDATE|DELETE|REPLACE)$/i.test(m[0])) { fiil = m[0].toUpperCase(); break; }
+        }
+      }
+      if (fiil === 'SELECT' || fiil === 'VALUES' || fiil === 'EXPLAIN') continue;
+      if (/^(?:INSERT|UPDATE|DELETE|REPLACE|CREATE)$/.test(fiil) && /\b(?:SELECT|WITH)\b/i.test(p)) { tur = 'riskli'; continue; }
+      return 'yaz';
+    }
+    return tur;
+  }
+  function conDurduBlock(no, text, neden, extra) {
+    return '<div class="con-err"><b>■ ' + no + '. komut durduruldu:</b> <code>' + esc(text) + '</code><div>' + esc((CON_DURDU[neden] || CON_DURDU.el) + ' Bu komut veritabanını değiştirmedi.') + '</div>' + (extra || '') + '</div>';
+  }
+  function conKapat() {   // konsol penceresini kapatır; işçide süren sorgu varsa keser
+    if (conCalisiyor) conCalisiyor.durdur('kapat');
+    el('consoleModal').classList.remove('open');
+  }
+
   function closeConsoleDb() {
+    if (conCalisiyor) conCalisiyor.durdur('kapat');   // işçide süren sorgu varsa kesilir
+    if (conIsci) { conIsci.db = null; conIsci.anahtar = null; }   // işçideki kopya artık bu veritabanının değil
     if (erConsole && erConsole.db) { try { erConsole.db.close(); } catch (e) {} }
     erConsole = null;
   }
@@ -11691,74 +11644,108 @@
     return '<div class="con-err"><b>✕ ' + no + '. komutta hata:</b> <code>' + esc(text) + '</code><div>' + esc(msg || raw) + '</div>' +
       (raw && msg ? '<div class="con-err-raw">SQLite: ' + esc(raw) + '</div>' : '') + (extra || '') + '</div>';
   }
-  function runConsole(sqlOverride, from, append) {
+  async function runConsole(sqlOverride, from, append) {
     if (conYukleniyor) {   // motor daha kuruluyor: istek saklanır, openConsole bitince çalıştırır
       conBekleyen = [sqlOverride, from, append];
       conMsg('SQLite motoru yükleniyor… Hazır olunca sorgun çalışacak.');
       return;
     }
     if (!erConsole) { conMsg('SQLite motoru hazır değil. Konsolu kapatıp yeniden aç.', 'err'); return; }
+    if (conMesgul) return;   // önceki çalıştırma sürüyor (Çalıştır düğmesi de kapalı); kesmek için Durdur ya da Esc
+    const kon = erConsole;
     const ta = el('conSql');
     const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd);
     const sql = sqlOverride != null ? sqlOverride : (sel.trim() ? sel : ta.value);
-    const d = conDialect(), db = erConsole.db;
+    const d = conDialect(), db = kon.db;
     if (sqlOverride == null) conPushHistory(sql);
     if (!append) conResults = [];
     let stmts = [];
     try { stmts = sqlSplit(sqlLex(sql, d), d); } catch (e) {}
     const blocks = [];
-    let n = 0, ok = 0, stop = -1;
+    let n = 0, ok = 0, stop = -1, durdu = false;
     const t0 = performance.now();
     let ctx = d === 'sqlite' ? null : conCtx(db);
     const dupHint = m => (/^UNIQUE constraint failed/.test(m) && /\bINSERT\s+INTO\b/i.test(schemaSettings().extraSql || '') && erConsole.builtSql
       ? ' Konsol kurulurken şemanın "Ek SQL" kısmındaki veriler de eklenir; bu satırlar zaten oradan gelmiş olabilir. Tekrar eklemek gerekmiyorsa bu INSERT\'i sil ya da INSERT OR IGNORE yaz' + (d === 'mysql' ? ' (MySQL: INSERT IGNORE)' : '') + '.' : '');
-    for (let k = from || 0; k < stmts.length; k++) {
-      const orig = sqlStmtText(stmts[k]), text = orig.length > 160 ? orig.slice(0, 160) + '…' : orig;
-      n++;
-      let tr;
-      try { tr = d === 'sqlite' ? { sql: orig, notes: [] } : sqlToSqlite(stmts[k], d, ctx); }
-      catch (e) { tr = { err: 'Bu komut SQLite\'a çevrilemedi (' + e.message + ').' }; }
-      if (tr.skip) { ok++; blocks.push('<div class="con-note">↷ ' + esc(text) + ' — ' + esc(tr.notes.join(' ')) + '</div>'); continue; }
-      if (tr.err) { blocks.push(conErrBlock(k + 1, text, tr.err)); stop = k; break; }
-      const same = tr.sql.replace(/\s+/g, ' ').trim() === orig.replace(/\s+/g, ' ').trim();
-      const trLine = d !== 'sqlite' && (!same || tr.notes.length) ? '<div class="con-tr">' + (same ? '' : '<span>SQLite\'ta çalışan hâli:</span> <code>' + esc(tr.sql.length > 700 ? tr.sql.slice(0, 700) + '…' : tr.sql) + '</code>') +
-        (tr.notes.length ? '<div class="con-tr-notes">' + tr.notes.map(esc).join(' · ') + '</div>' : '') + '</div>' : '';
-      try {
-        let last = null, changed = 0, dml = false;
-        for (const st of db.iterateStatements(tr.sql)) {
-          const cols = st.getColumnNames(), q = st.getSQL();
-          if (cols.length) {
-            const rows = [];
-            let total = 0;
-            while (st.step()) { total++; if (rows.length < 20000) rows.push(st.get()); }   // CSV için 20.000'e kadar, ekranda ilk 500
-            last = { cols: cols, rows: rows, total: total };
-          } else {
-            st.step();
-            if (/^\s*(?:INSERT|UPDATE|DELETE|REPLACE)\b/i.test(q)) { dml = true; changed += db.getRowsModified(); }
+    conMesgul = true;
+    el('conRun').disabled = true;
+    try {
+      for (let k = from || 0; k < stmts.length; k++) {
+        const orig = sqlStmtText(stmts[k]), text = orig.length > 160 ? orig.slice(0, 160) + '…' : orig;
+        n++;
+        let tr;
+        try { tr = d === 'sqlite' ? { sql: orig, notes: [] } : sqlToSqlite(stmts[k], d, ctx); }
+        catch (e) { tr = { err: 'Bu komut SQLite\'a çevrilemedi (' + e.message + ').' }; }
+        if (tr.skip) { ok++; blocks.push('<div class="con-note">↷ ' + esc(text) + ' — ' + esc(tr.notes.join(' ')) + '</div>'); continue; }
+        if (tr.err) { blocks.push(conErrBlock(k + 1, text, tr.err)); stop = k; break; }
+        const same = tr.sql.replace(/\s+/g, ' ').trim() === orig.replace(/\s+/g, ' ').trim();
+        const trLine = d !== 'sqlite' && (!same || tr.notes.length) ? '<div class="con-tr">' + (same ? '' : '<span>SQLite\'ta çalışan hâli:</span> <code>' + esc(tr.sql.length > 700 ? tr.sql.slice(0, 700) + '…' : tr.sql) + '</code>') +
+          (tr.notes.length ? '<div class="con-tr-notes">' + tr.notes.map(esc).join(' · ') + '</div>' : '') + '</div>' : '';
+        // Okuma komutları ve içinde SELECT olan yazma komutları önce işçide (ayrı iş parçacığında) çalışır:
+        // sonsuz döngüye giren sorgu sayfayı dondurmaz; Durdur, Esc ya da 10 saniye sınırı keser.
+        const tur = conKomutTuru(tr.sql);
+        let ic = null;
+        if (tur !== 'yaz') {
+          const isci = await conIsciHazir(db);
+          if (erConsole !== kon) return;   // bu sırada konsol kapandı ya da yeniden kuruldu
+          if (isci) {
+            ic = await conIsciSorgu(isci, tr.sql, d);
+            if (erConsole !== kon) return;
+            if (tur === 'riskli') isci.anahtar = null;   // işçideki kopya bu komutla değişti: sonraki okumada tazelenir
           }
         }
-        ok++;
-        if (last) {
-          const ri = conResults.push(last) - 1;
-          blocks.push('<div><div class="con-res-head"><span>' + esc(text) + ' — ' + last.total + ' satır' + (last.total > 500 ? ' (ilk 500 gösteriliyor)' : '') + '</span>' +
-            (last.total ? '<button type="button" class="link-btn con-csv" data-concsv="' + ri + '" title="Sonucu Excel\'in açtığı CSV dosyası olarak indir' + (last.total > 20000 ? ' (ilk 20.000 satır)' : '') + '">CSV indir</button>' : '') + '</div>' +
-            '<div class="con-table-wrap"><table class="con-table"><thead><tr>' + last.cols.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr></thead><tbody>' +
-            (last.rows.length ? last.rows.slice(0, 500).map(r => '<tr>' + r.map(conCell).join('') + '</tr>').join('') : '<tr><td class="null" colspan="' + last.cols.length + '">(boş)</td></tr>') +
-            '</tbody></table></div>' + trLine + '</div>');
-        } else blocks.push('<div class="con-ok">✓ ' + esc(text) + (dml ? ' — ' + changed + ' satır etkilendi' : '') + trLine + '</div>');
-        if (ctx && /^\s*(?:CREATE|ALTER|DROP)\b/i.test(tr.sql)) ctx = conCtx(db);
-      } catch (e) {
-        const raw = String(e && e.message || e);
-        blocks.push(conErrBlock(k + 1, text, (sqlErrTr(raw, d) || '') + dupHint(raw), raw, trLine));
-        stop = k;
-        break;
+        if (ic && ic.durdu) {
+          blocks.push(conDurduBlock(k + 1, text, ic.durdu, trLine));
+          stop = k; durdu = true;
+          break;
+        }
+        // İşçi yoksa, kopyada olmayan bir şeye (geçici tablo …) takıldıysa ya da yazma komutuysa komut sayfada çalışır
+        const sayfada = !ic || (ic.hata ? !ic.cokme && CON_ISCI_YENIDEN.test(ic.hata) : tur === 'riskli');
+        try {
+          let last = null, changed = 0, dml = false;
+          if (!sayfada) {
+            if (ic.hata) throw new Error(ic.hata);
+            last = ic.son; changed = ic.degisen || 0; dml = !!ic.dml;
+          } else {
+            for (const st of db.iterateStatements(tr.sql)) {
+              const cols = st.getColumnNames(), q = st.getSQL();
+              if (cols.length) {
+                const rows = [];
+                let total = 0;
+                while (st.step()) { total++; if (rows.length < 20000) rows.push(st.get()); }   // CSV için 20.000'e kadar, ekranda ilk 500
+                last = { cols: cols, rows: rows, total: total };
+              } else {
+                st.step();
+                if (/^\s*(?:INSERT|UPDATE|DELETE|REPLACE)\b/i.test(q)) { dml = true; changed += db.getRowsModified(); }
+              }
+            }
+          }
+          ok++;
+          if (last) {
+            const ri = conResults.push(last) - 1;
+            blocks.push('<div><div class="con-res-head"><span>' + esc(text) + ' — ' + last.total + ' satır' + (last.total > 500 ? ' (ilk 500 gösteriliyor)' : '') + '</span>' +
+              (last.total ? '<button type="button" class="link-btn con-csv" data-concsv="' + ri + '" title="Sonucu Excel\'in açtığı CSV dosyası olarak indir' + (last.total > 20000 ? ' (ilk 20.000 satır)' : '') + '">CSV indir</button>' : '') + '</div>' +
+              '<div class="con-table-wrap"><table class="con-table"><thead><tr>' + last.cols.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr></thead><tbody>' +
+              (last.rows.length ? last.rows.slice(0, 500).map(r => '<tr>' + r.map(conCell).join('') + '</tr>').join('') : '<tr><td class="null" colspan="' + last.cols.length + '">(boş)</td></tr>') +
+              '</tbody></table></div>' + trLine + '</div>');
+          } else blocks.push('<div class="con-ok">✓ ' + esc(text) + (dml ? ' — ' + changed + ' satır etkilendi' : '') + trLine + '</div>');
+          if (ctx && /^\s*(?:CREATE|ALTER|DROP)\b/i.test(tr.sql)) ctx = conCtx(db);
+        } catch (e) {
+          const raw = String(e && e.message || e);
+          blocks.push(conErrBlock(k + 1, text, (sqlErrTr(raw, d) || '') + dupHint(raw), raw, trLine));
+          stop = k;
+          break;
+        }
       }
+    } finally {
+      conMesgul = false;
+      el('conRun').disabled = false;
     }
     const rest = stop >= 0 ? stmts.length - stop - 1 : 0;
     conLast = rest > 0 ? { sql: sql, next: stop + 1 } : null;
     if (rest > 0) blocks.push('<div class="con-note con-rest">Kalan ' + rest + ' komut çalıştırılmadı. <button class="link-btn" type="button" id="conRest">Bu komutu atla, kalanları çalıştır</button></div>');
     if (!n) blocks.push('<div class="con-note">Çalıştırılacak komut yok.</div>');
-    conMsg(n ? ok + ' / ' + (stmts.length - (from || 0)) + ' komut çalıştı (' + Math.round(performance.now() - t0) + ' ms)' + (stop >= 0 ? ' · ' + (stop + 1) + '. komutta hata' : '') + '.' : '', stop >= 0 ? 'err' : 'info');
+    conMsg(n ? ok + ' / ' + (stmts.length - (from || 0)) + ' komut çalıştı (' + Math.round(performance.now() - t0) + ' ms)' + (stop >= 0 ? ' · ' + (stop + 1) + (durdu ? '. komut durduruldu' : '. komutta hata') : '') + '.' : '', stop >= 0 ? 'err' : 'info');
     const out = el('conOut');
     if (append) { const old = out.querySelector('.con-rest'); if (old) old.remove(); out.insertAdjacentHTML('beforeend', blocks.join('')); }
     else out.innerHTML = blocks.join('');
@@ -11969,8 +11956,15 @@
 
   function downloadConsoleDb(ext) {
     if (!erConsole) return;
-    const bytes = erConsole.db.export();
-    try { erConsole.db.exec('PRAGMA foreign_keys = ON'); } catch (e) {} // export() bağlantıyı yeniler
+    let bytes;
+    // Bağlantı kapanmadan kopyalanır: geçici tablolar, PRAGMA ayarları ve ek işlevler yerinde kalır
+    try { bytes = dbAnlikKopya(erConsole.db); }
+    catch (e) {
+      if (/transaction/i.test(e.message)) { conMsg('✕ Açık bir işlem var (BEGIN): önce COMMIT ya da ROLLBACK çalıştır, sonra indir.', 'err'); return; }
+      bytes = erConsole.db.export();   // export() bağlantıyı kapatıp açar: ayar ve ek işlevler yeniden kurulur
+      try { erConsole.db.exec('PRAGMA foreign_keys = ON'); } catch (_) {}
+      conRegisterFns(erConsole.db, conDialect);
+    }
     download(bytes, safeName('one') + (ext || '.sqlite'), 'application/vnd.sqlite3');
   }
 
@@ -12173,7 +12167,7 @@
   // Klavye: ESC -> pencereyi kapat / seçimi kaldır, Delete -> seçili ilişkiyi sil, Ctrl+Z / Ctrl+Y
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
-      if (el('consoleModal').classList.contains('open')) el('consoleModal').classList.remove('open');
+      if (el('consoleModal').classList.contains('open')) { if (conCalisiyor) conCalisiyor.durdur('el'); else conKapat(); }   // sorgu sürüyorsa önce o durur
       else if (el('importModal').classList.contains('open')) el('importModal').classList.remove('open');
       else if (el('ornekModal').classList.contains('open')) ornekKapat();
       else if (el('tableModal').classList.contains('open')) closeTableModal();
@@ -12450,8 +12444,9 @@
   }));
 
   /* ---- KONSOL olayları ---- */
-  el('conClose').addEventListener('click', () => el('consoleModal').classList.remove('open'));
-  el('consoleModal').addEventListener('click', e => { if (e.target === el('consoleModal')) el('consoleModal').classList.remove('open'); });
+  el('conClose').addEventListener('click', () => conKapat());
+  el('consoleModal').addEventListener('click', e => { if (e.target === el('consoleModal')) conKapat(); });
+  el('conDurdur').addEventListener('click', () => { if (conCalisiyor) conCalisiyor.durdur('el'); });
 
   /* ---------- ÖRNEK VERİ ----------
      Konsoldaki veritabanının her tablosuna, sütun adına bakarak gerçekçi Türkçe satırlar ekler: ad, soyad,
