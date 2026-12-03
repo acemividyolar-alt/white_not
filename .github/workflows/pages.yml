@@ -1,6 +1,10 @@
 # GitHub Pages: main'e her gönderimde site, içerik güvenlik politikası (CSP) eklenerek yayınlanır.
 # ÖNCE BİR KEZ: depo → Settings → Pages → Build and deployment → Source: "GitHub Actions" seçilmeli.
 # (Source "Deploy from a branch" kaldıkça bu iş yayın adımında başarısız olur ve site eskisi gibi, politikasız yayınlanır.)
+#
+# İki iş: "hazirla" siteyi paketleyip yükler, "yayinla" ayrı işte yayınlar (GitHub'ın kendi örnek iş akışı da böyle).
+# Paketleme ile yayın aynı işteyken yayın adımı yeni yüklenen paketi kimi zaman göremiyor ve
+# "Fetching artifact metadata failed" diye düşüyordu (3 Aralık 2026'da iki kez). Yayın yine düşerse 30 sn sonra bir kez daha denenir.
 name: GitHub Pages
 
 on:
@@ -13,16 +17,14 @@ permissions:
   pages: write
   id-token: write
 
+# Yayın yarıda kesilmesin: üst üste gönderimde yeni çalıştırma öncekinin bitmesini bekler
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  yayinla:
+  hazirla:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.yayin.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - name: Güvenlik politikasını ekle
@@ -31,5 +33,20 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+
+  yayinla:
+    needs: hazirla
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.yayin.outputs.page_url || steps.yayin2.outputs.page_url }}
+    steps:
       - id: yayin
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: İlk deneme düştüyse biraz bekle
+        if: steps.yayin.outcome == 'failure'
+        run: sleep 30
+      - id: yayin2
+        if: steps.yayin.outcome == 'failure'
         uses: actions/deploy-pages@v4
