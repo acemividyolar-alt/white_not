@@ -1301,6 +1301,17 @@
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
     text-align: center; color: var(--muted); line-height: 1.75; padding: 2rem; pointer-events: none;
   }
+  /* Örnek veritabanı seçimi */
+  .ornek-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0.6rem; margin: 0.75rem 0; }
+  .ornek-kart {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; text-align: left; font: inherit;
+    padding: 0.7rem 0.85rem; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--paper); color: var(--ink); cursor: pointer;
+  }
+  .ornek-kart:hover, .ornek-kart:focus-visible { border-color: var(--ink); background: var(--paper-2); }
+  .ornek-kart b { font-size: 1rem; }
+  .ornek-kart small { color: var(--muted); line-height: 1.4; }
+  .ornek-kart .ornek-say { font-size: 0.8rem; color: var(--muted); margin-top: 0.15rem; }
+  .ornek-kart:disabled { opacity: 0.55; cursor: progress; }
 
   /* Sürükleme sırasında imleç ve metin seçimi */
   body.er-moving, body.er-moving * { cursor: grabbing !important; }
@@ -2776,6 +2787,7 @@
               <div class="menu" id="erFileMenu">
                 <div class="menu-group-label">İçe aktar</div>
                 <button data-eract="import">SQLite / SQL dosyası aç&hellip;</button>
+                <button data-eract="ornek">Örnek veritabanı aç&hellip;</button>
                 <div class="sep"></div>
                 <div class="menu-group-label">Dışa aktar</div>
                 <button data-eract="db">SQLite veritabanı (.db)</button>
@@ -2804,7 +2816,13 @@
             <!-- Seçili ilişkinin ayar kutusu (yakınlaştırmadan etkilenmesin diye yüzeyin dışında) -->
             <div class="er-link-panel" id="erLinkPanel" style="display:none"></div>
           </div>
-          <div class="er-empty" id="erEmpty">Henüz tablo yok.<br>"+ Tablo" ile ilk tablonu ekle, sonra alanları birbirine sürükleyerek bağla.<br>Var olan bir veritabanın varsa: Dosya &rarr; SQLite / SQL dosyası aç.</div>
+          <div class="er-empty" id="erEmpty">
+            <div>Henüz tablo yok.<br>"+ Tablo" ile ilk tablonu ekle, sonra alanları birbirine sürükleyerek bağla.<br>Var olan bir veritabanın varsa: Dosya &rarr; SQLite / SQL dosyası aç.
+              <div class="fl-empty-btns">
+                <button class="er-btn primary" type="button" id="erOrnekBtn">Örnek veritabanı aç</button>
+              </div>
+            </div>
+          </div>
         </div>
         <div class="er-status">
           <span class="er-hint" id="erHint">Tabloyu renkli başlığından tutup taşı · Bir alanı tutup başka tablodaki alana (ya da tablonun kendisine) bırakarak ilişki kur · Çift tık = düzenle</span>
@@ -3180,6 +3198,21 @@
      İÇE AKTARMA PENCERESİ
      Var olan bir SQLite veritabanı (.db/.sqlite) ya da .sql dosyası diyagrama çevrilir.
      =================================================================== -->
+<div class="modal-overlay" id="ornekModal">
+  <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="ornekBaslik">
+    <div class="modal-head">
+      <div class="modal-heading" id="ornekBaslik">Örnek veritabanı aç</div>
+      <button class="modal-close" id="ornekKapat" aria-label="Kapat">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p class="modal-note">SQL öğrenmek ve alıştırma yapmak için Türkçe, ilişkileri ve verileri hazır veritabanları. Açınca tablolar diyagrama çizilir, satırlar konsola yüklenir; denenecek sorgular konsoldaki <b>Kayıtlı sorgular</b>'da durur. Kişiler ve kayıtlar kurmacadır.</p>
+      <p class="modal-note" id="ornekYer"></p>
+      <div class="ornek-liste" id="ornekListe"></div>
+      <div class="er-msg" id="ornekMsg"></div>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="importModal">
   <div class="modal wide">
     <div class="modal-head">
@@ -4532,6 +4565,7 @@
     const schema = f => async () => { await setView('schema'); f(); };
     add('Şema: SQL…', schema(() => el('erSqlBtn').click()), '', 'sql create table veritabanı');
     add('Şema: SQL konsolu…', schema(() => el('erConsoleBtn').click()), '', 'sorgu select sqlite');
+    add('Şema: Örnek veritabanı aç…', schema(() => openOrnekModal()), '', 'örnek hazır veritabanı alıştırma kütüphane okul e-ticaret hastane sinema kafe futbol');
     add('Şema: Ödev çıktısı / veri sözlüğü…', schema(() => openErHw()), '', 'yazdır pdf sözlük');
     const cal = m => async () => { await setView('calendar'); setCalMode(m); };
     add('Takvim: Ders programı', cal('tt'), '', 'ders saat okul');
@@ -10118,6 +10152,102 @@
     loadSqlJs().catch(() => {}); // motoru arka planda hazırlamaya başla
   }
 
+  /* ---------- ÖRNEK VERİTABANLARI ----------
+     ornekler/*.sql ilk açılışta indirilir (sonra service worker'ın önbelleğinde kalır). Dosyada önce tablolar gelir
+     (tablonun hemen üstündeki "--" satırları tablo notu olur), "-- @veri" satırından sonra INSERT'ler, "-- @sorgular"
+     satırından sonra "-- @sorgu Ad" ile başlayan sorgular. Tablolar diyagrama aktarılır; satırlar Ek SQL'e yazılır
+     (konsol her kurulduğunda yüklenir, SQL çıktısında ve .db'de de olur); sorgular konsolun "Kayıtlı sorgular"ına
+     eklenir. Şema ya da Ek SQL boş değilse örnek yeni bir projede açılır, mevcut şemaya dokunulmaz.
+     Dosyalar değişirse ORNEK_SURUM artırılır (tarayıcı ve service worker eskisini kullanmasın). */
+  const ORNEK_SURUM = 1;
+  const ORNEKLER = [
+    { k: 'kutuphane', ad: 'Kütüphane', t: 'yazar, kategori, kitap, üye, ödünç', n: 264, not: 'Gerçek kitaplar, kurmaca üyeler; geciken ödünçler görünümü.' },
+    { k: 'okul', ad: 'Okul', t: 'şube, öğretmen, ders, öğrenci, notlar, devamsızlık', n: 341, not: 'Karne görünümü, şubelerin ilk üçü (pencere fonksiyonu).' },
+    { k: 'eticaret', ad: 'E-ticaret', t: 'kategori, ürün, müşteri, sipariş, sipariş kalemi', n: 392, not: 'Alt kategoriler (kendine bağlı tablo), aylık ciro.' },
+    { k: 'hastane', ad: 'Hastane', t: 'bölüm, doktor, hasta, randevu, reçete', n: 282, not: 'Randevu durumları, gelmeme oranı, yaş grupları.' },
+    { k: 'sinema', ad: 'Sinema', t: 'film, salon, seans, bilet', n: 424, not: 'Doluluk oranı, hasılat, satılan koltuklar.' },
+    { k: 'kafe', ad: 'Kafe', t: 'kategori, ürün, personel, sipariş, sipariş kalemi', n: 466, not: 'Saatlere göre yoğunluk, en çok satanlar.' },
+    { k: 'futbol', ad: 'Futbol ligi', t: 'takım, oyuncu, maç, gol', n: 326, not: 'Puan durumu görünümü, gol krallığı.' }
+  ];
+  let ornekMesgul = false;
+  const ornekYeniProje = () => projectTables(activeProject).length > 0 || !!(schemaSettings().extraSql || '').trim();
+  function openOrnekModal() {
+    el('ornekYer').textContent = ornekYeniProje()
+      ? 'Bu projenin şeması boş değil: seçtiğin örnek yeni bir projede açılır, mevcut şeman olduğu gibi kalır.'
+      : 'Örnek bu projenin boş şemasına açılır.';
+    el('ornekListe').innerHTML = ORNEKLER.map(o => '<button type="button" class="ornek-kart" data-ornek="' + o.k + '"><b>' + esc(o.ad) + '</b>' +
+      '<small>' + esc(o.t) + '</small><small>' + esc(o.not) + '</small><span class="ornek-say">' + o.n + ' satır</span></button>').join('');
+    el('ornekMsg').textContent = '';
+    el('ornekMsg').className = 'er-msg';
+    el('ornekModal').classList.add('open');
+    loadSqlJs().catch(() => {});
+  }
+  function ornekKapat() { if (!ornekMesgul) el('ornekModal').classList.remove('open'); }
+  function ornekParcala(text) {
+    const t = text.replace(/\r\n?/g, '\n');
+    const i = t.indexOf('\n-- @veri\n'), j = t.indexOf('\n-- @sorgular\n');
+    if (i < 0 || (j >= 0 && j < i)) return null;
+    const sema = t.slice(0, i), veri = t.slice(i + 10, j < 0 ? t.length : j);
+    if (!/\bCREATE\s+TABLE\b/i.test(sema) || !/\bINSERT\s+INTO\b/i.test(veri)) return null;
+    const notlar = Object.create(null);
+    sema.replace(/((?:^--[^\n]*\n)+)CREATE\s+TABLE\s+(\w+)/gm, (m, c, ad) => {
+      notlar[lower(ad)] = c.split('\n').map(x => x.replace(/^--\s?/, '').trim()).filter(Boolean).join('\n');
+      return m;
+    });
+    const sorgular = [];
+    if (j >= 0) t.slice(j + 14).split(/^-- @sorgu[ \t]+/m).slice(1).forEach(b => {
+      const n = b.indexOf('\n'), ad = (n < 0 ? b : b.slice(0, n)).trim(), q = n < 0 ? '' : b.slice(n + 1).trim();
+      if (ad && q) sorgular.push({ n: ad.slice(0, 60), q: q.slice(0, 20000) });
+    });
+    return { sema, veri, notlar, sorgular };
+  }
+  async function ornekAc(k) {
+    const o = ORNEKLER.find(x => x.k === k);
+    if (!o || ornekMesgul) return;
+    ornekMesgul = true;
+    const msg = el('ornekMsg'), kartlar = Array.from(el('ornekListe').querySelectorAll('button'));
+    kartlar.forEach(b => { b.disabled = true; });
+    msg.className = 'er-msg info';
+    msg.textContent = o.ad + ' indiriliyor…';
+    try {
+      let res;
+      try { res = await fetch('ornekler/' + k + '.sql?v=' + ORNEK_SURUM); }
+      catch (e) { throw new Error('Örnek indirilemedi; internet bağlantını kontrol et.'); }
+      if (!res.ok) throw new Error('Örnek indirilemedi (' + res.status + ').');
+      const p = ornekParcala(await res.text());
+      if (!p) throw new Error('Örnek dosyası beklenen biçimde değil.');
+      msg.textContent = 'SQLite motoru yükleniyor ve tablolar kuruluyor…';
+      await loadSqlJs();
+      if (ornekYeniProje()) await createProject('Örnek: ' + o.ad);
+      const pid = activeProject;
+      await importSqlText(p.sema + '\n' + p.veri, 'replace', 'Örnek: ' + o.ad);
+      for (const t of projectTables(pid)) {
+        const n = p.notlar[lower(t.name)];
+        if (n && !t.note) { t.note = n; await saveDbTable(t); }
+      }
+      const s = schemaSettings(pid);
+      s.extraSql = (s.extraSql && s.extraSql.trim() ? s.extraSql.trim() + '\n\n' : '') + '-- Örnek veriler: ' + o.ad + '\n' + p.veri.trim();
+      const eski = conQueries(), adlar = new Set(eski.map(x => x.n));
+      s.queries = eski.concat(p.sorgular.filter(x => !adlar.has(x.n)).map(x => ({ n: x.n, q: x.q, d: 'sqlite' }))).slice(0, 50);
+      if (p.sorgular.length) s.consoleSql = p.sorgular[0].q;
+      await saveSchemaSettings(pid);
+      const hata = await buildConsoleFromSchema();
+      renderSchema();
+      ornekMesgul = false;
+      ornekKapat();
+      await openConsole();
+      if (hata) conMsg('✕ Örnek açıldı ama satırlar şemadan kurulurken SQLite hata verdi: ' + hata, 'err');
+      else conMsg('✓ ' + o.ad + ' örneği hazır: ' + projectTables(pid).length + ' tablo, ' + o.n + ' satır. ' +
+        (p.sorgular.length ? p.sorgular.length + ' örnek sorgu "Kayıtlı sorgular"da; ilki aşağıda, çalıştırmak için Ctrl+Enter.' : ''), 'ok');
+    } catch (e) {
+      msg.className = 'er-msg err';
+      msg.textContent = '✕ ' + e.message;
+    } finally {
+      ornekMesgul = false;
+      kartlar.forEach(b => { b.disabled = false; });
+    }
+  }
+
   /* ---------- SQL PENCERESİ ---------- */
 
   function openSqlModal() {
@@ -11949,6 +12079,7 @@
     el('erFileMenu').classList.remove('open');
     const act = b.dataset.eract;
     if (act === 'import') openImportModal();
+    else if (act === 'ornek') openOrnekModal();
     else if (act === 'db') downloadSqliteFromSchema('.db');
     else if (act === 'sqlite') downloadSqliteFromSchema('.sqlite');
     else if (act === 'sql') download(buildSQL(activeProject, schemaSettings()), safeName('one') + '.sql', 'application/sql');
@@ -12003,7 +12134,7 @@
 
   // Tuvalin boş yeri: fareyle tutup kaydır (dokunmatikte tarayıcının kendi kaydırması çalışır)
   el('erCanvas').addEventListener('pointerdown', e => {
-    if (e.target.closest('.er-table, .er-link-hit, .er-link-panel')) return;
+    if (e.target.closest('.er-table, .er-link-hit, .er-link-panel, .fl-empty-btns')) return;
     if (e.pointerType !== 'mouse') return;
     const c = el('erCanvas');
     erStart(e, 'pan', { scrollL: c.scrollLeft, scrollT: c.scrollTop });
@@ -12044,6 +12175,7 @@
     if (e.key === 'Escape') {
       if (el('consoleModal').classList.contains('open')) el('consoleModal').classList.remove('open');
       else if (el('importModal').classList.contains('open')) el('importModal').classList.remove('open');
+      else if (el('ornekModal').classList.contains('open')) ornekKapat();
       else if (el('tableModal').classList.contains('open')) closeTableModal();
       else if (el('sqlModal').classList.contains('open')) el('sqlModal').classList.remove('open');
       else if (selectedLinkId) { selectedLinkId = null; renderLinkPanel(); drawErLinks(); }
@@ -12288,6 +12420,10 @@
 
   /* ---- İÇE AKTARMA PENCERESİ olayları ---- */
   el('impClose').addEventListener('click', () => el('importModal').classList.remove('open'));
+  el('erOrnekBtn').addEventListener('click', openOrnekModal);
+  el('ornekKapat').addEventListener('click', ornekKapat);
+  el('ornekModal').addEventListener('click', e => { if (e.target === el('ornekModal')) ornekKapat(); });
+  el('ornekListe').addEventListener('click', e => { const b = e.target.closest('[data-ornek]'); if (b) ornekAc(b.dataset.ornek); });
   el('importModal').addEventListener('click', e => { if (e.target === el('importModal')) el('importModal').classList.remove('open'); });
   // Telefonda (iPhone / Android) uzantı süzgeci .sql / .db dosyalarını seçilemez (gri) yapabiliyor:
   // dokunmatik cihazlarda süzgeç kaldırılır. Dosyanın ne olduğu zaten içeriğinden anlaşılıyor

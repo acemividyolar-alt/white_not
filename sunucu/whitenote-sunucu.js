@@ -2159,7 +2159,7 @@ yol('POST', /^\/api\/yonetim\/uyari\/deneme$/, async (req, res, p, b, k) => {
 
 const TURLER = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
-  '.woff2': 'font/woff2', '.woff': 'font/woff', '.txt': 'text/plain; charset=utf-8' };
+  '.woff2': 'font/woff2', '.woff': 'font/woff', '.txt': 'text/plain; charset=utf-8', '.sql': 'text/plain; charset=utf-8' };
 /* İçerik güvenlik politikası: index.html'deki satır içi betiklerin özetleri; yalnız bunlar ve
    SQLite motorunun indiği iki adres çalışır. GitHub ile paylaş için api.github.com'a bağlanılabilir. */
 function cspHesapla(html) {

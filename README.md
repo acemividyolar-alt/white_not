@@ -142,6 +142,11 @@ Aynı menünün altında:
   **Geri al** ile eski hâline döner. Kendi panonu da şablon olarak kaydedebilirsin (bu cihazda)
 
 ### Şema (SQLite tasarımcısı)
+- **Örnek veritabanları:** *Dosya → Örnek veritabanı aç* (şema boşken ortadaki düğmeyle de): Kütüphane, Okul,
+  E-ticaret, Hastane, Sinema, Kafe, Futbol ligi. Her biri ilişkileri, indeksleri, açıklamalı tabloları ve
+  260–470 satır tutarlı Türkçe veriyle gelir (kişiler kurmaca). Satırlar şemanın "Ek SQL" kısmına, denenecek
+  7–9 sorgu konsolun *Kayıtlı sorgular*ına eklenir. Şema doluysa örnek yeni bir projede açılır. Dosyalar
+  `ornekler/` klasöründe; ilk açılışta indirilir, sonra cihazda kalır
 - Serbest tuvalde tablolar; başlığından tutup istediğin yere taşı
 - **İlişki kurmak:** bir alanı (ör. `hasta.musteri_id`) tutup başka tablodaki alana
   (ör. `musteri.id`) bırak. Ana id'yi bir tablonun üzerine bırakırsan `musteri_id`

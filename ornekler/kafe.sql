@@ -1,0 +1,597 @@
+-- White Note örnek veritabanı: Kafe
+-- Tablolar: kategori, urun, personel, siparis, siparis_kalemi
+-- Çalışanlar ve adisyonlar kurmacadır; fiyatlar TL. 23–29 Kasım 2026 haftası.
+-- SQLite içindir. White Note'ta: Şema → Dosya → Örnek veritabanı aç.
+-- Bölümler: tablolar; "-- @veri" altında örnek satırlar; "-- @sorgular" altında denenecek sorgular.
+
+-- Menü kategorileri.
+CREATE TABLE kategori (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ad TEXT NOT NULL UNIQUE
+);
+
+-- Menüdeki ürünler. aktif = 0 ise artık satılmıyor.
+CREATE TABLE urun (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ad TEXT NOT NULL UNIQUE,
+  kategori_id INTEGER NOT NULL REFERENCES kategori (id),
+  fiyat DECIMAL(8,2) NOT NULL CHECK (fiyat > 0),
+  aktif INTEGER NOT NULL DEFAULT 1 CHECK (aktif IN (0, 1))
+);
+
+-- Çalışanlar (kurmaca). saatlik_ucret = TL.
+CREATE TABLE personel (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ad TEXT NOT NULL,
+  soyad TEXT NOT NULL,
+  gorev TEXT NOT NULL CHECK (gorev IN ('müdür', 'barista', 'garson', 'kasiyer')),
+  ise_baslama TEXT NOT NULL,
+  saatlik_ucret DECIMAL(8,2)
+);
+
+-- Adisyonlar. personel_id = siparişi alan kişi; masa_no boşsa (NULL) al-götür.
+CREATE TABLE siparis (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  personel_id INTEGER NOT NULL REFERENCES personel (id),
+  masa_no INTEGER CHECK (masa_no BETWEEN 1 AND 12),
+  zaman TEXT NOT NULL,
+  odeme TEXT NOT NULL CHECK (odeme IN ('nakit', 'kart', 'yemek kartı'))
+);
+
+-- Adisyon satırları. Tutar = adet × ürünün fiyatı.
+CREATE TABLE siparis_kalemi (
+  siparis_id INTEGER NOT NULL REFERENCES siparis (id) ON DELETE CASCADE,
+  urun_id INTEGER NOT NULL REFERENCES urun (id),
+  adet INTEGER NOT NULL DEFAULT 1 CHECK (adet > 0),
+  PRIMARY KEY (siparis_id, urun_id)
+);
+
+CREATE INDEX ix_siparis_zaman ON siparis (zaman);
+
+-- @veri
+INSERT INTO kategori (id, ad) VALUES
+  (1, 'Sıcak İçecekler'),
+  (2, 'Soğuk İçecekler'),
+  (3, 'Tatlılar'),
+  (4, 'Atıştırmalıklar'),
+  (5, 'Kahvaltı');
+
+INSERT INTO urun (id, ad, kategori_id, fiyat, aktif) VALUES
+  (1, 'Çay', 1, 25, 1),
+  (2, 'Türk Kahvesi', 1, 90, 1),
+  (3, 'Espresso', 1, 85, 1),
+  (4, 'Americano', 1, 110, 1),
+  (5, 'Latte', 1, 130, 1),
+  (6, 'Cappuccino', 1, 130, 1),
+  (7, 'Salep', 1, 120, 1),
+  (8, 'Sıcak Çikolata', 1, 125, 1),
+  (9, 'Limonata', 2, 110, 1),
+  (10, 'Soğuk Latte', 2, 140, 1),
+  (11, 'Ayran', 2, 45, 1),
+  (12, 'Su', 2, 20, 1),
+  (13, 'Taze Portakal Suyu', 2, 120, 1),
+  (14, 'Cheesecake', 3, 180, 1),
+  (15, 'Brownie', 3, 150, 1),
+  (16, 'Sütlaç', 3, 120, 1),
+  (17, 'Tiramisu', 3, 175, 1),
+  (18, 'Mevsim Meyveli Tart', 3, 160, 0),
+  (19, 'Tost', 4, 140, 1),
+  (20, 'Su Böreği', 4, 150, 1),
+  (21, 'Simit', 4, 30, 1),
+  (22, 'Poğaça', 4, 40, 1),
+  (23, 'Kurabiye', 4, 35, 1),
+  (24, 'Serpme Kahvaltı (kişi başı)', 5, 450, 1),
+  (25, 'Menemen', 5, 220, 1),
+  (26, 'Omlet', 5, 190, 1);
+
+INSERT INTO personel (id, ad, soyad, gorev, ise_baslama, saatlik_ucret) VALUES
+  (1, 'Sena', 'Çetin', 'müdür', '2024-01-23', 260),
+  (2, 'Dilara', 'Işık', 'barista', '2023-06-01', 175),
+  (3, 'Hakan', 'Korkmaz', 'barista', '2026-05-04', 175),
+  (4, 'Barış', 'Şahin', 'garson', '2024-04-19', 160),
+  (5, 'Hakan', 'Gündoğdu', 'garson', '2023-12-27', 160),
+  (6, 'Asya', 'Ateş', 'garson', '2024-12-13', 160),
+  (7, 'Çağlar', 'Gündoğdu', 'kasiyer', '2022-04-07', 165);
+
+INSERT INTO siparis (id, personel_id, masa_no, zaman, odeme) VALUES
+  (1, 5, 7, '2026-11-23 08:38', 'kart'),
+  (2, 1, NULL, '2026-11-23 08:47', 'kart'),
+  (3, 4, 2, '2026-11-23 09:04', 'nakit'),
+  (4, 7, NULL, '2026-11-23 09:20', 'nakit'),
+  (5, 4, 1, '2026-11-23 09:44', 'nakit'),
+  (6, 4, 4, '2026-11-23 12:48', 'kart'),
+  (7, 4, 1, '2026-11-23 12:54', 'kart'),
+  (8, 4, 10, '2026-11-23 12:58', 'kart'),
+  (9, 1, NULL, '2026-11-23 14:15', 'kart'),
+  (10, 4, 5, '2026-11-23 14:32', 'kart'),
+  (11, 5, 10, '2026-11-23 15:29', 'kart'),
+  (12, 4, 6, '2026-11-23 16:50', 'kart'),
+  (13, 6, 8, '2026-11-23 17:40', 'kart'),
+  (14, 7, NULL, '2026-11-23 18:44', 'nakit'),
+  (15, 6, 2, '2026-11-23 20:02', 'nakit'),
+  (16, 1, 12, '2026-11-23 20:27', 'kart'),
+  (17, 4, 6, '2026-11-24 09:32', 'nakit'),
+  (18, 4, 1, '2026-11-24 09:40', 'kart'),
+  (19, 6, 5, '2026-11-24 09:44', 'nakit'),
+  (20, 7, NULL, '2026-11-24 11:53', 'kart'),
+  (21, 5, 5, '2026-11-24 12:00', 'yemek kartı'),
+  (22, 6, 11, '2026-11-24 12:05', 'kart'),
+  (23, 5, 7, '2026-11-24 12:23', 'kart'),
+  (24, 7, NULL, '2026-11-24 16:42', 'kart'),
+  (25, 1, NULL, '2026-11-24 17:16', 'kart'),
+  (26, 6, 1, '2026-11-24 17:18', 'nakit'),
+  (27, 5, 7, '2026-11-24 17:49', 'yemek kartı'),
+  (28, 4, 6, '2026-11-24 18:07', 'kart'),
+  (29, 7, NULL, '2026-11-24 18:14', 'kart'),
+  (30, 6, 1, '2026-11-24 20:15', 'nakit'),
+  (31, 6, 2, '2026-11-24 20:37', 'yemek kartı'),
+  (32, 4, 1, '2026-11-24 21:12', 'nakit'),
+  (33, 7, NULL, '2026-11-25 09:00', 'nakit'),
+  (34, 6, 8, '2026-11-25 09:14', 'nakit'),
+  (35, 6, 12, '2026-11-25 09:31', 'kart'),
+  (36, 7, NULL, '2026-11-25 09:37', 'kart'),
+  (37, 5, 1, '2026-11-25 09:59', 'kart'),
+  (38, 5, 4, '2026-11-25 10:22', 'nakit'),
+  (39, 4, 9, '2026-11-25 12:21', 'yemek kartı'),
+  (40, 6, 9, '2026-11-25 12:26', 'yemek kartı'),
+  (41, 4, 12, '2026-11-25 13:08', 'yemek kartı'),
+  (42, 4, 8, '2026-11-25 13:35', 'nakit'),
+  (43, 6, 4, '2026-11-25 15:59', 'nakit'),
+  (44, 4, 12, '2026-11-25 16:31', 'kart'),
+  (45, 6, 8, '2026-11-25 16:46', 'nakit'),
+  (46, 6, 7, '2026-11-25 17:57', 'kart'),
+  (47, 7, NULL, '2026-11-25 18:10', 'kart'),
+  (48, 7, NULL, '2026-11-26 08:42', 'kart'),
+  (49, 6, 6, '2026-11-26 08:51', 'kart'),
+  (50, 7, NULL, '2026-11-26 10:14', 'kart'),
+  (51, 1, NULL, '2026-11-26 12:12', 'nakit'),
+  (52, 7, NULL, '2026-11-26 12:19', 'kart'),
+  (53, 5, 8, '2026-11-26 13:07', 'kart'),
+  (54, 1, 5, '2026-11-26 13:20', 'nakit'),
+  (55, 5, 4, '2026-11-26 14:07', 'nakit'),
+  (56, 5, 6, '2026-11-26 14:24', 'kart'),
+  (57, 7, NULL, '2026-11-26 14:44', 'nakit'),
+  (58, 5, 10, '2026-11-26 17:08', 'kart'),
+  (59, 6, 5, '2026-11-26 17:12', 'kart'),
+  (60, 6, 5, '2026-11-26 17:25', 'kart'),
+  (61, 4, 1, '2026-11-26 17:32', 'nakit'),
+  (62, 4, 11, '2026-11-26 17:41', 'kart'),
+  (63, 4, 9, '2026-11-26 19:40', 'kart'),
+  (64, 7, NULL, '2026-11-26 21:13', 'kart'),
+  (65, 6, 10, '2026-11-27 08:12', 'kart'),
+  (66, 7, NULL, '2026-11-27 08:25', 'kart'),
+  (67, 7, NULL, '2026-11-27 08:33', 'kart'),
+  (68, 4, 11, '2026-11-27 13:34', 'nakit'),
+  (69, 5, 1, '2026-11-27 13:42', 'kart'),
+  (70, 4, 3, '2026-11-27 14:59', 'kart'),
+  (71, 5, 1, '2026-11-27 16:01', 'kart'),
+  (72, 5, 3, '2026-11-27 16:09', 'yemek kartı'),
+  (73, 4, 12, '2026-11-27 17:04', 'nakit'),
+  (74, 5, 2, '2026-11-27 17:32', 'yemek kartı'),
+  (75, 6, 5, '2026-11-27 18:10', 'kart'),
+  (76, 5, 6, '2026-11-27 18:14', 'kart'),
+  (77, 6, 8, '2026-11-27 18:35', 'kart'),
+  (78, 4, 6, '2026-11-27 20:06', 'kart'),
+  (79, 6, 7, '2026-11-28 09:26', 'nakit'),
+  (80, 4, 2, '2026-11-28 09:28', 'kart'),
+  (81, 7, NULL, '2026-11-28 09:31', 'kart'),
+  (82, 4, 5, '2026-11-28 09:43', 'kart'),
+  (83, 5, 2, '2026-11-28 10:02', 'kart'),
+  (84, 6, 12, '2026-11-28 10:15', 'nakit'),
+  (85, 4, 8, '2026-11-28 12:20', 'yemek kartı'),
+  (86, 6, 11, '2026-11-28 13:26', 'kart'),
+  (87, 4, 5, '2026-11-28 13:54', 'yemek kartı'),
+  (88, 6, 9, '2026-11-28 14:02', 'kart'),
+  (89, 7, NULL, '2026-11-28 14:21', 'yemek kartı'),
+  (90, 7, NULL, '2026-11-28 14:35', 'kart'),
+  (91, 7, NULL, '2026-11-28 15:00', 'nakit'),
+  (92, 7, NULL, '2026-11-28 15:13', 'kart'),
+  (93, 5, 9, '2026-11-28 15:33', 'kart'),
+  (94, 4, 12, '2026-11-28 16:33', 'kart'),
+  (95, 4, 2, '2026-11-28 17:51', 'kart'),
+  (96, 5, 2, '2026-11-28 17:54', 'kart'),
+  (97, 6, 2, '2026-11-28 18:03', 'kart'),
+  (98, 6, 11, '2026-11-28 18:26', 'kart'),
+  (99, 4, 10, '2026-11-28 19:17', 'kart'),
+  (100, 1, NULL, '2026-11-28 19:34', 'nakit'),
+  (101, 4, 11, '2026-11-28 19:49', 'kart'),
+  (102, 4, 7, '2026-11-28 21:02', 'kart'),
+  (103, 4, 5, '2026-11-29 08:06', 'kart'),
+  (104, 6, 4, '2026-11-29 08:13', 'kart'),
+  (105, 4, 8, '2026-11-29 08:54', 'kart'),
+  (106, 4, 11, '2026-11-29 09:20', 'kart'),
+  (107, 4, 3, '2026-11-29 09:25', 'kart'),
+  (108, 4, 8, '2026-11-29 10:19', 'kart'),
+  (109, 4, 9, '2026-11-29 10:26', 'yemek kartı'),
+  (110, 4, 7, '2026-11-29 10:54', 'kart'),
+  (111, 5, 3, '2026-11-29 10:58', 'nakit'),
+  (112, 7, NULL, '2026-11-29 11:40', 'yemek kartı'),
+  (113, 4, 9, '2026-11-29 11:57', 'kart'),
+  (114, 5, 11, '2026-11-29 12:01', 'kart'),
+  (115, 6, 8, '2026-11-29 12:09', 'nakit'),
+  (116, 7, NULL, '2026-11-29 12:59', 'kart'),
+  (117, 4, 10, '2026-11-29 14:09', 'nakit'),
+  (118, 5, 3, '2026-11-29 14:52', 'kart'),
+  (119, 6, 7, '2026-11-29 15:18', 'kart'),
+  (120, 4, 6, '2026-11-29 15:21', 'kart'),
+  (121, 6, 8, '2026-11-29 16:14', 'kart'),
+  (122, 5, 12, '2026-11-29 16:36', 'kart'),
+  (123, 4, 12, '2026-11-29 16:39', 'kart'),
+  (124, 7, NULL, '2026-11-29 17:04', 'kart'),
+  (125, 7, NULL, '2026-11-29 17:26', 'kart');
+
+INSERT INTO siparis_kalemi (siparis_id, urun_id, adet) VALUES
+  (1, 25, 1),
+  (1, 22, 1),
+  (2, 16, 1),
+  (2, 4, 1),
+  (3, 21, 1),
+  (4, 22, 1),
+  (4, 12, 1),
+  (5, 2, 1),
+  (5, 4, 1),
+  (5, 1, 2),
+  (6, 6, 1),
+  (7, 17, 1),
+  (7, 2, 1),
+  (8, 10, 1),
+  (8, 2, 1),
+  (8, 22, 1),
+  (9, 5, 1),
+  (9, 1, 1),
+  (10, 14, 1),
+  (10, 9, 3),
+  (10, 17, 2),
+  (10, 23, 1),
+  (11, 5, 1),
+  (11, 3, 2),
+  (11, 1, 2),
+  (12, 5, 1),
+  (12, 15, 1),
+  (12, 6, 1),
+  (13, 17, 1),
+  (13, 1, 1),
+  (13, 7, 2),
+  (14, 2, 1),
+  (14, 7, 1),
+  (15, 15, 1),
+  (15, 10, 1),
+  (15, 1, 1),
+  (16, 12, 1),
+  (16, 8, 1),
+  (17, 26, 1),
+  (17, 21, 1),
+  (18, 24, 1),
+  (19, 26, 1),
+  (19, 25, 1),
+  (19, 24, 2),
+  (20, 24, 1),
+  (20, 9, 1),
+  (21, 6, 2),
+  (21, 25, 1),
+  (21, 11, 2),
+  (22, 10, 2),
+  (22, 15, 1),
+  (22, 14, 2),
+  (22, 12, 2),
+  (23, 12, 1),
+  (23, 10, 1),
+  (23, 26, 1),
+  (24, 19, 1),
+  (24, 5, 1),
+  (25, 1, 1),
+  (25, 14, 1),
+  (26, 9, 1),
+  (26, 15, 1),
+  (27, 8, 2),
+  (27, 16, 1),
+  (28, 14, 1),
+  (28, 17, 2),
+  (28, 22, 1),
+  (28, 2, 3),
+  (29, 16, 1),
+  (30, 19, 1),
+  (31, 7, 2),
+  (31, 16, 1),
+  (31, 1, 2),
+  (32, 17, 1),
+  (32, 10, 1),
+  (33, 6, 1),
+  (33, 1, 1),
+  (34, 13, 1),
+  (35, 13, 2),
+  (35, 3, 1),
+  (36, 21, 1),
+  (36, 20, 1),
+  (37, 3, 2),
+  (37, 10, 2),
+  (37, 22, 1),
+  (38, 9, 2),
+  (38, 1, 2),
+  (39, 4, 1),
+  (39, 20, 1),
+  (40, 2, 3),
+  (40, 5, 2),
+  (40, 23, 2),
+  (40, 1, 3),
+  (41, 11, 3),
+  (41, 19, 2),
+  (41, 5, 4),
+  (41, 22, 1),
+  (42, 9, 1),
+  (42, 5, 2),
+  (42, 20, 1),
+  (43, 2, 2),
+  (43, 22, 1),
+  (43, 11, 3),
+  (44, 2, 2),
+  (44, 19, 1),
+  (45, 16, 1),
+  (45, 2, 1),
+  (46, 16, 2),
+  (46, 7, 2),
+  (46, 22, 1),
+  (47, 1, 1),
+  (48, 2, 1),
+  (49, 22, 1),
+  (49, 3, 1),
+  (50, 20, 1),
+  (51, 7, 1),
+  (52, 10, 1),
+  (52, 19, 1),
+  (53, 3, 3),
+  (53, 12, 3),
+  (53, 2, 3),
+  (53, 21, 2),
+  (54, 9, 2),
+  (54, 3, 2),
+  (54, 10, 2),
+  (55, 10, 1),
+  (55, 12, 1),
+  (56, 2, 1),
+  (56, 10, 1),
+  (57, 23, 1),
+  (57, 14, 1),
+  (58, 17, 2),
+  (58, 2, 4),
+  (58, 5, 3),
+  (58, 1, 3),
+  (59, 6, 1),
+  (59, 4, 1),
+  (60, 11, 2),
+  (60, 9, 2),
+  (61, 17, 1),
+  (61, 6, 1),
+  (62, 9, 3),
+  (62, 12, 2),
+  (62, 6, 3),
+  (62, 5, 2),
+  (63, 7, 1),
+  (63, 1, 1),
+  (63, 6, 1),
+  (64, 7, 1),
+  (64, 19, 1);
+INSERT INTO siparis_kalemi (siparis_id, urun_id, adet) VALUES
+  (65, 13, 2),
+  (65, 22, 2),
+  (65, 4, 3),
+  (66, 1, 1),
+  (66, 6, 1),
+  (67, 1, 1),
+  (67, 22, 1),
+  (68, 20, 1),
+  (68, 12, 1),
+  (68, 5, 1),
+  (69, 9, 1),
+  (69, 2, 1),
+  (70, 15, 1),
+  (71, 2, 2),
+  (71, 4, 1),
+  (71, 14, 1),
+  (72, 7, 2),
+  (72, 16, 1),
+  (72, 11, 2),
+  (72, 1, 2),
+  (73, 3, 1),
+  (74, 1, 1),
+  (74, 12, 1),
+  (74, 17, 1),
+  (75, 7, 2),
+  (75, 14, 1),
+  (75, 17, 1),
+  (76, 2, 2),
+  (76, 9, 1),
+  (76, 10, 2),
+  (77, 23, 1),
+  (77, 12, 2),
+  (77, 1, 3),
+  (77, 7, 3),
+  (78, 19, 1),
+  (79, 21, 3),
+  (79, 19, 2),
+  (79, 12, 3),
+  (79, 13, 3),
+  (80, 24, 3),
+  (80, 1, 2),
+  (80, 5, 3),
+  (80, 22, 2),
+  (81, 2, 1),
+  (82, 22, 1),
+  (82, 19, 1),
+  (83, 5, 3),
+  (83, 13, 2),
+  (83, 25, 1),
+  (83, 21, 1),
+  (84, 22, 1),
+  (84, 4, 1),
+  (85, 2, 1),
+  (85, 6, 2),
+  (85, 20, 1),
+  (86, 2, 1),
+  (86, 6, 2),
+  (86, 3, 1),
+  (87, 6, 1),
+  (87, 4, 1),
+  (87, 14, 1),
+  (88, 7, 3),
+  (88, 8, 2),
+  (88, 5, 2),
+  (88, 14, 1),
+  (89, 9, 1),
+  (89, 11, 1),
+  (90, 15, 1),
+  (90, 5, 1),
+  (91, 1, 1),
+  (91, 15, 1),
+  (92, 10, 1),
+  (93, 16, 2),
+  (93, 5, 2),
+  (93, 4, 3),
+  (94, 2, 1),
+  (94, 15, 1),
+  (95, 7, 2),
+  (95, 1, 1),
+  (96, 14, 3),
+  (96, 10, 3),
+  (96, 8, 3),
+  (96, 1, 3),
+  (97, 1, 1),
+  (97, 2, 1),
+  (97, 5, 1),
+  (98, 16, 1),
+  (98, 1, 2),
+  (99, 16, 2),
+  (99, 7, 2),
+  (99, 5, 2),
+  (99, 14, 1),
+  (100, 15, 1),
+  (100, 10, 1),
+  (101, 2, 1),
+  (102, 16, 2),
+  (102, 1, 3),
+  (102, 20, 2),
+  (102, 14, 2),
+  (103, 23, 3),
+  (103, 21, 1),
+  (103, 13, 3),
+  (103, 20, 3),
+  (104, 20, 1),
+  (105, 1, 3),
+  (105, 20, 1),
+  (105, 3, 2),
+  (106, 6, 4),
+  (106, 21, 2),
+  (106, 4, 3),
+  (106, 20, 3),
+  (107, 5, 1),
+  (108, 21, 1),
+  (109, 24, 2),
+  (109, 26, 1),
+  (109, 21, 1),
+  (110, 3, 1),
+  (110, 13, 2),
+  (110, 21, 1),
+  (111, 21, 1),
+  (112, 26, 1),
+  (112, 20, 1),
+  (113, 11, 4),
+  (113, 12, 4),
+  (113, 26, 2),
+  (113, 4, 3),
+  (114, 25, 1),
+  (114, 2, 2),
+  (114, 5, 3),
+  (115, 20, 2),
+  (115, 9, 3),
+  (115, 23, 2),
+  (115, 1, 2),
+  (116, 19, 1),
+  (117, 4, 1),
+  (117, 21, 1),
+  (117, 1, 1),
+  (118, 14, 1),
+  (118, 1, 1),
+  (118, 17, 1),
+  (119, 1, 1),
+  (119, 17, 1),
+  (120, 12, 2),
+  (120, 5, 2),
+  (121, 17, 1),
+  (121, 1, 2),
+  (121, 14, 1),
+  (121, 23, 1),
+  (122, 1, 1),
+  (123, 2, 1);
+INSERT INTO siparis_kalemi (siparis_id, urun_id, adet) VALUES
+  (124, 11, 1),
+  (124, 2, 1),
+  (125, 5, 1);
+
+-- @sorgular
+-- @sorgu Günlük ciro
+SELECT date(s.zaman) AS gun, COUNT(DISTINCT s.id) AS adisyon, SUM(k.adet * u.fiyat) AS ciro
+FROM siparis s
+JOIN siparis_kalemi k ON k.siparis_id = s.id
+JOIN urun u ON u.id = k.urun_id
+GROUP BY gun
+ORDER BY gun;
+
+-- @sorgu Saatlere göre yoğunluk
+SELECT strftime('%H', zaman) || ':00' AS saat, COUNT(*) AS adisyon
+FROM siparis
+GROUP BY saat
+ORDER BY saat;
+
+-- @sorgu En çok satan 10 ürün
+SELECT u.ad, c.ad AS kategori, SUM(k.adet) AS adet, SUM(k.adet * u.fiyat) AS tutar
+FROM siparis_kalemi k
+JOIN urun u ON u.id = k.urun_id
+JOIN kategori c ON c.id = u.kategori_id
+GROUP BY u.id
+ORDER BY adet DESC
+LIMIT 10;
+
+-- @sorgu Her kategorinin en çok satanı
+SELECT kategori, ad, adet FROM (
+  SELECT c.ad AS kategori, u.ad, SUM(k.adet) AS adet,
+         ROW_NUMBER() OVER (PARTITION BY c.id ORDER BY SUM(k.adet) DESC) AS sira
+  FROM siparis_kalemi k
+  JOIN urun u ON u.id = k.urun_id
+  JOIN kategori c ON c.id = u.kategori_id
+  GROUP BY u.id
+)
+WHERE sira = 1;
+
+-- @sorgu Personele göre satış (sipariş almayanlar dahil)
+SELECT p.ad || ' ' || p.soyad AS personel, p.gorev,
+       COUNT(DISTINCT s.id) AS adisyon, COALESCE(SUM(k.adet * u.fiyat), 0) AS tutar
+FROM personel p
+LEFT JOIN siparis s ON s.personel_id = p.id
+LEFT JOIN siparis_kalemi k ON k.siparis_id = s.id
+LEFT JOIN urun u ON u.id = k.urun_id
+GROUP BY p.id
+ORDER BY tutar DESC;
+
+-- @sorgu Ortalama hesap: masa ve al-götür
+SELECT CASE WHEN masa_no IS NULL THEN 'al-götür' ELSE 'masa' END AS tur,
+       COUNT(*) AS adisyon, ROUND(AVG(tutar), 2) AS ortalama_hesap
+FROM (
+  SELECT s.id, s.masa_no, SUM(k.adet * u.fiyat) AS tutar
+  FROM siparis s
+  JOIN siparis_kalemi k ON k.siparis_id = s.id
+  JOIN urun u ON u.id = k.urun_id
+  GROUP BY s.id
+)
+GROUP BY tur;
+
+-- @sorgu Hiç satılmayan ürünler
+SELECT u.ad, u.aktif
+FROM urun u
+LEFT JOIN siparis_kalemi k ON k.urun_id = u.id
+WHERE k.siparis_id IS NULL;
+
+-- @sorgu Ödeme türleri
+SELECT odeme, COUNT(*) AS adisyon, ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM siparis), 1) AS yuzde
+FROM siparis
+GROUP BY odeme
+ORDER BY adisyon DESC;
