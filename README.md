@@ -466,6 +466,12 @@ Sayfa White Note sunucusundan açıldığında Ekip penceresi kendiliğinden sun
   doğrularsan, şifreni unuttuğunda giriş penceresindeki **Şifremi unuttum** ile adresine 6 haneli bir kod gelir;
   kodla yeni şifre koyarsın. Hesabına yeni bir cihazdan girilince ya da şifren değişince de e-posta gelir.
   (Sunucuda e-posta gönderimini yönetici kurar: Yönetim → E-posta.)
+- **Yönetim (yalnız sunucunun yöneticileri):** Ekip penceresindeki **Yönetim** düğmesi: **Özet** (çevrimiçi kişi,
+  hesap / ekip / alan sayıları, disk, yedek, sürüm, son 24 saat, bütün kullanıcılara **duyuru** bandı),
+  **Kullanıcılar** (şifre sıfırlama, "şifresini değiştirsin", hesap kapatma / silme, görünen ad, ayrıntılar),
+  **Ekipler ve alanlar** (bütün ekipler ve sohbet alanları; sahiplik devri, silme), **Kayıtlar**, **E-posta**.
+  Yönetici hesabıyla girişte şifreden sonra e-postaya gelen 6 haneli kod da sorulur; e-posta yoksa kod sunucuda
+  `giris-kodu AD` komutuyla alınır (ayrıntılar: [sunucu/README.md](sunucu/README.md)).
 - **Bot koruması:** giriş ve hesap açma formları gönderilirken tarayıcı arka planda küçük bir bulmaca çözer
   (fark edilmez); botlar ve art arda denemeler yavaşlatılır, engellenenler yöneticinin **Kayıtlar** bölümünde görünür.
 - **Hesap açma:** ilk kullanıcıyı sunucuyu kuran kişi Pi'de oluşturur. Diğerleri ekipten aldıkları

@@ -37,7 +37,7 @@
 <a class="geri" href="./">← White Note'a dön</a>
 <div class="kart">
 <h1>Aydınlatma Metni ve Gizlilik</h1>
-<p class="kucuk">6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında bilgilendirme · Son güncelleme: 3 Aralık 2026</p>
+<p class="kucuk">6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında bilgilendirme · Son güncelleme: 4 Aralık 2026</p>
 
 <p>White Note iki ayrı alanla çalışır. <b>Kişisel alan</b> hesapsızdır: notların yalnız kullandığın cihazda durur.
 <b>Ekip alanı</b> için bu sitenin sunucusunda bir hesap açılır; ekip içerikleri ve hesap bilgileri orada tutulur.
@@ -63,7 +63,7 @@ Hesabınla ilgili çoğu talebi uygulamadan kendin yapabilirsin (aşağıda "Hak
   <tr><th>Veri</th><th>Neden</th><th>Ne kadar süre</th></tr>
   <tr><td>Kullanıcı adı, görünen ad</td><td>Giriş ve ekipte kimin ne yaptığının görünmesi</td><td>Hesap silinene kadar</td></tr>
   <tr><td>Şifre</td><td>Giriş. Şifrenin kendisi değil, geri çevrilemeyen özeti (scrypt) saklanır</td><td>Hesap silinene kadar</td></tr>
-  <tr><td>E-posta adresi (isteğe bağlı)</td><td>"Şifremi unuttum" kodu ve güvenlik bildirimleri (yeni cihazdan giriş, şifre değişikliği)</td><td>Hesap silinene ya da adresi kaldırana kadar</td></tr>
+  <tr><td>E-posta adresi (isteğe bağlı)</td><td>"Şifremi unuttum" kodu, güvenlik bildirimleri (yeni cihazdan giriş, şifre değişikliği); yönetici hesaplarında girişte gönderilen tek kullanımlık kod</td><td>Hesap silinene ya da adresi kaldırana kadar</td></tr>
   <tr><td>İki adımlı doğrulama anahtarı, kurtarma kodlarının özeti</td><td>Hesabın korunması</td><td>İki adımlı doğrulama açık kaldıkça</td></tr>
   <tr><td>Oturum bilgisi: tarayıcı / cihaz türü, kısaltılmış adres, giriş ve son etkinlik zamanı</td><td>Açık oturumlarını görmen ve kapatabilmen</td><td>Oturum kapanınca; en çok 180 gün</td></tr>
   <tr><td>Tanınan cihazlar (tarayıcı bilgisi)</td><td>Yeni bir cihazdan girilince haber vermek</td><td>Hesap silinene kadar</td></tr>
@@ -79,6 +79,9 @@ meşru menfaati (m. 5/2-f). E-posta adresini eklemek isteğe bağlıdır.</p>
   <li>Sunucu Türkiye'de, veri sorumlusunun kendi cihazında çalışır.</li>
   <li>Siteye bağlantı <b>Cloudflare</b> (Cloudflare, Inc.) üzerinden geçer: şifreli bağlantı ve saldırı koruması için.
     Bu sırada IP adresin ve istek bilgileri Cloudflare'in sunucularından geçer.</li>
+  <li>Sunucunun yöneticileri (veri sorumlusu ve yetki verdiği kişiler) yönetim panelinde hesapları (kullanıcı adı, görünen ad,
+    e-posta, son giriş, açık oturum sayısı), güvenlik kayıtlarını ve bütün ekiplerin ve sohbet alanlarının adlarını, üyelerini ve
+    kayıt / mesaj sayılarını görür; ekip içeriklerini ve sohbet mesajlarını bu panelde görmez.</li>
   <li>Sunucunun gece yedekleri sunucuda ve <b>Google Drive</b>'da (Google LLC) saklanır.</li>
   <li>E-postalar, sunucuda ayarlı e-posta sağlayıcısı (SMTP) üzerinden gönderilir.</li>
   <li>Sesli sohbette (ekibin sesli odası ve sohbet alanlarının sesli kanalları) ses kişiler arasında doğrudan ve şifreli gider (WebRTC);

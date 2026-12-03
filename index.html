@@ -2139,6 +2139,31 @@
   .adm-engel span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .adm-ep-durum { font-size: 0.85rem; margin: 0 0 0.7rem; }
   .adm-uyari-satir { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin: 0.35rem 0; font-size: 0.88rem; }
+  /* Yönetim: beş sekme telefonda yana kayar; özet, kişi ayrıntısı, ekipler ve alanlar, duyuru */
+  .adm-tabs { overflow-x: auto; scrollbar-width: none; }
+  .adm-tabs::-webkit-scrollbar { display: none; }
+  .adm-tab { flex: none; white-space: nowrap; }
+  .adm-sistem { display: grid; gap: 0.15rem; font-size: 0.84rem; line-height: 1.55; color: var(--ink-2); margin: 0 0 0.8rem; }
+  .adm-sistem b { color: var(--ink); font-weight: 600; }
+  .adm-kart-uyari { background: var(--warn-soft); border-radius: var(--r); padding: 0.55rem 0.7rem; font-size: 0.85rem; line-height: 1.5; margin: 0 0 0.8rem; color: var(--ink); }
+  .adm-kart-uyari .link-btn { font-size: inherit; }
+  .adm-ayr { font-size: 0.82rem; line-height: 1.55; background: var(--paper-2); border-radius: var(--r); padding: 0.55rem 0.7rem; margin: 0 0 0.7rem; color: var(--ink-2); overflow-wrap: anywhere; }
+  .adm-ayr b { color: var(--ink); font-weight: 600; }
+  .adm-ayr ul { margin: 0.15rem 0 0; padding-left: 1.1rem; }
+  .adm-duyuru .modal-desc { width: 100%; min-height: 4.5rem; resize: vertical; }
+  .adm-duyuru-simdi { background: var(--accent-soft); border-radius: var(--r); padding: 0.5rem 0.7rem; font-size: 0.85rem; margin: 0 0 0.6rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .adm-duyuru-simdi.uyari { background: var(--warn-soft); }
+  .ykod-yardim { font-size: 0.82rem; color: var(--muted); margin: 0.7rem 0 0; }
+  .ykod-yardim summary { cursor: pointer; color: var(--ink-2); }
+  .ykod-yardim p { margin: 0.35rem 0 0; }
+  /* Duyuru şeridi: yöneticinin giriş yapmış herkese notu */
+  .wn-duyuru { display: flex; align-items: flex-start; gap: 0.6rem; margin: 0.6rem 0 0.1rem; padding: 0.55rem 0.7rem; border-radius: var(--r); background: var(--accent-soft); color: var(--ink); font-size: 0.88rem; line-height: 1.45; }
+  .wn-duyuru[hidden] { display: none; }
+  .wn-duyuru.uyari { background: var(--warn-soft); }
+  .wn-duyuru-ico { flex: none; font-weight: 700; }
+  .wn-duyuru-metin { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .wn-duyuru-kapat { flex: none; min-width: 32px; min-height: 32px; margin: -0.35rem -0.4rem -0.35rem 0; background: none; border: 0; border-radius: var(--r-sm); font-size: 1.15rem; line-height: 1; color: var(--muted); cursor: pointer; }
+  .wn-duyuru-kapat:hover, .wn-duyuru-kapat:focus-visible { color: var(--ink); background: var(--paper-2); }
   .grade-modal { max-width: 780px; width: 100%; }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   .gr-top { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; margin-bottom: 0.8rem; }
@@ -2771,6 +2796,9 @@
   <!-- ANA ALAN -->
   <main class="main">
     <div class="max">
+
+      <!-- Duyuru: sunucu yöneticisinin giriş yapmış herkese notu (sunucudan gelir; kapatılınca o duyuru bir daha çıkmaz) -->
+      <div class="wn-duyuru" id="wnDuyuru" role="status" hidden></div>
 
       <!-- Üst şerit: proje adı (tıkla = yeniden adlandır), arama, tema, dışa / içe aktar -->
       <header class="topbar">
@@ -26000,9 +26028,10 @@ service cloud.firestore {
         .map(e => ({ id: e.id, name: String(e.ad || 'Ekip').slice(0, 60), rol: srvRole(e.rol) }))));
     }
     shOturumDegisti();
+    if (r && Object.prototype.hasOwnProperty.call(r, 'duyuru')) duyuruGeldi(r.duyuru);
     return me;
   }
-  function srvForgetMe() { localSet('pref:sben', null); localSet('pref:steams', null); shOturumDegisti(); }
+  function srvForgetMe() { localSet('pref:sben', null); localSet('pref:steams', null); shOturumDegisti(); duyuruCiz(); }
   function srvForgetTeam(id) { localSet('pref:steams', JSON.stringify(srvTeams().filter(t => t.id !== id).map(t => ({ id: t.id, name: t.name, rol: t.rol })))); }
   function srvRememberTeam() {   // açık ekibin adı / rolü değişti
     if (!cloud.team) return;
@@ -26284,6 +26313,7 @@ service cloud.firestore {
     es.addEventListener('kayit', ev => { const x = srvJSON(ev.data); SRV.beat = Date.now(); if (x && +x.sira > SRV.sira) srvFetch(); });
     es.addEventListener('kimler', ev => { const x = srvJSON(ev.data); if (x) srvPresence(x); });
     es.addEventListener('uyeler', () => srvMembers());
+    es.addEventListener('duyuru', ev => { const x = srvJSON(ev.data); if (x) duyuruGeldi(x.duyuru); });
     es.addEventListener('ses', ev => { const x = srvJSON(ev.data); if (x) sesOdaGeldi(x.oda); });
     es.addEventListener('sinyal', ev => { const x = srvJSON(ev.data); if (x) sesSinyalGeldi(x); });
     es.addEventListener('ekip', ev => {
@@ -27286,6 +27316,7 @@ service cloud.firestore {
     const bu = () => SH.es === es && SH.acik && SH.acik.alan.id === id;
     es.addEventListener('open', () => { if (!ilk && bu()) shTazele(true); ilk = false; });
     es.addEventListener('mesaj', ev => { if (bu()) shMesajGeldi(srvJSON(ev.data)); });
+    es.addEventListener('duyuru', ev => { const x = srvJSON(ev.data); if (x) duyuruGeldi(x.duyuru); });
     es.addEventListener('mesaj-degisti', ev => {
       const m = shMesajTemiz(srvJSON(ev.data));
       if (!m || !bu()) return;
@@ -28006,6 +28037,27 @@ service cloud.firestore {
     if (inv) h += srvInviteCard();
     else if (tp.pendingTeam) h += '<div class="team-card"><div><b>' + esc(tp.pendingTeam.name) + '</b> ekibini açmak için giriş yap.</div></div>';
     else h += '<p class="modal-note">Ekip alanı bu sunucuda: projeleri ekibinle birlikte, canlı düzenlersiniz. Giriş için kullanıcı adın ve şifren gerekir. Hesabı olmayan biri, ekipten aldığı <b>davet koduyla</b> hesap açar.</p>';
+    if (sp.pending && sp.pending.adim === 'yeni') {   // yönetici, bu girişte yeni şifre belirlenmesini istedi
+      return h + '<form class="team-form" data-sform="ysifre" novalidate><p class="team-hint"><b>Yeni şifre belirle.</b> Sunucu yöneticisi, bu girişte kendi şifreni belirlemeni istedi. ' +
+        'En az 10 karakter; birkaç kelime yan yana iyi olur.</p>' +
+        '<input type="text" autocomplete="username" value="' + escAttr(sp.pending.ad) + '" hidden tabindex="-1" aria-hidden="true">' +
+        '<input class="modal-tags-input" id="sfNew1" type="password" autocomplete="new-password" maxlength="200" placeholder="Yeni şifre" aria-label="Yeni şifre" data-autofocus>' +
+        '<input class="modal-tags-input" id="sfNew2" type="password" autocomplete="new-password" maxlength="200" placeholder="Yeni şifre (tekrar)" aria-label="Yeni şifre (tekrar)">' +
+        '<button class="modal-btn primary" type="submit"' + srvDis() + '>Devam</button></form>' +
+        '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-cancel-totp">Vazgeç</button></div>';
+    }
+    if (sp.pending && sp.pending.adim === 'ykod') {   // yönetici: e-postaya gelen (ya da sunucuda komut satırından alınan) kod
+      const y = sp.pending.ykod || {};
+      return h + '<form class="team-form" data-sform="ykod" novalidate><p class="team-hint">' +
+        (y.eposta ? 'Yönetici girişi için <b>' + esc(y.eposta) + '</b> adresine 6 haneli bir kod gönderildi (15 dakika geçerli).' : 'Yönetici girişi tek kullanımlık bir kod ister.') + '</p>' +
+        (y.uyari ? '<p class="team-hint"><b>' + esc(y.uyari) + '</b></p>' : '') +
+        '<input class="modal-tags-input" id="sfCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="6 haneli kod" aria-label="E-postadaki 6 haneli kod" data-autofocus>' +
+        '<button class="modal-btn primary" type="submit"' + srvDis() + '>Giriş yap</button></form>' +
+        '<details class="ykod-yardim"' + (y.cli ? ' open' : '') + '><summary>Kod gelmiyor mu?</summary><p>İstenmeyen (spam) klasörüne de bak. Sunucuya (Pi) erişimin varsa orada ' +
+        '<code>whitenote-sunucu.js giris-kodu ' + esc(sp.pending.ad) + '</code> komutuyla tek kullanımlık bir kod al ve buraya yaz (tam komut: sunucu/README.md → Komutlar).</p></details>' +
+        '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-ykod-yeni"' + srvDis() + '>Yeni kod gönder</button>' +
+        '<button class="link-btn" type="button" data-tact="srv-cancel-totp">Vazgeç</button></div>';
+    }
     if (sp.pending) {   // şifre doğru, iki adımlı kod bekleniyor (telefondaki kod ya da bir kurtarma kodu)
       const kur = !!sp.pending.kurtarma;
       return h + '<form class="team-form" data-sform="totp" novalidate><p class="team-hint">' +
@@ -28339,6 +28391,39 @@ service cloud.firestore {
       renderTeamPanel();
     } catch (e) { sp.oturumlar = null; srvFail(e); }
   }
+  /* ---------- Duyuru: sunucu yöneticisinin herkese şeridi (/api/ben ve canlı akışlarla gelir) ----------
+     Yalnız sunucudan açılan sayfada ve giriş yapmışken görünür; kapatılan duyurunun kimliği bu cihazda saklanır. */
+  var wnDuyuru = null, duyuruSon = 0;
+  function duyuruGeldi(d) {
+    wnDuyuru = d && typeof d === 'object' && typeof d.metin === 'string' && d.metin.trim() && /^[A-Za-z0-9_-]{1,24}$/.test(d.id || '')
+      ? { id: d.id, metin: d.metin.slice(0, 400), tur: d.tur === 'uyari' ? 'uyari' : 'bilgi' } : null;
+    duyuruCiz();
+  }
+  function duyuruCiz() {
+    const n = el('wnDuyuru');
+    if (!n) return;
+    const d = wnDuyuru, goster = !!d && SRV.ok && !!srvMe() && localGet('pref:duyuruKapali') !== d.id;
+    n.hidden = !goster;
+    if (!goster) { n.textContent = ''; return; }
+    n.classList.toggle('uyari', d.tur === 'uyari');
+    n.innerHTML = '<span class="wn-duyuru-ico" aria-hidden="true">' + (d.tur === 'uyari' ? '⚠' : 'ℹ') + '</span>' +
+      '<span class="wn-duyuru-metin"><span class="sr-only">' + (d.tur === 'uyari' ? 'Uyarı' : 'Duyuru') + ': </span>' + esc(d.metin).replace(/\n/g, '<br>') + '</span>' +
+      '<button class="wn-duyuru-kapat" type="button" data-duyuru-kapat aria-label="Duyuruyu kapat" title="Kapat">×</button>';
+  }
+  function duyuruYokla() {   // açılışta ve sekmeye uzun aradan sonra dönünce
+    if (!SRV.ok || !srvMe() || Date.now() - duyuruSon < 10 * 60000) return;
+    duyuruSon = Date.now();
+    srvApi('GET', 'ben', null, 8000).then(r => { if (r && Object.prototype.hasOwnProperty.call(r, 'duyuru')) duyuruGeldi(r.duyuru); }).catch(() => {});
+  }
+  document.addEventListener('click', e => {
+    const b = e.target && e.target.closest ? e.target.closest('[data-duyuru-kapat]') : null;
+    if (!b || !wnDuyuru) return;
+    localSet('pref:duyuruKapali', wnDuyuru.id);
+    duyuruCiz();
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) duyuruYokla(); });
+  setTimeout(duyuruYokla, 2500);
+
   /* ---------- Yönetim (yalnız yöneticiler): kullanıcılar ve güvenlik olayları ----------
      Değiştiren her işlemden önce sunucu yöneticinin şifresini yeniden ister (10 dakika geçerli). */
   const ADM_OLAY = { 'giris': 'Giriş', 'giris-hatali': 'Hatalı giriş', 'totp-hatali': 'Hatalı doğrulama kodu', 'kayit': 'Davetle hesap açtı',
@@ -28360,7 +28445,12 @@ service cloud.firestore {
     'uyari': 'Yöneticilere uyarı gitti', 'uyari-duzeldi': 'Uyarı: düzeldi',
     'alan-kuruldu': 'Sohbet alanı kuruldu', 'alan-silindi': 'Sohbet alanı silindi', 'alan-uye-eklendi': 'Sohbet alanına eklendi',
     'alan-uye-cikarildi': 'Sohbet alanından çıkarıldı', 'alan-ayrildi': 'Sohbet alanından ayrıldı', 'alan-kanal-silindi': 'Sohbet kanalı silindi',
-    'alan-mesaj-silindi': 'Sohbet mesajını yönetici sildi' };
+    'alan-mesaj-silindi': 'Sohbet mesajını yönetici sildi', 'yonetici-kodu': 'Yönetici giriş kodu', 'yonetici-kodu-hatali': 'Hatalı yönetici giriş kodu',
+    'hesap-silindi-yonetici': 'Hesabı yönetici sildi', 'gorunen-degisti': 'Görünen adı değiştirildi', 'sifre-degissin': 'Şifresini değiştirmesi istendi',
+    'sifre-degissin-kaldirildi': 'Şifre değiştirme isteği kaldırıldı', 'ekip-silindi': 'Ekip silindi', 'alan-kurucu-degisti': 'Sohbet alanının kurucusu değişti', 'duyuru': 'Duyuru' };
+  const ADM_YAZILAN = /^(giris-hatali|totp-hatali|yonetici-kodu-hatali|kilitlendi)$/;   // kim: yazılan kullanıcı adı (hesap olmayabilir)
+  const ADM_ROL = { sahip: 'sahip', yonetici: 'yönetici', uye: 'üye', okur: 'okur' };
+  const admOnce = t => { const d = Math.max(0, Math.round((Date.now() - t) / 60000)); return !+t ? '—' : d < 1 ? 'az önce' : d < 60 ? d + ' dk önce' : d < 2880 ? Math.round(d / 60) + ' saat önce' : Math.round(d / 1440) + ' gün önce'; };
   const ADM_KOTU = /hatali|hatasi|kapatildi|oturumlar-kapandi|sifre-sifirlandi$|yoneticilik-alindi|kilitlendi|bot-engellendi|hiz-siniri|^uyari$/;
   const ADM_TURLER = [['', 'Hepsi'], ['kotu', 'Sorunlar'], ['giris', 'Girişler'], ['hesap', 'Hesaplar'], ['ekip', 'Ekipler'], ['yonetim', 'Yönetim'],
     ['eposta', 'E-posta'], ['bot', 'Bot / saldırı'], ['sistem', 'Sistem']];
@@ -28383,10 +28473,11 @@ service cloud.firestore {
     crypto.getRandomValues(b);
     return Array.from(b, (x, i) => (i && i % 4 === 0 ? '-' : '') + ab[x % ab.length]).join('');
   }
+  const ADM_SEKMELER = [['ozet', 'Özet'], ['kisiler', 'Kullanıcılar'], ['topluluk', 'Ekipler ve alanlar'], ['olaylar', 'Kayıtlar'], ['eposta', 'E-posta']];
   function srvAdminHTML() {
-    const a = sp.adm || (sp.adm = { tab: 'kisiler' }), me = sp.me;
+    const a = sp.adm || (sp.adm = { tab: 'ozet' }), me = sp.me;
     let h = '<div class="team-back"><button class="link-btn" type="button" data-tact="srv-home">← Ekip penceresine dön</button></div>' +
-      '<div class="adm-tabs" role="tablist" aria-label="Yönetim">' + [['kisiler', 'Kullanıcılar'], ['olaylar', 'Kayıtlar'], ['eposta', 'E-posta']].map(([t, ad]) =>
+      '<div class="adm-tabs" role="tablist" aria-label="Yönetim">' + ADM_SEKMELER.map(([t, ad]) =>
         '<button class="adm-tab' + (a.tab === t ? ' on' : '') + '" type="button" role="tab" aria-selected="' + (a.tab === t) + '" data-tact="srv-adm-tab" data-tab="' + t + '">' + ad + '</button>').join('') + '</div>';
     if (a.onayIste) {
       return h + '<div class="modal-section-label">Yönetici onayı</div>' +
@@ -28399,7 +28490,113 @@ service cloud.firestore {
         '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-adm-onay-iptal">Vazgeç</button></div>';
     }
     if (a.sonuc) h += '<div class="team-msg ok" role="status">' + a.sonuc + '</div>';
-    return h + (a.tab === 'olaylar' ? admOlaylarHTML(a) : a.tab === 'eposta' ? admEpostaHTML(a, me) : admKisilerHTML(a, me));
+    return h + (a.tab === 'ozet' ? admOzetHTML(a, me) : a.tab === 'topluluk' ? admToplulukHTML(a) : a.tab === 'olaylar' ? admOlaylarHTML(a) : a.tab === 'eposta' ? admEpostaHTML(a, me) : admKisilerHTML(a, me));
+  }
+  /* Özet: sunucunun durumu tek bakışta, son hatalı denemeler, herkese duyuru */
+  function admOzetHTML(a, me) {
+    const o = a.oz;
+    if (!o) return '<p class="team-hint">' + esc(a.hata || 'Yükleniyor…') + '</p>';
+    const ku = o.kullanici && typeof o.kullanici === 'object' ? o.kullanici : {}, s24 = o.son24 && typeof o.son24 === 'object' ? o.son24 : {}, sur = o.surum && typeof o.surum === 'object' ? o.surum : {};
+    const kutu = (n, ad, kotu) => '<div class="' + (kotu && +n ? 'kotu' : '') + '"><b>' + (+n || 0) + '</b>' + ad + '</div>';
+    let h = '';
+    const eksik = (Array.isArray(ku.epostasizYonetici) ? ku.epostasizYonetici : []).map(x => String(x).slice(0, 40)), digerleri = eksik.filter(x => x !== me.ad);
+    if (eksik.length || !o.epostaKurulu) {
+      h += '<div class="adm-kart-uyari" role="note"><b>Yönetici girişi e-posta kodu ister.</b> ';
+      if (eksik.includes(me.ad)) h += 'Senin hesabında doğrulanmış e-posta yok: <button class="link-btn" type="button" data-tact="srv-account">Hesap → E-posta</button> bölümünden ekle. Eklemezsen bir sonraki girişte kodu sunucuda komut satırından (<code>giris-kodu ' + esc(me.ad) + '</code>) alman gerekir. ';
+      if (digerleri.length) h += 'E-postası olmayan diğer yöneticiler: ' + digerleri.map(x => '<b>@' + esc(x) + '</b>').join(', ') + ' (Kullanıcılar → İşlemler → E-posta). ';
+      if (!o.epostaKurulu) h += 'Sunucuda e-posta gönderimi kurulu değil: kod e-postayla gidemez, kurulana kadar komut satırından alınır (E-posta sekmesi).';
+      h += '</div>';
+    }
+    h += '<div class="modal-section-label">Şu an</div><div class="adm-ozet">' + kutu(o.cevrimici, 'çevrimiçi kişi') + kutu(o.sesli, 'seste') + kutu(o.oturum, 'açık oturum') +
+      kutu(ku.aktif7, '7 günde giren') + kutu(ku.toplam, 'kullanıcı') + kutu(o.ekip, 'ekip') + kutu(o.kayit, 'ekip kaydı') + kutu(o.alan, 'sohbet alanı') + kutu(o.mesaj, 'sohbet mesajı') + '</div>';
+    h += '<p class="team-hint">' + [(+ku.yonetici || 0) + ' yönetici', (+ku.ikiAdim || 0) + ' kişide iki adımlı doğrulama', (+ku.epostali || 0) + ' kişide doğrulanmış e-posta',
+      +ku.kapali ? ku.kapali + ' kapalı hesap' : '', +ku.silinecek ? ku.silinecek + ' hesap silinmeyi bekliyor' : '', +ku.yeni7 ? 'son 7 günde ' + ku.yeni7 + ' yeni hesap' : ''].filter(Boolean).map(esc).join(' · ') + '</p>';
+    h += '<div class="modal-section-label">Son 24 saat</div><div class="adm-ozet">' + kutu(s24.giris, 'giriş') + kutu(s24.hataliGiris, 'hatalı giriş', true) +
+      kutu(s24.bot, 'bot / hız engeli', true) + kutu(s24.kilit, 'adres engeli', true) + kutu(s24.eposta, 'e-posta gönderildi') + kutu(s24.epostaHata, 'e-posta hatası', true) + kutu(s24.hata, 'sunucu / yedek hatası', true) + '</div>';
+    const L = (Array.isArray(o.sorunlar) ? o.sorunlar : []).filter(x => x && typeof x === 'object').slice(0, 8);
+    if (L.length) h += '<div class="modal-section-label">Son hatalı denemeler</div><div class="adm-olaylar">' + L.map(x => {
+      const olay = String(x.olay || ''), kim = String(x.kim || '');
+      return '<div class="adm-olay kotu"><span class="adm-z">' + esc(admZaman(x.zaman)) + '</span><span><b>' + esc(ADM_OLAY[olay] || olay) + '</b>' +
+        (kim ? ' · ' + esc(ADM_YAZILAN.test(olay) ? '"' + kim + '" adıyla' : '@' + kim) : '') + '</span><small>' + esc(String(x.ip || '')) + '</small></div>';
+    }).join('') + '</div><div class="team-links"><button class="link-btn" type="button" data-tact="srv-adm-tab" data-tab="olaylar">Bütün kayıtlar</button></div>';
+    const dk = o.disk && typeof o.disk === 'object' ? o.disk : null, dr = o.drive && typeof o.drive === 'object' ? o.drive : null, sy = +o.yedek || 0;
+    const sayi = (x, n) => (+x || 0).toFixed(n).replace('.', ',');
+    h += '<div class="modal-section-label">Sunucu</div><div class="adm-sistem">' +
+      '<span>Veritabanı <b>' + sayi(+o.vt / 1e6, 1) + ' MB</b>' + (dk ? ' · disk <b>%' + Math.round(+dk.dolu * 100) + '</b> dolu (' + sayi(+dk.bos / 1e9, 1) + ' GB boş)' : '') + '</span>' +
+      '<span>Gece yedeği: <b>' + (sy ? esc(admOnce(sy)) : 'yok') + '</b>' + (dr ? ' · Drive\'a kopya: <b>' + esc(dr.durum === 'tamam' ? admOnce(+dr.zaman) : String(dr.durum || '?') + (dr.mesaj ? ' (' + String(dr.mesaj).slice(0, 120) + ')' : '')) + '</b>' : '') + '</span>' +
+      '<span>Sürüm <b>' + esc(String(sur.kurulu || String(sur.uygulama || '').slice(0, 7) || '—').slice(0, 12)) + '</b>' + (+sur.kuruldu ? ' (' + esc(admZaman(sur.kuruldu)) + ' kuruldu)' : '') +
+        (sur.durum && sur.durum !== 'tamam' ? ' · güncelleme: ' + esc(String(sur.durum).slice(0, 20)) : '') + ' · Node ' + esc(String(o.node || '').slice(0, 20)) + '</span>' +
+      '<span>Sunucu son başlama: <b>' + esc(admOnce(+o.acilis)) + '</b></span></div>';
+    return h + admDuyuruHTML(a);
+  }
+  /* Herkese duyuru: giriş yapmış herkesin uygulamasının üstünde şerit */
+  function admDuyuruHTML(a) {
+    const d = a.oz && a.oz.duyuru && typeof a.oz.duyuru === 'object' && typeof a.oz.duyuru.metin === 'string' ? a.oz.duyuru : null;
+    let h = '<div class="modal-section-label">Herkese duyuru</div>' +
+      '<p class="team-hint">Giriş yapmış herkesin uygulamasının üstünde şerit olarak çıkar (açık sayfalara hemen gider). Kişi kapatınca o duyuru ona bir daha gösterilmez. Ör. "Pazar 22:00\'de sunucu 10 dakika kapalı olacak."</p>';
+    if (d) h += '<div class="adm-duyuru-simdi' + (d.tur === 'uyari' ? ' uyari' : '') + '"><b>Şu an yayında' + (+d.bitis ? ' (bitiş: ' + esc(admZaman(d.bitis)) + ')' : '') + ':</b> ' + esc(d.metin.slice(0, 400)) + '</div>';
+    h += '<form class="team-form adm-new adm-duyuru" data-sform="adm-duyuru" novalidate>' +
+      '<textarea class="modal-desc" id="admDuyuruMetin" maxlength="400" rows="3" placeholder="Duyuru metni (en çok 400 karakter)" aria-label="Duyuru metni"></textarea>' +
+      '<select class="modal-select" id="admDuyuruTur" aria-label="Duyuru türü"><option value="bilgi">Bilgi</option><option value="uyari">Uyarı</option></select>' +
+      '<select class="modal-select" id="admDuyuruGun" aria-label="Ne kadar süre görünsün"><option value="0">Ben kaldırana kadar</option><option value="1">1 gün</option><option value="3">3 gün</option><option value="7">7 gün</option><option value="30">30 gün</option></select>' +
+      '<button class="modal-btn primary" type="submit"' + srvDis() + '>' + (d ? 'Yenisiyle değiştir' : 'Yayınla') + '</button></form>';
+    if (d) h += '<div class="team-row-acts"><button class="modal-btn danger" type="button" data-tact="srv-adm-duyuru-kaldir"' + srvDis() + '>Duyuruyu kaldır</button></div>';
+    return h;
+  }
+  /* Ekipler ve sohbet alanları: hepsi (yöneticinin üyesi olmadıkları da); silme, sahip / kurucu değiştirme. İçerikleri gösterilmez. */
+  function admToplulukHTML(a) {
+    if (!a.top) return '<p class="team-hint">' + esc(a.hata || 'Yükleniyor…') + '</p>';
+    const E = a.top.ekipler, A = a.top.alanlar;
+    const satir = (k, ad, alt1, alt2) => {
+      const acik = a.tsec === k;
+      return { acik, h: '<div class="team-member adm-row"><div class="tm-txt"><b>' + esc(ad) + '</b><small>' + alt1 + '</small><small>' + alt2 + '</small></div>' +
+        '<button class="modal-btn" type="button" data-tact="srv-adm-tsec" data-k="' + escAttr(k) + '" aria-expanded="' + acik + '">' + (acik ? 'Gizle' : 'İşlemler') + '</button></div>' };
+    };
+    const secenek = (L, haric) => L.filter(u => u.id !== haric).map(u => '<option value="' + escAttr(u.ad) + '">' + esc(u.gorunen || u.ad) + '</option>').join('');
+    let h = '<p class="team-hint">Sunucudaki bütün ekipler ve sohbet alanları (üyesi olmadıkların da). Ekiplerin kayıtları ve sohbet mesajları burada gösterilmez; yalnız sayıları görünür.</p>' +
+      '<div class="modal-section-label">Ekipler (' + E.length + ')</div>';
+    h += !E.length ? '<p class="team-hint">Sunucuda ekip yok.</p>' : '<div class="team-members adm-list">' + E.map(e => {
+      const r = satir('e:' + e.id, e.ad, 'sahibi ' + (e.sahipAd ? '@' + esc(e.sahipAd) : '—') + ' · ' + e.uyeler.length + ' üye · ' + (+e.adet || 0) + ' kayıt' + (+e.cevrimici ? ' · ' + (+e.cevrimici) + ' kişi açık' : ''),
+        'kuruldu ' + esc(admZaman(e.olusturma)) + (+e.son ? ' · son değişiklik ' + esc(admZaman(e.son)) : ''));
+      if (!r.acik) return r.h;
+      return r.h + '<div class="adm-ayr"><b>Üyeler:</b> ' + (e.uyeler.length ? e.uyeler.map(u => esc(u.gorunen || u.ad) + ' (@' + esc(u.ad) + ', ' + esc(ADM_ROL[u.rol] || u.rol) + ')').join(', ') : 'yok') + '</div>' +
+        '<form class="team-form adm-new" data-sform="adm-ekip-sahip" data-id="' + escAttr(e.id) + '" novalidate>' +
+        '<input class="modal-tags-input" id="admEkipSahip" list="admEkipUyeler" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="33" placeholder="Yeni sahibin kullanıcı adı" aria-label="Yeni sahibin kullanıcı adı">' +
+        '<datalist id="admEkipUyeler">' + secenek(e.uyeler, e.sahip) + '</datalist>' +
+        '<button class="modal-btn" type="submit"' + srvDis() + '>Sahipliği devret</button></form>' +
+        '<p class="team-hint adm-not">Yeni sahip ekipte değilse sahip olarak eklenir; eski sahip ekibin yöneticisi olur.</p>' +
+        '<div class="adm-acts"><button class="modal-btn danger" type="button" data-tact="srv-adm-ekip-sil" data-id="' + escAttr(e.id) + '"' + srvDis() + '>Ekibi sil</button></div>';
+    }).join('') + '</div>';
+    h += '<div class="modal-section-label">Sohbet alanları (' + A.length + ')</div>';
+    h += !A.length ? '<p class="team-hint">Sunucuda sohbet alanı yok.</p>' : '<div class="team-members adm-list">' + A.map(x => {
+      const r = satir('a:' + x.id, x.ad, 'kuran ' + (x.kurucuAd ? '@' + esc(x.kurucuAd) : '—') + ' · ' + x.uyeler.length + ' kişi · ' + (+x.yazili || 0) + ' yazılı, ' + (+x.sesli || 0) + ' sesli kanal' + (+x.cevrimici ? ' · ' + (+x.cevrimici) + ' kişi açık' : ''),
+        (+x.mesaj || 0) + ' mesaj' + (+x.son ? ' · son mesaj ' + esc(admZaman(x.son)) : '') + ' · kuruldu ' + esc(admZaman(x.olusturma)));
+      if (!r.acik) return r.h;
+      return r.h + '<div class="adm-ayr"><b>Kişiler:</b> ' + (x.uyeler.length ? x.uyeler.map(u => esc(u.gorunen || u.ad) + ' (@' + esc(u.ad) + ')').join(', ') : 'yok') + '</div>' +
+        '<form class="team-form adm-new" data-sform="adm-alan-kurucu" data-id="' + escAttr(x.id) + '" novalidate>' +
+        '<input class="modal-tags-input" id="admAlanKurucu" list="admAlanUyeler" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="33" placeholder="Yeni kurucunun kullanıcı adı" aria-label="Yeni kurucunun kullanıcı adı">' +
+        '<datalist id="admAlanUyeler">' + secenek(x.uyeler, x.kurucu) + '</datalist>' +
+        '<button class="modal-btn" type="submit"' + srvDis() + '>Kurucuyu değiştir</button></form>' +
+        '<p class="team-hint adm-not">Kurucu alanı yönetir: kanal açar, kişi ekler ve çıkarır. Alanda değilse eklenir.</p>' +
+        '<div class="adm-acts"><button class="modal-btn danger" type="button" data-tact="srv-adm-alan-sil" data-id="' + escAttr(x.id) + '"' + srvDis() + '>Alanı sil</button></div>';
+    }).join('') + '</div>';
+    return h;
+  }
+  /* Kişi ayrıntısı (Kullanıcılar → İşlemler → Ayrıntılar) */
+  function admAyrintiHTML(x) {
+    if (!x.v) return '<p class="team-hint adm-not">Yükleniyor…</p>';
+    const v = x.v, L = k => (Array.isArray(v[k]) ? v[k] : []).filter(y => y && typeof y === 'object');
+    const ek = L('ekipler'), al = L('alanlar'), ol = L('olaylar').slice(0, 15);
+    return '<div class="adm-ayr">' +
+      '<div>Hesap açıldı: <b>' + esc(admZaman(v.olusturma)) + '</b> · son giriş: <b>' + esc(admZaman(v.songiris)) + '</b>' + (v.songirisIp ? ' (' + esc(String(v.songirisIp).slice(0, 60)) + ')' : '') + '</div>' +
+      '<div>' + (+v.cihaz || 0) + ' tanınan cihaz · ' + (+v.kayit || 0) + ' ekip kaydı · ' + (+v.mesaj || 0) + ' sohbet mesajı' + (+v.kurtarmaKalan ? ' · ' + (+v.kurtarmaKalan) + ' kurtarma kodu kaldı' : '') + '</div>' +
+      (v.sifreDegis ? '<div><b>Bir sonraki girişte yeni şifre belirleyecek.</b></div>' : '') +
+      (+v.silinecek ? '<div><b>Hesabı ' + esc(admZaman(v.silinecek)) + ' tarihinde silinecek</b> (kendisi istedi).</div>' : '') +
+      '<div><b>Ekipleri (' + ek.length + '):</b> ' + (ek.length ? ek.map(e => esc(String(e.ad || '')) + ' (' + esc(ADM_ROL[e.rol] || String(e.rol || '')) + ')').join(', ') : 'yok') + '</div>' +
+      '<div><b>Sohbet alanları (' + al.length + '):</b> ' + (al.length ? al.map(e => esc(String(e.ad || '')) + (e.kurucu ? ' (kurucu)' : '')).join(', ') : 'yok') + '</div>' +
+      (ol.length ? '<div><b>Son olayları:</b></div><ul>' + ol.map(o => '<li>' + esc(admZaman(o.zaman)) + ' · ' + esc(ADM_OLAY[o.olay] || String(o.olay || '')) +
+        (o.ip ? ' · ' + esc(String(o.ip).slice(0, 60)) : '') + (o.ayrinti ? ' · ' + esc(String(o.ayrinti).slice(0, 120)) : '') + '</li>').join('') + '</ul>' : '') +
+      '</div>';
   }
   /* E-posta (SMTP) ayarları: şifremi unuttum kodları, e-posta doğrulama ve güvenlik bildirimleri bununla gider */
   function admEpostaHTML(a, me) {
@@ -28451,7 +28648,7 @@ service cloud.firestore {
     const id = u => escAttr(u.id);
     let h = '<div class="modal-section-label">Kullanıcılar (' + a.list.length + ')</div><div class="team-members adm-list">' + a.list.map(u => {
       const self = u.id === me.id, acik = a.sec === u.id;
-      const etiket = [u.yonetici ? 'yönetici' : '', u.totp ? 'iki adımlı' : '', u.kapali ? 'kapalı' : ''].filter(Boolean).join(' · ');
+      const etiket = [u.yonetici ? 'yönetici' : '', u.totp ? 'iki adımlı' : '', u.kapali ? 'kapalı' : '', u.sifreDegis ? 'şifresini değiştirecek' : '', u.silinecek ? 'silinecek' : ''].filter(Boolean).join(' · ');
       let r = '<div class="team-member adm-row' + (u.kapali ? ' adm-kapali' : '') + '">' +
         '<span class="av" style="background:' + uidColor(u.id) + '" aria-hidden="true">' + esc(initials(u.gorunen || u.ad)) + '</span>' +
         '<div class="tm-txt"><b>' + esc(u.gorunen || u.ad) + (self ? ' <span class="tm-you">(sen)</span>' : '') + '</b>' +
@@ -28467,10 +28664,22 @@ service cloud.firestore {
         if (+u.oturum) r += dugme('oturumlari-kapat', 'Oturumlarını kapat');
         if (u.totp) r += dugme('totp-kapat', 'İki adımlıyı kapat');
         r += u.yonetici ? dugme('yonetici-al', 'Yöneticiliği al') : dugme('yonetici-yap', 'Yönetici yap');
+        r += u.sifreDegis ? dugme('sifre-degissin-kaldir', 'Şifre değiştirme isteğini kaldır') : dugme('sifre-degissin', 'Şifresini değiştirsin');
+        if (u.silinecek) r += dugme('silme-iptal', 'Silinmesini iptal et');
         r += u.kapali ? dugme('ac', 'Hesabı aç') : dugme('kapat', 'Hesabı kapat', true);
+        r += '<button class="modal-btn danger" type="button" data-tact="srv-adm-kulsil" data-id="' + id(u) + '"' + srvDis() + '>Hesabı sil</button>';
       }
-      r += '<button class="modal-btn" type="button" data-tact="srv-adm-cihaz" data-id="' + id(u) + '">Cihazlar</button>' +
+      r += '<button class="modal-btn" type="button" data-tact="srv-adm-ayr" data-id="' + id(u) + '" aria-expanded="' + !!(a.ayr && a.ayr.id === u.id) + '">Ayrıntılar</button>' +
+        '<button class="modal-btn" type="button" data-tact="srv-adm-adform" data-id="' + id(u) + '">Görünen ad</button>' +
+        '<button class="modal-btn" type="button" data-tact="srv-adm-cihaz" data-id="' + id(u) + '">Cihazlar</button>' +
         '<button class="modal-btn" type="button" data-tact="srv-adm-epkul" data-id="' + id(u) + '">E-posta</button></div>';
+      if (a.ayr && a.ayr.id === u.id) r += admAyrintiHTML(a.ayr);
+      if (a.adFor === u.id) {
+        r += '<form class="team-form adm-not" data-sform="adm-ad" data-id="' + id(u) + '" novalidate>' +
+          '<input class="modal-tags-input" id="admKulAd" autocomplete="off" maxlength="60" placeholder="Görünen ad" aria-label="Görünen ad" value="' + escAttr(u.gorunen || '') + '" data-autofocus>' +
+          '<button class="modal-btn primary" type="submit"' + srvDis() + '>Kaydet</button></form>' +
+          '<p class="team-hint adm-not">Ekiplerde ve sohbet alanlarında bu ad görünür; kullanıcı adı (@' + esc(u.ad) + ') değişmez.</p>';
+      }
       if (a.epFor === u.id) {
         r += '<form class="team-form adm-not" data-sform="adm-eposta-kul" data-id="' + id(u) + '" novalidate>' +
           '<input class="modal-tags-input" id="admKulMail" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="E-posta adresi (boş: kaldır)" aria-label="E-posta adresi" value="' + escAttr(u.eposta || '') + '" data-autofocus>' +
@@ -28482,8 +28691,9 @@ service cloud.firestore {
         r += '<form class="team-form adm-not" data-sform="adm-sifre" data-id="' + id(u) + '" novalidate>' +
           '<input class="modal-tags-input" id="admNewPass" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="200" placeholder="Yeni şifre (en az 10 karakter)" aria-label="Yeni şifre" data-autofocus>' +
           '<button class="modal-btn" type="button" data-tact="srv-adm-uret" data-hedef="admNewPass">Üret</button>' +
+          '<label class="adm-check"><input type="checkbox" id="admSifreDegis" checked> Girişte kendi şifresini belirlesin</label>' +
           '<button class="modal-btn primary" type="submit"' + srvDis() + '>Sıfırla</button></form>' +
-          '<p class="team-hint adm-not">Kişinin bütün oturumları kapanır. Yeni şifreyi ona yüz yüze ya da güvendiğin bir yoldan ilet; girince Hesap bölümünden değiştirsin.</p>';
+          '<p class="team-hint adm-not">Kişinin bütün oturumları kapanır. Yeni şifreyi ona yüz yüze ya da güvendiğin bir yoldan ilet; işaretliyse onunla girince kendi şifresini belirlemesi istenir.</p>';
       }
       if (a.cihaz && a.cihaz.id === u.id) {
         r += !a.cihaz.list ? '<p class="team-hint adm-not">Yükleniyor…</p>' : !a.cihaz.list.length ? '<p class="team-hint adm-not">Açık oturum yok.</p>' :
@@ -28510,8 +28720,9 @@ service cloud.firestore {
       '<button class="modal-btn" type="button" data-tact="srv-adm-uret" data-hedef="admNewUserPass">Üret</button>' +
       '<input class="modal-tags-input" id="admNewMail" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="E-posta (isteğe bağlı)" aria-label="E-posta">' +
       '<label class="adm-check"><input type="checkbox" id="admNewAdmin"> Yönetici</label>' +
+      '<label class="adm-check"><input type="checkbox" id="admNewDegis" checked> İlk girişte kendi şifresini belirlesin</label>' +
       '<button class="modal-btn primary" type="submit"' + srvDis() + '>Hesap aç</button></form>' +
-      '<p class="team-hint">Bir ekibe katılması için ona ayrıca davet kodu ver. İlk şifresini girdikten sonra Hesap bölümünden değiştirsin.</p>';
+      '<p class="team-hint">Bir ekibe katılması için ona ayrıca davet kodu ver. Yönetici hesapları girişte e-postaya gelen kodu da ister: yönetici açarken e-postasını yaz.</p>';
     return h + admGuncelHTML(a);
   }
   /* Sunucunun kendiliğinden güncellemesi (Pi: whitenote-guncelle): son denetim, kurulu sürüm, sorun varsa nedeni */
@@ -28560,7 +28771,7 @@ service cloud.firestore {
       '<div class="adm-olaylar">' + a.olaylar.map(o => {
         const kim = String(o.kim || ''), olay = String(o.olay || '');
         return '<div class="adm-olay' + (ADM_KOTU.test(olay) ? ' kotu' : '') + '"><span class="adm-z">' + esc(admZaman(o.zaman)) + '</span>' +
-          '<span><b>' + esc(ADM_OLAY[olay] || olay) + '</b>' + (kim ? ' · ' + esc(olay === 'giris-hatali' || olay === 'totp-hatali' ? '"' + kim + '" adıyla' : '@' + kim) : '') + '</span>' +
+          '<span><b>' + esc(ADM_OLAY[olay] || olay) + '</b>' + (kim ? ' · ' + esc(ADM_YAZILAN.test(olay) ? '"' + kim + '" adıyla' : '@' + kim) : '') + '</span>' +
           '<small>' + esc([o.ip, o.ayrinti].filter(Boolean).map(String).join(' · ')) + '</small></div>';
       }).join('') + '</div>' +
       (a.dahaVar ? '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-adm-daha">Daha eski olaylar</button></div>' : '');
@@ -28569,7 +28780,16 @@ service cloud.firestore {
     const a = sp.adm || (sp.adm = { tab: 'kisiler' });
     a.hata = '';
     try {
-      if (ne === 'olaylar') {
+      if (ne === 'ozet') {
+        const r = await srvApi('GET', 'yonetim/ozet', null, 10000);
+        a.oz = r && typeof r === 'object' ? r : null;
+        if (a.oz && Object.prototype.hasOwnProperty.call(a.oz, 'duyuru')) duyuruGeldi(a.oz.duyuru);
+      } else if (ne === 'topluluk') {
+        const [e, al] = await Promise.all([srvApi('GET', 'yonetim/ekipler', null, 15000), srvApi('GET', 'yonetim/alanlar', null, 15000)]);
+        const kisiler = L => (Array.isArray(L) ? L : []).filter(u => u && SAFE_UID.test(u.id || '')).map(u => ({ id: u.id, ad: String(u.ad || '').slice(0, 40), gorunen: String(u.gorunen || '').slice(0, 60), rol: String(u.rol || '') }));
+        const temiz = (L, ad0) => (Array.isArray(L) ? L : []).filter(x => x && SRV_ID_RE.test(x.id || '')).slice(0, 1000).map(x => Object.assign({}, x, { ad: String(x.ad || ad0).slice(0, 60), uyeler: kisiler(x.uyeler) }));
+        a.top = { ekipler: temiz(e.ekipler, 'Ekip'), alanlar: temiz(al.alanlar, 'Alan') };
+      } else if (ne === 'olaylar') {
         const son = daha && a.olaylar && a.olaylar.length ? a.olaylar[a.olaylar.length - 1].zaman : 0;
         const q = [admSorgu(a), son ? 'once=' + encodeURIComponent(son) : ''].filter(Boolean).join('&');
         const r = await srvApi('GET', 'yonetim/olaylar' + (q ? '?' + q : ''), null, 10000);
@@ -28615,7 +28835,7 @@ service cloud.firestore {
       const r = await fn();
       sp.busy = false; a.onayIste = false; a.bekleyen = null;
       a.sonuc = typeof ok === 'function' ? ok(r) : esc(ok || 'Tamam.');
-      await srvAdminLoad(a.tab === 'olaylar' || a.tab === 'eposta' ? a.tab : 'kisiler');   // açık sekme yenilenir
+      await srvAdminLoad(ADM_SEKMELER.some(x => x[0] === a.tab) ? a.tab : 'kisiler');   // açık sekme yenilenir
     } catch (e) {
       sp.busy = false;
       if (e && e.data && e.data.onayGerekli) { a.onayIste = true; a.bekleyen = { fn, ok }; renderTeamPanel(); return; }
@@ -28683,6 +28903,27 @@ service cloud.firestore {
       await switchWorkspace(r.ekip);
     } catch (e) { srvFail(e); }
   }
+  /* Giriş adımları: şifre → (yönetici istediyse) yeni şifre → (açıksa) telefondaki kod → (yöneticiyse) e-posta kodu.
+     Sunucu bir adım daha isterse o adımın formu gösterilir; girilenler (şifre dahil) yalnız ekip penceresi açıkken bellekte durur. */
+  async function srvGirisGonder(p, ek) {
+    sp.busy = true; renderTeamPanel();
+    let r;
+    try { r = await srvApiKorumali('giris', Object.assign({ ad: p.ad, sifre: p.sifre }, p.yeni ? { yeniSifre: p.yeni } : {}, ek || {}), 30000); }
+    catch (e) { if (p.adim === 'yeni') p.yeni = ''; srvFail(e); return null; }
+    if (r.totpGerekli || r.sifreDegistirGerekli || r.epostaKoduGerekli) {
+      p.at = Date.now();
+      p.adim = r.sifreDegistirGerekli ? 'yeni' : r.totpGerekli ? 'totp' : 'ykod';
+      if (r.totpGerekli) p.totpVar = true;
+      if (r.epostaKoduGerekli) p.ykod = { eposta: String(r.eposta || '').slice(0, 260), uyari: String(r.uyari || '').slice(0, 300), cli: !!r.cli };
+      sp.pending = p; sp.busy = false; tp.msg = ''; renderTeamPanel();
+      return r;
+    }
+    const yeni = !!p.yeni;
+    sp.formZaman = 0;
+    await srvSignedIn();
+    if (yeni && sp.me) { tp.msg = 'Yeni şifren kaydedildi.'; tp.msgKind = 'ok'; renderTeamPanel(); }
+    return r;
+  }
   async function srvSubmit(form) {
     const kind = form && form.dataset ? form.dataset.sform : '';
     const val = id => { const n = el(id); return n ? n.value : ''; };
@@ -28692,13 +28933,25 @@ service cloud.firestore {
         const ad = val('sfUser').trim().toLowerCase(), sifre = val('sfPass');
         sp.lastUser = ad;
         if (need(ad && sifre, 'Kullanıcı adını ve şifreni yaz.', ad ? 'sfPass' : 'sfUser')) return;
-        sp.busy = true; renderTeamPanel();
-        try {
-          const r = await srvApiKorumali('giris', { ad: ad, sifre: sifre }, 30000);
-          if (r.totpGerekli) { sp.pending = { ad: ad, sifre: sifre, at: Date.now() }; sp.busy = false; tp.msg = ''; renderTeamPanel(); return; }
-          sp.formZaman = 0;
-          await srvSignedIn();
-        } catch (e) { srvFail(e); }
+        sp.pending = null;
+        await srvGirisGonder({ ad: ad, sifre: sifre, at: Date.now() }, {});
+        return;
+      }
+      case 'ysifre': {   // yönetici istediği için girişte yeni şifre
+        const p = sp.pending, s1 = val('sfNew1'), s2 = val('sfNew2');
+        if (!p || Date.now() - p.at > 10 * 60000) { sp.pending = null; srvFail({ msg: 'Süre doldu; yeniden giriş yap.' }); return; }
+        if (need(s1.length >= 10, 'Yeni şifre en az 10 karakter olmalı.', 'sfNew1')) return;
+        if (need(s1 === s2, 'İki şifre aynı değil.', 'sfNew2')) return;
+        if (need(s1 !== p.sifre, 'Yeni şifre eskisinden farklı olmalı.', 'sfNew1')) return;
+        p.yeni = s1;
+        await srvGirisGonder(p, {});
+        return;
+      }
+      case 'ykod': {   // yönetici girişi: e-postadaki kod
+        const p = sp.pending, kod = val('sfCode').replace(/\s/g, '');
+        if (!p || Date.now() - p.at > 15 * 60000) { sp.pending = null; srvFail({ msg: 'Süre doldu; yeniden giriş yap.' }); return; }
+        if (need(/^\d{6}$/.test(kod), 'E-postadaki 6 haneli kodu yaz.', 'sfCode')) return;
+        await srvGirisGonder(p, { epostaKodu: kod });
         return;
       }
       case 'totp': {
@@ -28706,9 +28959,7 @@ service cloud.firestore {
         if (!sp.pending || Date.now() - sp.pending.at > 5 * 60000) { sp.pending = null; srvFail({ msg: 'Süre doldu; yeniden giriş yap.' }); return; }
         if (sp.pending.kurtarma) { if (need(KURTARMA_RE.test(kod), 'Kurtarma kodu 10 harf ve rakamdan oluşur (ör. abcde-23456).', 'sfCode')) return; }
         else if (need(/^\d{6}$/.test(kod), 'Uygulamadaki 6 haneli kodu yaz.', 'sfCode')) return;
-        sp.busy = true; renderTeamPanel();
-        try { await srvApiKorumali('giris', { ad: sp.pending.ad, sifre: sp.pending.sifre, kod: kod }, 30000); sp.formZaman = 0; await srvSignedIn(); }
-        catch (e) { srvFail(e); }
+        await srvGirisGonder(sp.pending, { kod: kod });
         return;
       }
       case 'register': {
@@ -28916,14 +29167,15 @@ service cloud.firestore {
       }
       case 'adm-new': {
         const ad = val('admNewUser').trim().toLowerCase(), gorunen = val('admNewName').trim(), s1 = val('admNewUserPass'), yon = !!(el('admNewAdmin') || {}).checked;
-        const mail = val('admNewMail').trim();
+        const mail = val('admNewMail').trim(), degis = !!(el('admNewDegis') || {}).checked;
         if (need(/^[a-z0-9][a-z0-9._-]{2,31}$/.test(ad), 'Kullanıcı adı 3–32 karakter olmalı: küçük harf, rakam, nokta, alt çizgi, tire (ilk karakter harf ya da rakam).', 'admNewUser')) return;
         if (need(s1.length >= 10, 'İlk şifre en az 10 karakter olmalı. "Üret" ile güçlü bir şifre oluşturabilirsin.', 'admNewUserPass')) return;
         if (need(!mail || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail), 'E-posta adresi geçersiz (isteğe bağlı; boş bırakabilirsin).', 'admNewMail')) return;
-        await admYap(() => srvApi('POST', 'yonetim/kullanici', { ad: ad, gorunen: gorunen, sifre: s1, yonetici: yon, eposta: mail }, 20000), () => {
+        await admYap(() => srvApi('POST', 'yonetim/kullanici', { ad: ad, gorunen: gorunen, sifre: s1, yonetici: yon, eposta: mail, degissin: degis }, 20000), () => {
           ['admNewUser', 'admNewName', 'admNewUserPass', 'admNewMail'].forEach(i => { const n = el(i); if (n) n.value = ''; });
           const c = el('admNewAdmin'); if (c) c.checked = false;
-          return '@' + esc(ad) + ' hesabı açıldı' + (yon ? ' (yönetici)' : '') + '. İlk şifresi: <code>' + esc(s1) + '</code>. Bunu kişiye güvendiğin bir yoldan ilet; bu pencereden çıkınca bir daha gösterilmez.';
+          return '@' + esc(ad) + ' hesabı açıldı' + (yon ? ' (yönetici)' : '') + '. İlk şifresi: <code>' + esc(s1) + '</code>. Bunu kişiye güvendiğin bir yoldan ilet; bu pencereden çıkınca bir daha gösterilmez.' +
+            (degis ? ' İlk girişte kendi şifresini belirleyecek.' : '') + (yon && !mail ? ' E-postası olmadığı için girişte kodu sunucuda komut satırından alması gerekir.' : '');
         });
         return;
       }
@@ -28931,10 +29183,38 @@ service cloud.firestore {
         const id = form.dataset.id || '', s1 = val('admNewPass'), u = (sp.adm.list || []).find(x => x.id === id);
         if (!u || !SAFE_UID.test(id)) return;
         if (need(s1.length >= 10, 'Yeni şifre en az 10 karakter olmalı. "Üret" ile güçlü bir şifre oluşturabilirsin.', 'admNewPass')) return;
-        await admYap(() => srvApi('POST', 'yonetim/kullanici/' + id + '/sifre', { sifre: s1 }, 20000), () => {
+        const degis = !!(el('admSifreDegis') || {}).checked;
+        await admYap(() => srvApi('POST', 'yonetim/kullanici/' + id + '/sifre', { sifre: s1, degissin: degis }, 20000), () => {
           sp.adm.sifreFor = '';
-          return '@' + esc(u.ad) + ' için yeni şifre: <code>' + esc(s1) + '</code>. Kişiye güvendiğin bir yoldan ilet; açık oturumları kapandı.';
+          return '@' + esc(u.ad) + ' için yeni şifre: <code>' + esc(s1) + '</code>. Kişiye güvendiğin bir yoldan ilet; açık oturumları kapandı.' + (degis ? ' Onunla girince kendi şifresini belirleyecek.' : '');
         });
+        return;
+      }
+      case 'adm-ad': {
+        const id = form.dataset.id || '', g = val('admKulAd').trim(), u = (sp.adm.list || []).find(x => x.id === id);
+        if (!u || !SAFE_UID.test(id)) return;
+        if (need(g, 'Görünen ad boş olamaz.', 'admKulAd')) return;
+        await admYap(() => srvApi('POST', 'yonetim/kullanici/' + id + '/islem', { islem: 'ad', gorunen: g }, 10000), () => {
+          sp.adm.adFor = '';
+          if (sp.me && id === sp.me.id) srvRefreshMe().catch(() => {});
+          return '@' + esc(u.ad) + ' artık "' + esc(g) + '" adıyla görünüyor.';
+        });
+        return;
+      }
+      case 'adm-duyuru': {
+        const m = val('admDuyuruMetin').trim(), tur = val('admDuyuruTur') === 'uyari' ? 'uyari' : 'bilgi', gun = Math.max(0, Math.min(30, parseInt(val('admDuyuruGun'), 10) || 0));
+        if (need(m, 'Duyurunun metnini yaz.', 'admDuyuruMetin')) return;
+        await admYap(() => srvApi('POST', 'yonetim/duyuru', { metin: m, tur: tur, gun: gun }, 10000), r => { duyuruGeldi(r && r.duyuru); return 'Duyuru yayınlandı: giriş yapmış herkes görür.'; });
+        return;
+      }
+      case 'adm-ekip-sahip': case 'adm-alan-kurucu': {
+        const ekip = kind === 'adm-ekip-sahip', id = form.dataset.id || '', ad = val(ekip ? 'admEkipSahip' : 'admAlanKurucu').trim().toLowerCase().replace(/^@/, '');
+        const x = ((sp.adm.top || {})[ekip ? 'ekipler' : 'alanlar'] || []).find(y => y.id === id);
+        if (!x) return;
+        if (need(/^[a-z0-9][a-z0-9._-]{2,31}$/.test(ad), (ekip ? 'Yeni sahibin' : 'Yeni kurucunun') + ' kullanıcı adını yaz.', ekip ? 'admEkipSahip' : 'admAlanKurucu')) return;
+        if (!confirm(ekip ? '"' + x.ad + '" ekibinin sahibi @' + ad + ' olsun mu? Eski sahip ekibin yöneticisi olur.' : '"' + x.ad + '" sohbet alanının kurucusu @' + ad + ' olsun mu?')) return;
+        await admYap(() => srvApi('POST', 'yonetim/' + (ekip ? 'ekip/' : 'alan/') + id, { islem: ekip ? 'sahip' : 'kurucu', ad: ad }, 10000),
+          () => '"' + esc(x.ad) + '" ' + (ekip ? 'ekibinin sahibi' : 'alanının kurucusu') + ' artık @' + esc(ad) + '.');
         return;
       }
     }
@@ -29018,15 +29298,60 @@ service cloud.firestore {
         return;
       }
       case 'srv-cancel-totp': sp.pending = null; tp.msg = ''; renderTeamPanel(); return;
+      case 'srv-ykod-yeni': {   // yeni e-posta kodu; iki adımlı açıksa önce telefondaki kod yeniden istenir (eski kod bir daha kullanılamaz)
+        const p = sp.pending;
+        if (!p || sp.busy) return;
+        if (p.totpVar) { p.adim = 'totp'; p.kurtarma = false; p.ykod = null; p.at = Date.now(); tp.msg = 'Yeni kod için önce telefondaki kodu yeniden yaz.'; tp.msgKind = 'ok'; renderTeamPanel(); return; }
+        const r = await srvGirisGonder(p, {});
+        if (r && r.epostaKoduGerekli && !r.uyari) { tp.msg = 'Yeni kod gönderildi.'; tp.msgKind = 'ok'; renderTeamPanel(); }
+        return;
+      }
       case 'srv-account': sp.view = 'account'; sp.oturumlar = null; sp.kurYeni = false; sp.hesapSil = false; tp.msg = ''; renderTeamPanel(); return;
-      case 'srv-admin': sp.view = 'admin'; sp.adm = { tab: 'kisiler' }; tp.msg = ''; renderTeamPanel(); srvAdminLoad('kisiler'); return;
+      case 'srv-admin': sp.view = 'admin'; sp.adm = { tab: 'ozet' }; tp.msg = ''; renderTeamPanel(); srvAdminLoad('ozet'); return;
       case 'srv-admin-eposta': if (!sp.me || !sp.me.yonetici) return; sp.view = 'admin'; sp.adm = { tab: 'eposta' }; tp.msg = ''; renderTeamPanel(); srvAdminLoad('eposta'); return;
       case 'srv-adm-tab': {
         const a = sp.adm || (sp.adm = {});
-        a.tab = node.dataset.tab === 'olaylar' || node.dataset.tab === 'eposta' ? node.dataset.tab : 'kisiler'; a.sonuc = ''; tp.msg = '';
+        a.tab = ADM_SEKMELER.some(x => x[0] === node.dataset.tab) ? node.dataset.tab : 'kisiler'; a.sonuc = ''; tp.msg = '';
         renderTeamPanel(); srvAdminLoad(a.tab); return;
       }
-      case 'srv-adm-sec': { const a = sp.adm; a.sec = a.sec === node.dataset.id ? '' : node.dataset.id; a.sifreFor = ''; a.cihaz = null; a.sonuc = ''; tp.msg = ''; renderTeamPanel(); return; }
+      case 'srv-adm-sec': { const a = sp.adm; a.sec = a.sec === node.dataset.id ? '' : node.dataset.id; a.sifreFor = ''; a.cihaz = null; a.ayr = null; a.adFor = ''; a.sonuc = ''; tp.msg = ''; renderTeamPanel(); return; }
+      case 'srv-adm-adform': { const a = sp.adm; a.adFor = a.adFor === node.dataset.id ? '' : node.dataset.id; a.epFor = ''; a.sifreFor = ''; renderTeamPanel(); return; }
+      case 'srv-adm-ayr': {
+        const a = sp.adm, id = node.dataset.id || '';
+        if (!SAFE_UID.test(id)) return;
+        if (a.ayr && a.ayr.id === id) { a.ayr = null; renderTeamPanel(); return; }
+        a.ayr = { id: id, v: null }; renderTeamPanel();
+        try { const r = await srvApi('GET', 'yonetim/kullanici/' + id + '/ayrinti', null, 10000); if (a.ayr && a.ayr.id === id) a.ayr.v = r && typeof r === 'object' ? r : {}; }
+        catch (e) { a.ayr = null; srvFail(e); return; }
+        renderTeamPanel(); return;
+      }
+      case 'srv-adm-kulsil': {
+        const id = node.dataset.id || '', u = (sp.adm.list || []).find(x => x.id === id);
+        if (!u || !SAFE_UID.test(id)) return;
+        const yaz = prompt('@' + u.ad + ' hesabı HEMEN ve kalıcı olarak silinecek: kişisel verileri, oturumları, üyelikleri. Sahibi olduğu ekipler en eski yöneticisine (yoksa üyesine) geçer; ' +
+          'kimsesi olmayan ekipleri silinir. Yazdığı kayıtlar ve mesajlar "silinmiş hesap" adıyla kalır. Geri alınamaz (yalnız gece yedeğinden dönülür).\n\nOnaylamak için kullanıcı adını yaz:');
+        if (yaz == null) return;
+        if (yaz.trim().toLowerCase().replace(/^@/, '') !== u.ad) { srvFail({ msg: 'Kullanıcı adı tutmadı; hesap silinmedi.' }); return; }
+        await admYap(() => srvApi('POST', 'yonetim/kullanici/' + id + '/islem', { islem: 'sil', onayAd: u.ad }, 20000), () => { sp.adm.sec = ''; sp.adm.ayr = null; return '@' + esc(u.ad) + ' hesabı silindi.'; });
+        return;
+      }
+      case 'srv-adm-tsec': { const a = sp.adm, k = String(node.dataset.k || ''); a.tsec = a.tsec === k ? '' : k; a.sonuc = ''; tp.msg = ''; renderTeamPanel(); return; }
+      case 'srv-adm-ekip-sil': case 'srv-adm-alan-sil': {
+        const ekip = act === 'srv-adm-ekip-sil', id = node.dataset.id || '';
+        const x = ((sp.adm.top || {})[ekip ? 'ekipler' : 'alanlar'] || []).find(y => y.id === id);
+        if (!x) return;
+        const yaz = prompt(ekip ? '"' + x.ad + '" ekibi bütün kayıtları, geçmişi ve davetleriyle kalıcı olarak silinecek (' + x.uyeler.length + ' üye, ' + (+x.adet || 0) + ' kayıt). Geri alınamaz (yalnız gece yedeğinden dönülür).\n\nOnaylamak için ekibin adını aynen yaz:'
+          : '"' + x.ad + '" sohbet alanı bütün kanalları ve mesajlarıyla kalıcı olarak silinecek (' + x.uyeler.length + ' kişi, ' + (+x.mesaj || 0) + ' mesaj). Geri alınamaz.\n\nOnaylamak için alanın adını aynen yaz:');
+        if (yaz == null) return;
+        if (yaz.trim() !== x.ad) { srvFail({ msg: (ekip ? 'Ekibin' : 'Alanın') + ' adı tutmadı; silinmedi.' }); return; }
+        await admYap(() => srvApi('POST', 'yonetim/' + (ekip ? 'ekip/' : 'alan/') + id, { islem: 'sil', onayAd: x.ad }, 15000), () => { sp.adm.tsec = ''; return '"' + esc(x.ad) + '" ' + (ekip ? 'ekibi' : 'sohbet alanı') + ' silindi.'; });
+        return;
+      }
+      case 'srv-adm-duyuru-kaldir': {
+        if (!confirm('Duyuru kaldırılsın mı? Herkesin ekranından kalkar.')) return;
+        await admYap(() => srvApi('POST', 'yonetim/duyuru', { metin: '' }, 10000), () => { duyuruGeldi(null); return 'Duyuru kaldırıldı.'; });
+        return;
+      }
       case 'srv-adm-sifre': { const a = sp.adm; a.sifreFor = a.sifreFor === node.dataset.id ? '' : node.dataset.id; a.cihaz = null; renderTeamPanel(); return; }
       case 'srv-adm-uret': { const n = el(node.dataset.hedef || ''); if (n) { n.value = admSifreUret(); n.focus(); n.select(); } return; }
       case 'srv-adm-onay-iptal': sp.adm.onayIste = false; sp.adm.bekleyen = null; tp.msg = ''; renderTeamPanel(); return;
@@ -29048,10 +29373,14 @@ service cloud.firestore {
           'oturumlari-kapat': kim + ' bütün cihazlardan çıkarılsın mı? Yeniden giriş yapması gerekir.',
           'totp-kapat': kim + ' için iki adımlı doğrulama kapatılsın mı? (Telefonunu kaybettiyse.) Yalnız şifreyle girebilir olur.',
           'yonetici-yap': kim + ' yönetici yapılsın mı? Bütün hesapları yönetebilir.',
-          'yonetici-al': kim + ' artık yönetici olmasın mı?' }[islem];
+          'yonetici-al': kim + ' artık yönetici olmasın mı?',
+          'sifre-degissin': kim + ' bir sonraki girişinde yeni şifre belirlesin mi? Açık oturumları hemen kapanır; şu anki şifresiyle girip yenisini seçer.',
+          'silme-iptal': kim + ' hesabının silinmesi iptal edilsin mi? (Silinmesini kendisi istemişti.)' }[islem];
         if (soru && !confirm(soru)) return;
         const tamam = { 'kapat': ' hesabı kapatıldı.', 'ac': ' hesabı yeniden açıldı.', 'oturumlari-kapat': ' bütün cihazlardan çıkarıldı.',
-          'totp-kapat': ' için iki adımlı doğrulama kapatıldı.', 'yonetici-yap': ' artık yönetici.', 'yonetici-al': ' artık yönetici değil.' }[islem] || ' güncellendi.';
+          'totp-kapat': ' için iki adımlı doğrulama kapatıldı.', 'yonetici-yap': ' artık yönetici.', 'yonetici-al': ' artık yönetici değil.',
+          'sifre-degissin': ' bir sonraki girişte yeni şifre belirleyecek; açık oturumları kapandı.', 'sifre-degissin-kaldir': ' için şifre değiştirme isteği kaldırıldı.',
+          'silme-iptal': ' hesabının silinmesi iptal edildi.' }[islem] || ' güncellendi.';
         await admYap(() => srvApi('POST', 'yonetim/kullanici/' + id + '/islem', { islem: islem }, 10000), esc(kim) + esc(tamam));
         return;
       }

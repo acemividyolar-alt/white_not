@@ -21,6 +21,7 @@
      node whitenote-sunucu.js kullanici-ekle AD     yeni kullanıcı (şifre sorulur); --yonetici ile yönetici
      node whitenote-sunucu.js sifre-sifirla AD      şifreyi değiştirir, açık oturumları kapatır
      node whitenote-sunucu.js totp-kapat AD         iki adımlı doğrulamayı kapatır (telefon kaybolursa ve kurtarma kodu da yoksa)
+     node whitenote-sunucu.js giris-kodu AD         yöneticiye tek kullanımlık giriş kodu (e-posta kodu gelmiyorsa; 15 dakika)
      node whitenote-sunucu.js kullanici-kapat AD    hesabı kapatır (giriş yapamaz, oturumları kapanır)
      node whitenote-sunucu.js kullanici-ac AD       kapatılan hesabı yeniden açar
      node whitenote-sunucu.js kullanicilar          kullanıcıları listeler
@@ -175,6 +176,7 @@ function veritabaniAc() {
   if (!ku.includes('eposta')) db.exec('ALTER TABLE kullanici ADD COLUMN eposta TEXT');                    // küçük harfle
   if (!ku.includes('eposta_onay')) db.exec('ALTER TABLE kullanici ADD COLUMN eposta_onay INTEGER NOT NULL DEFAULT 0');
   if (!ku.includes('silinecek')) db.exec('ALTER TABLE kullanici ADD COLUMN silinecek INTEGER NOT NULL DEFAULT 0');   // hesap silme isteği: silineceği an
+  if (!ku.includes('sifre_degis')) db.exec('ALTER TABLE kullanici ADD COLUMN sifre_degis INTEGER NOT NULL DEFAULT 0');   // yönetici istedi: ilk girişte yeni şifre belirlenir
   // Oturumlarım: girişin yapıldığı adres (kısaltılmış) ve son etkinlik
   const ot = kolonlar('oturum');
   if (!ot.includes('ip')) db.exec("ALTER TABLE oturum ADD COLUMN ip TEXT NOT NULL DEFAULT ''");
@@ -806,6 +808,42 @@ function kodDogrula(kid, amac, kod) {   // doğruysa kaydı (deger dahil) dönd�
 }
 setInterval(() => { try { Q('DELETE FROM kod WHERE bitis < ?').run(Date.now()); Q('DELETE FROM on_kayit WHERE bitis < ?').run(Date.now()); } catch (e) {} }, 600000).unref();
 
+/* Yönetici girişinde e-posta kodu: şifre (ve açıksa telefondaki kod) doğru çıkınca yöneticinin doğrulanmış adresine
+   6 haneli bir kod gider; kod yazılmadan oturum açılmaz (15 dakika geçerli, 5 yanlışta düşer). Bir hesaba dakikada en çok
+   bir, saatte en çok 6 kod gönderilir. E-posta gelmiyorsa (adres yok, e-posta ayarı bozuk) sunucuda komut satırından
+   tek kullanımlık kod alınır: whitenote-sunucu.js giris-kodu AD. Kodun değeri: 'iki' (telefondaki kod da doğrulandı),
+   'tek' (hesapta iki adımlı yok), 'cli' (komut satırından; sunucuya erişebilen iki adımlıyı zaten kapatabilir). */
+const YKOD = 'yonetici-giris';
+const ykodGonderim = new Map();   // kişi -> son bir saatteki gönderim zamanları
+setInterval(() => { const s = Date.now(); for (const [kid, L] of ykodGonderim) if (!L.length || s - L[L.length - 1] > SAAT) ykodGonderim.delete(kid); }, 600000).unref();
+function epostaMaske(e) {   // ali.veli@gmail.com -> al***@g***.com
+  const i = String(e || '').lastIndexOf('@');
+  if (i < 1) return '';
+  const y = e.slice(0, i), d = e.slice(i + 1), n = d.lastIndexOf('.');
+  return y.slice(0, Math.min(2, Math.max(1, y.length - 1))) + '***@' + d.slice(0, 1) + '***' + (n > 0 ? d.slice(n) : '');
+}
+/* Kod gerekiyor: { eposta (maskeli), uyari, cli (komut satırı yolunu öne çıkar), kod (gönderilecek; gönderim kilidin dışında) } */
+function yoneticiKodHazirla(k) {
+  const s = Date.now(), r = Q('SELECT deger, bitis, deneme FROM kod WHERE kullanici = ? AND amac = ?').get(k.id, YKOD);
+  const gecerli = !!r && r.bitis > s && r.deneme < 5 && (r.deger === 'cli' || r.deger === 'iki' || !k.totp);
+  const maske = k.eposta && k.eposta_onay ? epostaMaske(k.eposta) : '';
+  if (gecerli && r.deger === 'cli') return { eposta: maske, uyari: 'Sunucuda komut satırından aldığın kodu yaz.' };
+  if (!maske) return { eposta: '', uyari: 'Hesabında doğrulanmış bir e-posta adresi yok; kodu sunucuda komut satırından al.', cli: true };
+  if (!epostaAyar()) return { eposta: '', uyari: 'Sunucuda e-posta gönderimi kurulu değil; kodu sunucuda komut satırından al.', cli: true };
+  const L = (ykodGonderim.get(k.id) || []).filter(z => s - z < SAAT);
+  if (gecerli && L.length && s - L[L.length - 1] < 60000) return { eposta: maske, uyari: 'Kod az önce gönderildi. Gelmediyse bir dakika sonra yenisini iste.' };
+  if (L.length >= 6) return { eposta: maske, uyari: 'Bu saat içinde çok fazla kod istendi. ' + (gecerli ? 'Son gönderilen kod hâlâ geçerli.' : 'Biraz sonra yeniden dene ya da kodu sunucuda komut satırından al.'), cli: !gecerli };
+  L.push(s); ykodGonderim.set(k.id, L);
+  return { eposta: maske, kod: kodUret(k.id, YKOD, k.totp ? 'iki' : 'tek') };
+}
+async function yoneticiKodGonder(k, kod, ip, ajan) {
+  const r = await epostaGonder(k.eposta, 'White Note yönetici girişi kodu', 'Merhaba ' + k.gorunen + ',\n\n@' + k.ad + ' yönetici hesabına giriş için kodun:\n\n    ' + kod +
+    '\n\n15 dakika geçerli, bir kez kullanılır.\n\nCihaz: ' + (ajan || 'bilinmiyor').slice(0, 120) + '\nAdres: ' + ip + '\nZaman: ' + new Date().toLocaleString('tr-TR') +
+    '\n\nBu girişi sen yapmıyorsan şifren başkasının elinde olabilir: hemen şifreni değiştir (Ekip → Hesap).', k.id, ip);
+  gunluk('yonetici-kodu', k.id, ip, r.hata ? 'gönderilemedi' : 'e-postayla gönderildi');
+  return r;
+}
+
 /* ---------- bot koruması ----------
    1) İşlem kanıtı (proof-of-work, ALTCHA benzeri): herkese açık formlar (giriş, hesap açma, davet, şifremi unuttum)
       gönderilmeden önce tarayıcı küçük bir SHA-256 bulmacası çözer. İnsan için ~0,1 sn; zorluk o adresten gelen hatalı
@@ -921,7 +959,7 @@ yol('POST', /^\/api\/giris$/, async (req, res, p, b) => {
     if (dk2) return { kod: 429, msg: 'Çok fazla deneme. ' + dk2 + ' dakika sonra yeniden dene.' };
     const k0 = AD_RE.test(ad) ? Q('SELECT * FROM kullanici WHERE ad = ?').get(ad) : null;
     const dogru = (await sifreDogruA(sifre, k0 ? k0.sifre : SAHTE_OZET)) && !!k0;
-    const k = dogru ? Q('SELECT * FROM kullanici WHERE id = ?').get(k0.id) : null;   // beklerken değişmiş olabilir
+    let k = dogru ? Q('SELECT * FROM kullanici WHERE id = ?').get(k0.id) : null;   // beklerken değişmiş olabilir
     if (!k || k.kapali || k.sifre !== k0.sifre) {
       basarisiz('ip:' + ip, 20, DK15); basarisiz('ad:' + ad, 10, DK15);
       gunluk('giris-hatali', ad, ip);
@@ -932,11 +970,37 @@ yol('POST', /^\/api\/giris$/, async (req, res, p, b) => {
       }
       return { kod: 401, msg: 'Kullanıcı adı ya da şifre yanlış.' };
     }
-    if (k.totp) {
+    // Yönetici "şifresini değiştirsin" dediyse yeni şifre bu girişte belirlenir; kodlar harcanmadan önce denetlenir
+    if (k.sifre_degis) {
+      if (typeof b.yeniSifre !== 'string' || !b.yeniSifre) return { degis: true };
+      const u = sifreUygun(b.yeniSifre, k.ad);
+      if (u) return { kod: 400, msg: u };
+      if (b.yeniSifre === sifre) return { kod: 400, msg: 'Yeni şifre eskisinden farklı olmalı.' };
+    }
+    let ykodTur = '';
+    if (k.yonetici && b.epostaKodu) {   // yönetici: e-postadaki (ya da komut satırından alınan) kod; telefondaki kod önceki adımda doğrulandı
+      const kr = kodDogrula(k.id, YKOD, b.epostaKodu);
+      if (!kr || (k.totp && kr.deger !== 'iki' && kr.deger !== 'cli')) {
+        basarisiz('ad:' + ad, 10, DK15); gunluk('yonetici-kodu-hatali', ad, ip);
+        return { kod: 401, msg: 'E-posta kodu yanlış ya da süresi geçmiş. Gerekirse yeni kod iste.' };
+      }
+      ykodTur = kr.deger === 'cli' ? 'komut satırı kodu' : 'e-posta kodu';
+    } else if (k.totp) {
       if (!b.kod) return { totp: true };
       const tur = ikinciAdim(k, b.kod);   // telefondaki kod ya da bir kurtarma kodu
       if (!tur) { basarisiz('ad:' + ad, 10, DK15); gunluk('totp-hatali', ad, ip); return { kod: 401, msg: 'Doğrulama kodu yanlış.' }; }
       if (tur === 'kurtarma') kurtarmaBildir(k, ip, 'giriş');
+    }
+    if (k.yonetici && !ykodTur) return { ykod: yoneticiKodHazirla(k), k };
+    let degisti = false;
+    if (k.sifre_degis) {
+      const yeniOzet = await sifreOzetA(b.yeniSifre);
+      Q('UPDATE kullanici SET sifre = ?, sifre_degis = 0, oturum_surum = oturum_surum + 1 WHERE id = ?').run(yeniOzet, k.id);
+      Q('DELETE FROM oturum WHERE kullanici = ?').run(k.id);
+      akisKapat(d => d.kid === k.id);
+      k = Q('SELECT * FROM kullanici WHERE id = ?').get(k.id);
+      gunluk('sifre-degisti', k.id, ip, 'yönetici istediği için girişte');
+      degisti = true;
     }
     deneme.delete('ad:' + ad);
     // Bu tarayıcı (aynı tarayıcı / cihaz bilgisi) bu hesapta daha önce görülmediyse: yeni cihaz bildirimi.
@@ -947,7 +1011,7 @@ yol('POST', /^\/api\/giris$/, async (req, res, p, b) => {
       !!Q("SELECT 1 FROM gunluk WHERE kim = ? AND olay = 'giris' LIMIT 1").get(k.id);
     Q('INSERT INTO cihaz (kullanici, ajan, ilk, son) VALUES (?, ?, ?, ?) ON CONFLICT (kullanici, ajan) DO UPDATE SET son = excluded.son').run(k.id, ajan, simdi, simdi);
     oturumAc(res, k, ajan, ip);
-    gunluk('giris', k.id, ip, yeniCihaz ? 'yeni cihaz' : '');
+    gunluk('giris', k.id, ip, [yeniCihaz ? 'yeni cihaz' : '', ykodTur].filter(Boolean).join(' · '));
     if (yeniCihaz && k.eposta && k.eposta_onay) {
       const acil = acilBaglanti(k);
       kullaniciyaEposta(k, 'White Note: yeni bir cihazdan giriş',
@@ -956,12 +1020,21 @@ yol('POST', /^\/api\/giris$/, async (req, res, p, b) => {
         (acil ? 'Bu sen değil misin? Şu bağlantı bütün cihazlardaki oturumlarını hemen kapatır (7 gün geçerli, bir kez kullanılır):\n' + acil +
           '\nSonra "Şifremi unuttum" ile şifreni değiştir ve bir yöneticiye haber ver.' : 'Bu sen değilsen hemen şifreni değiştir ve bir yöneticiye haber ver.'), ip);
     }
-    return { k };
+    return { k, degisti };
   });
   if (!r) return;
   if (r.kod) return hata(res, r.kod, r.msg);
   if (r.totp) return json(res, 200, { totpGerekli: true });
-  json(res, 200, { kullanici: kullaniciDisa(r.k) });
+  if (r.degis) return json(res, 200, { sifreDegistirGerekli: true });
+  if (r.ykod) {
+    const y = r.ykod;
+    if (y.kod) {   // e-posta kilidin dışında gider
+      const g = await yoneticiKodGonder(r.k, y.kod, ip, String(req.headers['user-agent'] || '').slice(0, 160));
+      if (g.hata) { y.uyari = 'Kod e-postayla gönderilemedi; biraz sonra yeniden dene ya da kodu sunucuda komut satırından al.'; y.cli = true; }
+    }
+    return json(res, 200, { epostaKoduGerekli: true, eposta: y.eposta || '', uyari: y.uyari || '', cli: !!y.cli });
+  }
+  json(res, 200, { kullanici: kullaniciDisa(r.k), sifreDegisti: !!r.degisti });
 }, { acik: true });
 
 yol('POST', /^\/api\/cikis$/, (req, res) => {
@@ -973,7 +1046,7 @@ yol('POST', /^\/api\/cikis$/, (req, res) => {
 
 yol('GET', /^\/api\/ben$/, (req, res, p, b, k) => {
   const ekipler = Q('SELECT e.id, e.ad, u.rol FROM uye u JOIN ekip e ON e.id = u.ekip WHERE u.kullanici = ? ORDER BY e.ad').all(k.id);
-  json(res, 200, { kullanici: kullaniciDisa(k), ekipler: ekipler.map(x => ({ id: x.id, ad: x.ad, rol: x.rol })), surum: SURUM });
+  json(res, 200, { kullanici: kullaniciDisa(k), ekipler: ekipler.map(x => ({ id: x.id, ad: x.ad, rol: x.rol })), surum: SURUM, duyuru: duyuruOku() });
 });
 
 yol('POST', /^\/api\/ad$/, (req, res, p, b, k) => {
@@ -998,7 +1071,7 @@ yol('POST', /^\/api\/sifre$/, async (req, res, p, b, k) => {
     const yeni = await sifreOzetA(b.yeni);
     const k3 = kimdir(req);
     if (!k3 || k3.id !== k.id || k3.sifre !== k2.sifre) return { kod: 409, msg: 'Şifre bu arada başka bir yerde değişti; sayfayı yenileyip yeniden dene.' };
-    Q('UPDATE kullanici SET sifre = ?, oturum_surum = oturum_surum + 1 WHERE id = ?').run(yeni, k.id);
+    Q('UPDATE kullanici SET sifre = ?, sifre_degis = 0, oturum_surum = oturum_surum + 1 WHERE id = ?').run(yeni, k.id);
     Q('DELETE FROM oturum WHERE kullanici = ?').run(k.id);
     oturumAc(res, Q('SELECT * FROM kullanici WHERE id = ?').get(k.id), req.headers['user-agent'], ipOf(req));   // diğer cihazlardaki oturumlar kapanır, bu açık kalır
     akisKapat(d => d.kid === k.id);                  // bu cihazın canlı bağlantısı da yeni çerezle yeniden bağlanır
@@ -1180,7 +1253,7 @@ yol('POST', /^\/api\/sifre-sifirla$/, async (req, res, p, b) => {
   if (!kodDogrula(k.id, 'sifirla', b.kod)) return gecersiz();
   const yeni = await sifreIsi(res, 'ad:' + k.ad, () => sifreOzetA(b.yeni));
   if (!yeni) return;
-  Q('UPDATE kullanici SET sifre = ?, oturum_surum = oturum_surum + 1 WHERE id = ?').run(yeni, k.id);
+  Q('UPDATE kullanici SET sifre = ?, sifre_degis = 0, oturum_surum = oturum_surum + 1 WHERE id = ?').run(yeni, k.id);
   Q('DELETE FROM oturum WHERE kullanici = ?').run(k.id);
   akisKapat(d => d.kid === k.id);
   deneme.delete('ad:' + k.ad);   // çok yanlış denemeden kilitlendiyse açılır
@@ -2077,7 +2150,7 @@ const yonetimKaydi = (olay, hedef, k, req, ek) => gunluk(olay, hedef, ipOf(req),
 yol('GET', /^\/api\/yonetim\/kullanicilar$/, (req, res, p, b, k) => {
   if (yoneticiDegil(res, k)) return;
   const s = Date.now();
-  const L = Q(`SELECT k.id, k.ad, k.gorunen, k.yonetici, k.totp IS NOT NULL AS iki, k.kapali, k.olusturma, k.eposta, k.eposta_onay, k.silinecek,
+  const L = Q(`SELECT k.id, k.ad, k.gorunen, k.yonetici, k.totp IS NOT NULL AS iki, k.kapali, k.olusturma, k.eposta, k.eposta_onay, k.silinecek, k.sifre_degis,
       (SELECT COUNT(*) FROM oturum o WHERE o.kullanici = k.id AND o.bitis > ? AND o.surum = k.oturum_surum AND o.olusturma > ?) AS oturum,
       (SELECT COUNT(*) FROM uye u WHERE u.kullanici = k.id) AS ekip,
       (SELECT MAX(g.zaman) FROM gunluk g WHERE g.kim = k.id AND g.olay = 'giris') AS son
@@ -2085,7 +2158,7 @@ yol('GET', /^\/api\/yonetim\/kullanicilar$/, (req, res, p, b, k) => {
   json(res, 200, { ben: k.id, onay: onayKalan(k), eposta: !!epostaAyar(), acikKayit: (Q("SELECT v FROM ayar WHERE k = 'acik_kayit'").get() || { v: '1' }).v !== '0', alanHerkes: alanKurmaHerkes(), kullanicilar: L.map(x => ({
     id: x.id, ad: x.ad, gorunen: x.gorunen, yonetici: !!x.yonetici, totp: !!x.iki, kapali: !!x.kapali,
     olusturma: x.olusturma, oturum: x.oturum, ekip: x.ekip, songiris: x.son || 0,
-    eposta: x.eposta || '', epostaOnay: !!x.eposta_onay, silinecek: x.silinecek || 0 })) });
+    eposta: x.eposta || '', epostaOnay: !!x.eposta_onay, silinecek: x.silinecek || 0, sifreDegis: !!x.sifre_degis })) });
 });
 yol('POST', /^\/api\/yonetim\/onay$/, async (req, res, p, b, k) => {
   if (yoneticiDegil(res, k)) return;
@@ -2127,11 +2200,11 @@ yol('POST', /^\/api\/yonetim\/kullanici$/, async (req, res, p, b, k) => {
   const id = yeniId(), s = Date.now();
   const ok = tx(() => {
     if (Q('SELECT 1 FROM kullanici WHERE ad = ?').get(ad)) return false;
-    Q('INSERT INTO kullanici (id, ad, gorunen, sifre, olusturma, yonetici, eposta, eposta_onay) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(id, ad, gorunen, ozetli, s, yon ? 1 : 0, ep || null, ep ? 1 : 0);
+    Q('INSERT INTO kullanici (id, ad, gorunen, sifre, olusturma, yonetici, eposta, eposta_onay, sifre_degis) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(id, ad, gorunen, ozetli, s, yon ? 1 : 0, ep || null, ep ? 1 : 0, b.degissin === false ? 0 : 1);
     return true;
   })();
   if (!ok) return hata(res, 409, 'Bu kullanıcı adı alınmış.');
-  yonetimKaydi('kullanici-eklendi', id, k, req, (yon ? 'yönetici olarak' : '') + (ep ? (yon ? ' · ' : '') + 'e-posta ' + ep : ''));
+  yonetimKaydi('kullanici-eklendi', id, k, req, [yon ? 'yönetici olarak' : '', ep ? 'e-posta ' + ep : '', b.degissin === false ? '' : 'ilk girişte şifresini değiştirecek'].filter(Boolean).join(' · '));
   json(res, 200, { tamam: true, id });
 });
 yol('POST', new RegExp('^/api/yonetim/kullanici/' + KUL + '/sifre$'), async (req, res, p, b, k) => {
@@ -2143,14 +2216,15 @@ yol('POST', new RegExp('^/api/yonetim/kullanici/' + KUL + '/sifre$'), async (req
   if (u) return hata(res, 400, u);
   const ozetli = await sifreIsi(res, 'ad:' + h.ad, () => sifreOzetA(b.sifre));
   if (!ozetli) return;
-  Q('UPDATE kullanici SET sifre = ?, oturum_surum = oturum_surum + 1 WHERE id = ?').run(ozetli, h.id);
+  const degissin = b.degissin !== false;
+  Q('UPDATE kullanici SET sifre = ?, sifre_degis = ?, oturum_surum = oturum_surum + 1 WHERE id = ?').run(ozetli, degissin ? 1 : 0, h.id);
   Q('DELETE FROM oturum WHERE kullanici = ?').run(h.id);
   akisKapat(d => d.kid === h.id);
   deneme.delete('ad:' + h.ad);   // çok yanlış denemeden kilitlendiyse açılır
-  yonetimKaydi('sifre-sifirlandi', h.id, k, req);
+  yonetimKaydi('sifre-sifirlandi', h.id, k, req, degissin ? 'girişte yenisini belirleyecek' : '');
   kullaniciyaEposta(h, 'White Note: şifren bir yönetici tarafından sıfırlandı', 'Merhaba ' + h.gorunen + ',\n\n@' + h.ad +
     ' hesabının şifresini yönetici @' + k.ad + ' sıfırladı (' + new Date().toLocaleString('tr-TR') + '). Yeni şifreni yöneticiden öğren; ' +
-    'girince Hesap bölümünden değiştir. Bütün cihazlardaki oturumların kapandı.', ipOf(req));
+    (degissin ? 'onunla girince kendi şifreni belirlemen istenecek.' : 'girince Hesap bölümünden değiştir.') + ' Bütün cihazlardaki oturumların kapandı.', ipOf(req));
   json(res, 200, { tamam: true });
 });
 yol('POST', new RegExp('^/api/yonetim/kullanici/' + KUL + '/islem$'), (req, res, p, b, k) => {
@@ -2195,6 +2269,39 @@ yol('POST', new RegExp('^/api/yonetim/kullanici/' + KUL + '/islem$'), (req, res,
       Q('UPDATE kullanici SET yonetici = 0 WHERE id = ?').run(h.id);
       yonetimKaydi('yoneticilik-alindi', h.id, k, req);
       break;
+    case 'ad': {   // görünen adı değiştir (ör. uygunsuz ya da başkasını taklit eden ad)
+      const g = metin(b.gorunen, 60);
+      if (!g) return hata(res, 400, 'Görünen ad boş olamaz.');
+      if (g === h.gorunen) return hata(res, 400, 'Görünen ad zaten bu.');
+      Q('UPDATE kullanici SET gorunen = ? WHERE id = ?').run(g, h.id);
+      for (const x of Q('SELECT ekip FROM uye WHERE kullanici = ?').all(h.id)) yayinla(x.ekip, 'uyeler', {});
+      for (const x of Q('SELECT alan FROM alan_uye WHERE kullanici = ?').all(h.id)) alanYayinla(x.alan, 'uyeler', {});
+      yonetimKaydi('gorunen-degisti', h.id, k, req, h.gorunen + ' → ' + g);
+      break;
+    }
+    case 'sifre-degissin':   // bir sonraki girişte yeni şifre belirlesin; açık oturumları kapanır
+      if (ben) return hata(res, 400, 'Kendi şifreni Hesap bölümünden değiştir.');
+      Q('UPDATE kullanici SET sifre_degis = 1 WHERE id = ?').run(h.id);
+      oturumlariBitir();
+      yonetimKaydi('sifre-degissin', h.id, k, req);
+      break;
+    case 'sifre-degissin-kaldir':
+      Q('UPDATE kullanici SET sifre_degis = 0 WHERE id = ?').run(h.id);
+      yonetimKaydi('sifre-degissin-kaldirildi', h.id, k, req);
+      break;
+    case 'silme-iptal':
+      if (!h.silinecek) return hata(res, 400, 'Bu hesap için silme isteği yok.');
+      Q('UPDATE kullanici SET silinecek = 0 WHERE id = ?').run(h.id);
+      yonetimKaydi('hesap-silme-iptal', h.id, k, req);
+      break;
+    case 'sil': {   // hesabı hemen sil (14 gün beklemeden): sahibi olduğu ekipler en eski yöneticisine / üyesine geçer
+      if (ben) return hata(res, 400, 'Kendi hesabını Hesap bölümünden silersin.');
+      if (String(b.onayAd || '').trim().toLowerCase().replace(/^@/, '') !== h.ad) return hata(res, 400, 'Silmek için kullanıcı adını aynen yaz.');
+      if (h.yonetici && !h.kapali && Q('SELECT COUNT(*) AS n FROM kullanici WHERE yonetici = 1 AND kapali = 0').get().n <= 1) return hata(res, 400, 'Son yöneticinin hesabı silinemez.');
+      hesapSil(h.id);
+      yonetimKaydi('hesap-silindi-yonetici', null, k, req, '@' + h.ad);
+      return json(res, 200, { tamam: true, silindi: true });
+    }
     default:
       return hata(res, 400, 'Bilinmeyen işlem.');
   }
@@ -2212,15 +2319,16 @@ yol('GET', new RegExp('^/api/yonetim/kullanici/' + KUL + '/oturumlar$'), (req, r
 /* Kayıtlar (yalnız yöneticiler): güvenlik ve sistem olayları; türe, metne (kişi, adres, ayrıntı) ve tarihe göre süzülür.
    ?csv=1 ile süzülen kayıtlar (en çok 10 000) CSV dosyası olarak iner. Son 24 saatin özeti de döner. */
 const OLAY_GRUPLARI = {
-  giris: ['giris', 'giris-hatali', 'totp-hatali', 'kilitlendi', 'kurtarma-kullanildi', 'oturum-kapatildi', 'acil-oturumlar-kapandi'],
+  giris: ['giris', 'giris-hatali', 'totp-hatali', 'yonetici-kodu', 'yonetici-kodu-hatali', 'kilitlendi', 'kurtarma-kullanildi', 'oturum-kapatildi', 'acil-oturumlar-kapandi'],
   hesap: ['kayit', 'kaydol', 'kaydol-istegi', 'kaydol-hatali', 'kullanici-eklendi', 'sifre-degisti', 'sifre-sifirlandi', 'sifre-sifirlandi-eposta', 'sifirlama-istegi', 'sifirlama-hatali',
     'totp-acildi', 'totp-kapandi', 'totp-kapatildi', 'kullanici-kapatildi', 'kullanici-acildi', 'eposta-dogrulandi', 'eposta-kaldirildi', 'eposta-yonetici',
     'kurtarma-kullanildi', 'kurtarma-yenilendi', 'oturum-kapatildi', 'acil-oturumlar-kapandi',
-    'veri-indirildi', 'hesap-silme-istegi', 'hesap-silme-iptal', 'hesap-silindi'],
-  ekip: ['ekip-kuruldu', 'katildi', 'davet', 'davet-iptal', 'uye-degisti', 'sahip-devredildi'],
-  yonetim: ['yonetim-onay', 'yonetim-onay-hatali', 'yonetici-yapildi', 'yoneticilik-alindi', 'oturumlar-kapandi', 'engel-kaldirildi', 'eposta-ayar', 'kayit-indirildi', 'ayar-degisti'],
+    'veri-indirildi', 'hesap-silme-istegi', 'hesap-silme-iptal', 'hesap-silindi', 'hesap-silindi-yonetici', 'gorunen-degisti', 'sifre-degissin', 'sifre-degissin-kaldirildi'],
+  ekip: ['ekip-kuruldu', 'katildi', 'davet', 'davet-iptal', 'uye-degisti', 'sahip-devredildi', 'ekip-silindi', 'alan-kuruldu', 'alan-silindi', 'alan-kurucu-degisti'],
+  yonetim: ['yonetim-onay', 'yonetim-onay-hatali', 'yonetici-yapildi', 'yoneticilik-alindi', 'oturumlar-kapandi', 'engel-kaldirildi', 'eposta-ayar', 'kayit-indirildi', 'ayar-degisti',
+    'hesap-silindi-yonetici', 'ekip-silindi', 'alan-kurucu-degisti', 'gorunen-degisti', 'sifre-degissin', 'sifre-degissin-kaldirildi', 'duyuru'],
   eposta: ['eposta-gonderildi', 'eposta-hatasi', 'eposta-test'],
-  bot: ['bot-engellendi', 'hiz-siniri', 'kilitlendi', 'giris-hatali', 'sifirlama-hatali', 'kaydol-hatali'],
+  bot: ['bot-engellendi', 'hiz-siniri', 'kilitlendi', 'giris-hatali', 'yonetici-kodu-hatali', 'sifirlama-hatali', 'kaydol-hatali'],
   sistem: ['yedek', 'yedek-hatasi', 'sunucu-basladi', 'sunucu-hatasi', 'uyari', 'uyari-duzeldi']
 };
 function olaySuzgeci(url) {
@@ -2355,6 +2463,178 @@ yol('POST', new RegExp('^/api/yonetim/kullanici/' + KUL + '/eposta$'), (req, res
   Q('UPDATE kullanici SET eposta = ?, eposta_onay = ? WHERE id = ?').run(ep || null, ep ? 1 : 0, h.id);
   yonetimKaydi('eposta-yonetici', h.id, k, req, ep || 'kaldırıldı');
   json(res, 200, { tamam: true });
+});
+
+/* ---------- yönetim: özet, bütün ekipler ve sohbet alanları, kişi ayrıntısı, duyuru ---------- */
+yol('GET', /^\/api\/yonetim\/ozet$/, (req, res, p, b, k) => {
+  if (yoneticiDegil(res, k)) return;
+  const s = Date.now(), n = (sql, ...a) => Q(sql).get(...a).n;
+  let vt = 0; for (const ek of ['', '-wal']) { try { vt += fs.statSync(VERITABANI + ek).size; } catch (e) {} }
+  const cevrimici = new Set(), sesli = new Set();
+  for (const set of dinleyiciler.values()) for (const d of set) cevrimici.add(d.kid);
+  for (const set of alanAkislari.values()) for (const d of set) cevrimici.add(d.kid);
+  for (const oda of sesOdalari.values()) for (const y of oda.values()) sesli.add(y.kid);
+  for (const x of alanSesOdalari.values()) for (const y of x.oda.values()) sesli.add(y.kid);
+  const dk = diskDurumu(), dr = durumDosyasi(UYARI_DOSYA.drive), g = guncellemeDurumu(), sy = sayfa();
+  const say = (...o) => olaySay(o, GUN);
+  const adlar = new Map(Q('SELECT id, ad FROM kullanici').all().map(x => [x.id, x.ad]));
+  const sorunlar = Q("SELECT zaman, olay, kim, ip FROM gunluk WHERE olay IN ('giris-hatali', 'totp-hatali', 'yonetici-kodu-hatali', 'kilitlendi', 'yonetim-onay-hatali') ORDER BY zaman DESC LIMIT 8").all();
+  json(res, 200, {
+    kullanici: { toplam: n('SELECT COUNT(*) AS n FROM kullanici'), kapali: n('SELECT COUNT(*) AS n FROM kullanici WHERE kapali = 1'),
+      yonetici: n('SELECT COUNT(*) AS n FROM kullanici WHERE yonetici = 1 AND kapali = 0'), ikiAdim: n('SELECT COUNT(*) AS n FROM kullanici WHERE totp IS NOT NULL'),
+      epostali: n('SELECT COUNT(*) AS n FROM kullanici WHERE eposta_onay = 1'), silinecek: n('SELECT COUNT(*) AS n FROM kullanici WHERE silinecek > 0'),
+      yeni7: n('SELECT COUNT(*) AS n FROM kullanici WHERE olusturma > ?', s - 7 * GUN),
+      aktif7: n("SELECT COUNT(DISTINCT kim) AS n FROM gunluk WHERE olay = 'giris' AND zaman > ?", s - 7 * GUN),
+      epostasizYonetici: Q('SELECT ad FROM kullanici WHERE yonetici = 1 AND kapali = 0 AND eposta_onay = 0 ORDER BY ad').all().map(x => x.ad) },
+    oturum: n('SELECT COUNT(*) AS n FROM oturum o JOIN kullanici u ON u.id = o.kullanici WHERE o.bitis > ? AND o.surum = u.oturum_surum AND o.olusturma > ?', s, s - OTURUM_EN_UZUN),
+    cevrimici: cevrimici.size, sesli: sesli.size,
+    ekip: n('SELECT COUNT(*) AS n FROM ekip'), kayit: n('SELECT COUNT(*) AS n FROM kayit WHERE d IS NOT NULL'),
+    alan: n('SELECT COUNT(*) AS n FROM alan'), mesaj: n('SELECT COUNT(*) AS n FROM mesaj'),
+    vt, disk: dk ? { dolu: dk.dolu, bos: dk.bos } : null, yedek: sonYedekZamani(), epostaKurulu: !!epostaAyar(),
+    drive: dr ? { durum: String(dr.durum || '').slice(0, 20), zaman: (+dr.zaman || 0) * 1000, mesaj: String(dr.mesaj || '').slice(0, 160) } : null,
+    surum: { sunucu: SURUM, uygulama: sy ? sy.surum : '', kurulu: g ? g.surum.slice(0, 7) : '', kuruldu: g && g.zaman ? g.zaman * 1000 : 0, durum: g ? g.durum : '' },
+    node: process.version, acilis: SUNUCU_ACILIS,
+    son24: { giris: say('giris'), hataliGiris: say('giris-hatali', 'totp-hatali', 'yonetici-kodu-hatali'), bot: say('bot-engellendi', 'hiz-siniri'),
+      kilit: say('kilitlendi'), eposta: say('eposta-gonderildi'), epostaHata: say('eposta-hatasi'), hata: say('sunucu-hatasi', 'yedek-hatasi') },
+    sorunlar: sorunlar.map(x => ({ zaman: x.zaman, olay: x.olay, kim: adlar.get(x.kim) || x.kim || '', ip: x.ip || '' })),
+    duyuru: duyuruOku()
+  });
+});
+/* Bütün ekipler (yalnız yöneticiler): sahibi, üyeleri, kayıt sayısı, son değişiklik; silme ve sahipliği devretme */
+const kulAdla = ad => { const a = String(ad || '').trim().toLowerCase().replace(/^@/, ''); return AD_RE.test(a) ? Q('SELECT * FROM kullanici WHERE ad = ?').get(a) : null; };
+yol('GET', /^\/api\/yonetim\/ekipler$/, (req, res, p, b, k) => {
+  if (yoneticiDegil(res, k)) return;
+  const L = Q(`SELECT e.id, e.ad, e.sahip, e.olusturma, e.adet, e.boyut, s.ad AS sahipAd, s.gorunen AS sahipGorunen,
+      (SELECT o.t FROM olay o WHERE o.ekip = e.id ORDER BY o.id DESC LIMIT 1) AS son
+    FROM ekip e LEFT JOIN kullanici s ON s.id = e.sahip ORDER BY e.ad COLLATE NOCASE LIMIT 1000`).all();
+  const uyeler = new Map();
+  for (const x of Q('SELECT u.ekip, u.rol, k.id, k.ad, k.gorunen FROM uye u JOIN kullanici k ON k.id = u.kullanici ORDER BY u.katilma').all()) {
+    if (!uyeler.has(x.ekip)) uyeler.set(x.ekip, []);
+    uyeler.get(x.ekip).push({ id: x.id, ad: x.ad, gorunen: x.gorunen, rol: x.rol });
+  }
+  const canli = e => { const set = dinleyiciler.get(e); return set ? new Set([...set].map(d => d.kid)).size : 0; };
+  json(res, 200, { ekipler: L.map(e => ({ id: e.id, ad: e.ad, sahip: e.sahip, sahipAd: e.sahipAd || '', sahipGorunen: e.sahipGorunen || '', olusturma: e.olusturma,
+    adet: e.adet || 0, boyut: e.boyut || 0, son: e.son || 0, cevrimici: canli(e.id), uyeler: (uyeler.get(e.id) || []).slice(0, 300) })) });
+});
+yol('POST', new RegExp('^/api/yonetim/ekip/' + KUL + '$'), (req, res, p, b, k) => {
+  if (yoneticiDegil(res, k, true)) return;
+  const e = Q('SELECT * FROM ekip WHERE id = ?').get(p[1]);
+  if (!e) return hata(res, 404, 'Bu ekip artık yok.');
+  if (b.islem === 'sil') {
+    if (String(b.onayAd || '').trim() !== e.ad) return hata(res, 400, 'Silmek için ekibin adını aynen yaz.');
+    const n = Q('SELECT COUNT(*) AS n FROM uye WHERE ekip = ?').get(e.id).n;
+    Q('DELETE FROM ekip WHERE id = ?').run(e.id);   // üyelikler, kayıtlar, geçmiş, davetler de silinir
+    yayinla(e.id, 'uyeler', {});
+    akisKapat((d, x) => x === e.id);   // açık sekmeler yeniden bağlanınca ekibin gittiğini öğrenir
+    yonetimKaydi('ekip-silindi', null, k, req, '"' + e.ad + '" · ' + n + ' üye · ' + (e.adet || 0) + ' kayıt');
+    return json(res, 200, { tamam: true });
+  }
+  if (b.islem === 'sahip') {   // sahipliği herhangi bir açık hesaba devret (üye değilse sahip olarak eklenir); eski sahip yönetici olur
+    const h = kulAdla(b.ad);
+    if (!h || h.kapali || h.silinecek) return hata(res, 400, 'Bu kullanıcı adıyla açık bir hesap yok (ya da silinmek üzere).');
+    if (h.id === e.sahip) return hata(res, 400, 'Ekip zaten @' + h.ad + ' kişisinin.');
+    tx(() => {
+      Q("UPDATE uye SET rol = 'yonetici' WHERE ekip = ? AND kullanici = ?").run(e.id, e.sahip);
+      Q('UPDATE ekip SET sahip = ? WHERE id = ?').run(h.id, e.id);
+      if (rolOf(e.id, h.id)) Q("UPDATE uye SET rol = 'sahip' WHERE ekip = ? AND kullanici = ?").run(e.id, h.id);
+      else Q("INSERT INTO uye VALUES (?, ?, 'sahip', ?)").run(e.id, h.id, Date.now());
+    })();
+    yonetimKaydi('sahip-devredildi', h.id, k, req, '"' + e.ad + '" ekibi');
+    yayinla(e.id, 'uyeler', {});
+    return json(res, 200, { tamam: true });
+  }
+  hata(res, 400, 'Bilinmeyen işlem.');
+});
+/* Bütün sohbet alanları (yalnız yöneticiler; mesajların içeriği gösterilmez): kurucusu, kişileri, kanal ve mesaj sayısı */
+yol('GET', /^\/api\/yonetim\/alanlar$/, (req, res, p, b, k) => {
+  if (yoneticiDegil(res, k)) return;
+  const L = Q(`SELECT a.id, a.ad, a.olusturan, a.olusturma, s.ad AS kurucuAd, s.gorunen AS kurucuGorunen,
+      (SELECT COUNT(*) FROM kanal kn WHERE kn.alan = a.id AND kn.tur <> 'ses') AS yazili,
+      (SELECT COUNT(*) FROM kanal kn WHERE kn.alan = a.id AND kn.tur = 'ses') AS sesli,
+      (SELECT COUNT(*) FROM mesaj m JOIN kanal kn ON kn.id = m.kanal WHERE kn.alan = a.id) AS mesaj,
+      (SELECT MAX(m.zaman) FROM mesaj m JOIN kanal kn ON kn.id = m.kanal WHERE kn.alan = a.id) AS son
+    FROM alan a LEFT JOIN kullanici s ON s.id = a.olusturan ORDER BY a.ad COLLATE NOCASE LIMIT 1000`).all();
+  const uyeler = new Map();
+  for (const x of Q('SELECT u.alan, k.id, k.ad, k.gorunen FROM alan_uye u JOIN kullanici k ON k.id = u.kullanici ORDER BY k.gorunen COLLATE NOCASE').all()) {
+    if (!uyeler.has(x.alan)) uyeler.set(x.alan, []);
+    uyeler.get(x.alan).push({ id: x.id, ad: x.ad, gorunen: x.gorunen });
+  }
+  json(res, 200, { alanlar: L.map(a => ({ id: a.id, ad: a.ad, kurucu: a.olusturan, kurucuAd: a.kurucuAd || '', kurucuGorunen: a.kurucuGorunen || '', olusturma: a.olusturma,
+    yazili: a.yazili, sesli: a.sesli, mesaj: a.mesaj, son: a.son || 0, cevrimici: alanCevrimici(a.id).length, uyeler: (uyeler.get(a.id) || []).slice(0, ALAN_UYE_MAX) })) });
+});
+yol('POST', new RegExp('^/api/yonetim/alan/' + KUL + '$'), (req, res, p, b, k) => {
+  if (yoneticiDegil(res, k, true)) return;
+  const a = Q('SELECT * FROM alan WHERE id = ?').get(p[1]);
+  if (!a) return hata(res, 404, 'Bu sohbet alanı artık yok.');
+  if (b.islem === 'sil') {
+    if (String(b.onayAd || '').trim() !== a.ad) return hata(res, 400, 'Silmek için alanın adını aynen yaz.');
+    Q('DELETE FROM alan WHERE id = ?').run(a.id);   // üyelikler, kanallar, mesajlar da silinir
+    yonetimKaydi('alan-silindi', null, k, req, a.ad);
+    alanYayinla(a.id, 'alan-silindi', {});
+    alanAkisKapat((d, x) => x === a.id);
+    return json(res, 200, { tamam: true });
+  }
+  if (b.islem === 'kurucu') {   // alanın kurucusunu (yöneticisini) değiştir; alanda değilse eklenir
+    const h = kulAdla(b.ad);
+    if (!h || h.kapali || h.silinecek) return hata(res, 400, 'Bu kullanıcı adıyla açık bir hesap yok (ya da silinmek üzere).');
+    if (h.id === a.olusturan) return hata(res, 400, 'Alan zaten @' + h.ad + ' kişisinin.');
+    const uye = !!Q('SELECT 1 FROM alan_uye WHERE alan = ? AND kullanici = ?').get(a.id, h.id);
+    if (!uye && Q('SELECT COUNT(*) AS n FROM alan_uye WHERE alan = ?').get(a.id).n >= ALAN_UYE_MAX) return hata(res, 400, 'Alan dolu (' + ALAN_UYE_MAX + ' kişi); önce birini çıkar.');
+    tx(() => {
+      if (!uye) Q('INSERT INTO alan_uye VALUES (?, ?, ?, ?)').run(a.id, h.id, k.id, Date.now());
+      Q('UPDATE alan SET olusturan = ? WHERE id = ?').run(h.id, a.id);
+    })();
+    yonetimKaydi('alan-kurucu-degisti', h.id, k, req, a.ad);
+    alanYayinla(a.id, 'uyeler', {});
+    return json(res, 200, { tamam: true });
+  }
+  hata(res, 400, 'Bilinmeyen işlem.');
+});
+/* Kişi ayrıntısı: son girişi, ekipleri, sohbet alanları, yazdıkları, son olayları */
+yol('GET', new RegExp('^/api/yonetim/kullanici/' + KUL + '/ayrinti$'), (req, res, p, b, k) => {
+  if (yoneticiDegil(res, k)) return;
+  const h = Q('SELECT * FROM kullanici WHERE id = ?').get(p[1]);
+  if (!h) return hata(res, 404, 'Böyle bir kullanıcı yok.');
+  const n = (sql, ...a) => Q(sql).get(...a).n;
+  const sg = Q("SELECT zaman, ip FROM gunluk WHERE kim = ? AND olay = 'giris' ORDER BY zaman DESC LIMIT 1").get(h.id);
+  json(res, 200, { id: h.id, ad: h.ad, gorunen: h.gorunen, olusturma: h.olusturma, sifreDegis: !!h.sifre_degis, silinecek: h.silinecek || 0,
+    songiris: sg ? sg.zaman : 0, songirisIp: sg ? sg.ip || '' : '', kurtarmaKalan: h.totp ? kurtarmaKalan(h.id) : 0,
+    cihaz: n('SELECT COUNT(*) AS n FROM cihaz WHERE kullanici = ?', h.id),
+    kayit: n('SELECT COUNT(*) AS n FROM kayit WHERE u = ? AND d IS NOT NULL', h.id), mesaj: n('SELECT COUNT(*) AS n FROM mesaj WHERE kullanici = ?', h.id),
+    ekipler: Q('SELECT e.id, e.ad, u.rol FROM uye u JOIN ekip e ON e.id = u.ekip WHERE u.kullanici = ? ORDER BY e.ad COLLATE NOCASE').all(h.id),
+    alanlar: Q('SELECT a.id, a.ad, a.olusturan FROM alan_uye u JOIN alan a ON a.id = u.alan WHERE u.kullanici = ? ORDER BY a.ad COLLATE NOCASE').all(h.id)
+      .map(a => ({ id: a.id, ad: a.ad, kurucu: a.olusturan === h.id })),
+    olaylar: Q('SELECT zaman, olay, ip, ayrinti FROM gunluk WHERE kim = ? OR kim = ? ORDER BY zaman DESC LIMIT 15').all(h.id, h.ad) });
+});
+/* Duyuru: yöneticinin herkese gösterdiği kısa not (ör. "Pazar 22:00'de sunucu 10 dakika kapalı"). Giriş yapmış herkesin
+   uygulamasının üstünde şerit olarak çıkar (açık sayfalara canlı gider); kişi kapatınca o duyuru bir daha çıkmaz.
+   Süre verildiyse dolunca kendiliğinden kalkar. */
+function duyuruOku() {
+  let d = null;
+  try { d = JSON.parse(ayarOku('duyuru', 'null')); } catch (e) {}
+  if (!d || typeof d !== 'object' || !d.metin || (d.bitis && d.bitis < Date.now())) return null;
+  return { id: String(d.id || ''), metin: String(d.metin).slice(0, 400), tur: d.tur === 'uyari' ? 'uyari' : 'bilgi', bitis: +d.bitis || 0, zaman: +d.zaman || 0 };
+}
+function duyuruYay() {
+  const d = { duyuru: duyuruOku() };
+  for (const e of dinleyiciler.keys()) yayinla(e, 'duyuru', d);
+  for (const a of alanAkislari.keys()) alanYayinla(a, 'duyuru', d);
+}
+yol('POST', /^\/api\/yonetim\/duyuru$/, (req, res, p, b, k) => {
+  if (yoneticiDegil(res, k, true)) return;
+  const m = mesajMetni(b.metin).slice(0, 400);
+  if (!m) {
+    Q("DELETE FROM ayar WHERE k = 'duyuru'").run();
+    yonetimKaydi('duyuru', null, k, req, 'kaldırıldı');
+    duyuruYay();
+    return json(res, 200, { tamam: true, duyuru: null });
+  }
+  const gun = Math.min(30, Math.max(0, Math.floor(+b.gun) || 0));
+  const d = { id: rastgele(8), metin: m, tur: b.tur === 'uyari' ? 'uyari' : 'bilgi', bitis: gun ? Date.now() + gun * GUN : 0, zaman: Date.now(), kim: k.id };
+  ayarYaz('duyuru', JSON.stringify(d));
+  yonetimKaydi('duyuru', null, k, req, (d.tur === 'uyari' ? 'uyarı · ' : '') + (gun ? gun + ' gün · ' : '') + m.slice(0, 120));
+  duyuruYay();
+  json(res, 200, { tamam: true, duyuru: duyuruOku() });
 });
 
 /* ---------- yöneticiye uyarı e-postaları ----------
@@ -2814,7 +3094,7 @@ async function komut(argv) {
     const s1 = await sor('Yeni şifre: ', true), s2 = await sor('Yeni şifre (tekrar): ', true);
     if (s1 !== s2) { console.error('Şifreler aynı değil.'); process.exit(1); }
     const u = sifreUygun(s1, u0.ad); if (u) { console.error(u); process.exit(1); }
-    Q('UPDATE kullanici SET sifre = ?, oturum_surum = oturum_surum + 1 WHERE id = ?').run(sifreOzet(s1), u0.id);
+    Q('UPDATE kullanici SET sifre = ?, sifre_degis = 0, oturum_surum = oturum_surum + 1 WHERE id = ?').run(sifreOzet(s1), u0.id);
     Q('DELETE FROM oturum WHERE kullanici = ?').run(u0.id);
     gunluk('sifre-sifirlandi', u0.id, null, 'komut satırından');
     console.log('✓ Şifre değişti; açık oturumlar kapandı.');
@@ -2823,6 +3103,14 @@ async function komut(argv) {
     Q('DELETE FROM kurtarma WHERE kullanici IN (SELECT id FROM kullanici WHERE ad = ?)').run(String(ad || '').toLowerCase());
     if (r.changes) gunluk('totp-kapatildi', String(ad || '').toLowerCase(), null, 'komut satırından');
     console.log(r.changes ? '✓ İki adımlı doğrulama kapatıldı.' : 'Böyle bir kullanıcı yok.');
+  } else if (k === 'giris-kodu') {   // yönetici girişi e-posta kodu gelmiyorsa: tek kullanımlık kod (15 dakika)
+    const u0 = kul();
+    if (!u0) { console.error('Böyle bir kullanıcı yok.'); process.exit(1); }
+    if (!u0.yonetici) { console.error('@' + u0.ad + ' yönetici değil; girişte e-posta kodu istenmez.'); process.exit(1); }
+    if (u0.kapali) { console.error('Bu hesap kapalı; önce: kullanici-ac ' + u0.ad); process.exit(1); }
+    const kod = kodUret(u0.id, YKOD, 'cli');
+    gunluk('yonetici-kodu', u0.id, null, 'komut satırından');
+    console.log('Tek kullanımlık giriş kodu: ' + kod + '\n15 dakika geçerli. Girişte e-posta kodu sorulunca bunu yaz. İki adımlı doğrulama açıksa telefondaki kod yine önce sorulur; telefon kaybolduysa önce totp-kapat.');
   } else if (k === 'kullanici-kapat' || k === 'kullanici-ac') {
     const u0 = kul();
     if (!u0) { console.error('Böyle bir kullanıcı yok.'); process.exit(1); }
@@ -2880,9 +3168,9 @@ async function komut(argv) {
     gunluk('oturumlar-kapandi', u0.id, null, 'komut satırından');
     console.log('✓ ' + u0.ad + ' için ' + r.changes + ' oturum kapandı; açık sekmeler en geç yarım dakikada çıkış yapar.');
   } else if (k === 'kullanicilar') {
-    Q('SELECT ad, gorunen, yonetici, kapali, totp IS NOT NULL t FROM kullanici ORDER BY ad').all()
-      .forEach(x => console.log(x.ad.padEnd(20) + x.gorunen.padEnd(24) + (x.yonetici ? 'yönetici ' : '') + (x.t ? '2adım ' : '') + (x.kapali ? 'KAPALI' : '')));
-  } else { console.error('Bilinmeyen komut. Komutlar: kullanici-ekle, sifre-sifirla, totp-kapat, kullanici-kapat, kullanici-ac, kullanicilar, olaylar, oturumlar, oturumlari-kapat, yedek-al, geri-yukle'); process.exit(1); }
+    Q('SELECT ad, gorunen, yonetici, kapali, totp IS NOT NULL t, eposta_onay e FROM kullanici ORDER BY ad').all()
+      .forEach(x => console.log(x.ad.padEnd(20) + x.gorunen.padEnd(24) + (x.yonetici ? 'yönetici' + (x.e ? ' ' : ' (e-postasız: girişte giris-kodu gerekir) ') : '') + (x.t ? '2adım ' : '') + (x.kapali ? 'KAPALI' : '')));
+  } else { console.error('Bilinmeyen komut. Komutlar: kullanici-ekle, sifre-sifirla, totp-kapat, giris-kodu, kullanici-kapat, kullanici-ac, kullanicilar, olaylar, oturumlar, oturumlari-kapat, yedek-al, geri-yukle'); process.exit(1); }
   process.exit(0);
 }
 

@@ -137,7 +137,8 @@ sudo -u whitenote env WN_VERI=/var/lib/whitenote node /opt/whitenote/white_not/s
 | `totp-kapat AD` | İki adımlı doğrulamayı kapatır (telefon kaybolursa ve kurtarma kodu da kalmadıysa); kurtarma kodları da silinir |
 | `kullanici-kapat AD` | Hesabı kapatır: giriş yapamaz, açık oturumları hemen kapanır |
 | `kullanici-ac AD` | Kapatılan hesabı yeniden açar |
-| `kullanicilar` | Kullanıcıları listeler (yönetici, iki adımlı, kapalı) |
+| `kullanicilar` | Kullanıcıları listeler (yönetici, iki adımlı, kapalı; e-postasız yöneticiler işaretlenir) |
+| `giris-kodu AD` | Yöneticiye tek kullanımlık giriş kodu üretir (15 dakika geçerli). E-posta gelmiyorsa ya da yöneticinin doğrulanmış e-postası yoksa girişte e-posta kodunun yerine yazılır |
 | `olaylar [N]` | Son N güvenlik olayı: girişler, hatalı denemeler, şifre / iki adımlı değişiklikleri, davetler, yedekler |
 | `oturumlar AD` | Kişinin açık oturumları: ne zaman açıldı, hangi cihaz ve tarayıcı |
 | `oturumlari-kapat AD` | Kişinin bütün oturumlarını kapatır; şüpheli bir giriş görürsen önce bunu, sonra `sifre-sifirla` |
@@ -148,12 +149,25 @@ sudo -u whitenote env WN_VERI=/var/lib/whitenote node /opt/whitenote/white_not/s
 
 Yönetici hesabıyla girince ekip penceresinde **Yönetim** düğmesi çıkar:
 
+- **Özet:** şu an çevrimiçi ve seste olan kişi, açık oturum, kullanıcı (kapalı, yönetici, iki adımlı, e-postalı,
+  silinecek, son 7 günde açılan / giren), ekip, kayıt, sohbet alanı ve mesaj sayıları; veritabanı ve disk boyutu,
+  son yedek, e-posta ve Drive durumu, sunucu / uygulama sürümü ve son güncelleme, son 24 saatin olayları ve son
+  hatalı denemeler. E-postası doğrulanmamış bir yönetici ya da kurulmamış e-posta gönderimi varsa en üstte uyarı
+  çıkar. **Duyuru** de buradan yayınlanır (aşağıda).
 - **Kullanıcılar:** herkesin son girişi, açık oturumu ve ekip sayısı. Bir kişinin satırındaki **İşlemler** ile:
-  şifresini sıfırla (güçlü bir şifre üretilebilir), oturumlarını kapat, iki adımlı doğrulamasını kapat,
-  yönetici yap / yöneticiliğini al, hesabını kapat / yeniden aç, hangi cihazlardan girdiğini gör, e-postasını
-  yaz ya da kaldır (yöneticinin yazdığı adres doğrulanmış sayılır).
+  şifresini sıfırla (güçlü bir şifre üretilebilir; "ilk girişte değiştirsin" seçilebilir), oturumlarını kapat,
+  iki adımlı doğrulamasını kapat, yönetici yap / yöneticiliğini al, **şifresini değiştirsin** (bir sonraki
+  girişte yeni şifre koymadan giremez; açık oturumları kapanır), hesabını kapat / yeniden aç, **hesabı sil**
+  (hemen ve kalıcı; onay için kullanıcı adı yeniden yazılır), kişinin istediği silmeyi iptal et, **görünen adını**
+  değiştir, hangi cihazlardan girdiğini gör, e-postasını yaz ya da kaldır (yöneticinin yazdığı adres doğrulanmış
+  sayılır). **Ayrıntılar**: hesabın açılışı, son girişi, ekipleri ve rolleri, sohbet alanları, kayıt ve mesaj
+  sayısı, son 15 olayı.
 - **Yeni kullanıcı:** davet kodu olmadan hesap açar (isteğe bağlı e-postasıyla); ilk şifresini kişiye güvendiğin
-  bir yoldan ilet.
+  bir yoldan ilet. Varsayılan olarak kişi ilk girişte kendi şifresini koyar.
+- **Ekipler ve alanlar:** sunucudaki bütün ekipler ve sohbet alanları, yöneticinin üyesi olmadıkları da (yalnız
+  adlar, üyeler ve sayılar; kayıtların ve mesajların içeriği görünmez). Bir ekibin sahipliği herhangi bir açık
+  hesaba devredilir (ekipte değilse sahip olarak eklenir, eski sahip ekip yöneticisi olur); sohbet alanının
+  kurucusu değiştirilir; ekip ya da alan, adı yeniden yazılarak silinir.
 - **Kayıtlar:** yalnız yöneticiler görür. Üstte son 24 saatin özeti (giriş, hatalı giriş, bot / hız engeli, adres
   engeli, gönderilen e-posta, e-posta hatası, sunucu / yedek hatası). Kayıtlar türe göre süzülür (Sorunlar,
   Girişler, Hesaplar, Ekipler, Yönetim, E-posta, Bot / saldırı, Sistem), kullanıcı adı, adres (IP) ya da
@@ -164,8 +178,23 @@ Yönetici hesabıyla girince ekip penceresinde **Yönetim** düğmesi çıkar:
 - **E-posta:** SMTP ayarları, test e-postası ve yöneticilere giden **uyarılar** (aşağıda).
 
 Değiştiren her işlemden önce yöneticinin şifresi (iki adımlı açıksa kodu da) yeniden sorulur; onay o oturumda
-10 dakika geçerlidir. Kendi hesabını kapatamaz, kendi yöneticiliğini alamazsın; son yöneticinin hesabı kapatılamaz.
-Her işlem güvenlik günlüğüne, yapan yöneticinin adıyla yazılır.
+10 dakika geçerlidir. Kendi hesabını kapatamaz, silemez, kendi yöneticiliğini alamazsın; son yöneticinin hesabı
+kapatılamaz ve silinemez. Her işlem güvenlik günlüğüne, yapan yöneticinin adıyla yazılır.
+
+**Duyuru.** Özet'ten yazılan kısa metin (en çok 400 karakter, "Bilgi" ya da "Uyarı", 1–30 gün ya da kaldırılana
+kadar) giriş yapmış herkesin sayfasının üstünde bant olarak görünür; açık sayfalara hemen ulaşır. Kişi × ile
+kendi cihazında kapatır; yeni bir duyuru yeniden görünür.
+
+### Yönetici girişi: zorunlu e-posta kodu
+
+Yönetici hesabıyla girişte şifreden (ve iki adımlı açıksa telefon kodundan) sonra yöneticinin doğrulanmış
+e-postasına 6 haneli bir kod gider (15 dakika geçerli, 5 yanlış denemede geçersiz, bir kez kullanılır; en sık
+dakikada bir yeni kod). Kod yazılmadan oturum açılmaz. Açık oturumlar etkilenmez.
+
+- Yöneticinin doğrulanmış e-postası yoksa ya da e-posta gönderimi kurulu değilse / gönderilemezse kod sunucuda
+  üretilir: `giris-kodu AD` komutu (yukarıda) kodu yazar, girişte e-posta kodunun yerine o yazılır.
+  Bu yüzden her yönetici **Ekip → Hesap → E-posta**'dan adresini eklemeli; Özet bunu hatırlatır.
+- Hatalı kodlar güvenlik günlüğüne düşer, girişin hangi kodla yapıldığı (e-posta / komut satırı) yazılır.
 
 ## Davetsiz hesap açma (e-postayla doğrulanan)
 
