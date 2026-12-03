@@ -486,6 +486,12 @@ Sayfa White Note sunucusundan açıldığında Ekip penceresi kendiliğinden sun
 
   Okur bir şeyi değiştirmeye çalışırsa kaydedilmez, ekran ekibin hâline döner.
 - **Canlı:** değişiklikler ve kimin çevrimiçi olduğu sunucudan anında gelir (Firebase'deki gibi).
+- **Sesli sohbet:** üst çubuktaki **Sesli** düğmesi ekibin sesli odasını açar (en fazla 6 kişi); düğmedeki
+  sayı odada kaç kişi olduğunu gösterir. **Katıl** mikrofon izni ister; **Sustur** mikrofonu kapatır,
+  konuşanın resminin çevresi yeşil yanar. Ses kişiler arasında doğrudan ve şifreli gider (WebRTC); sunucudan
+  geçmez, kaydedilmez, sunucu yalnız tanıştırır. Bağlantı doğrudan olduğu için odadakiler birbirinin
+  internet adresini görebilir. Çoğu ev / okul ağında çalışır; bazı mobil veri ağlarında doğrudan bağlantı
+  kurulamaz, o kişinin yanında "bağlantı kurulamadı" yazar (Wi-Fi ile denemek çoğu zaman çözer).
 - **Etkinlik geçmişi:** Ekip penceresindeki **Etkinlik geçmişi** kimin neyi ne zaman eklediğini,
   değiştirdiğini ya da sildiğini gösterir (son 180 gün). Aynı kişinin aynı karttaki 10 dakika içindeki
   değişiklikleri tek satırdır. Satıra basınca o kart, tablo ya da akış adımı açılır.

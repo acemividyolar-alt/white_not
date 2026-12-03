@@ -517,6 +517,9 @@ Sonra o kartı sil (Drive erişimini ve tünel kimliğini taşır).
 - Giriş formuna gelen çok uzun ad / şifreler kırpılır; güvenlik günlüğü dışarıdan şişirilemez, kontrol
   karakterleri atılır (`olaylar` çıktısı uçbirimi bozamaz).
 - Şifre değişince, çıkış yapınca ya da biri ekipten çıkarılınca o kişinin açık canlı bağlantısı hemen kesilir.
+- Sesli sohbette ses sunucudan geçmez (tarayıcıdan tarayıcıya, WebRTC). Sunucu yalnız odadakilerin listesini tutar ve
+  bağlantı teklifini / cevabını yalnız hedef sekmeye iletir. Bir sekme ancak kendi açık canlı bağlantısı adına odaya
+  girer ya da sinyal gönderir; canlı bağlantısı kapanınca odadan çıkar. Oda en fazla 6 kişi, bir sinyal en fazla 30 KB.
 - Art arda yanlış şifre ya da kod girilirse 15 dakika beklenir. İki adımlı doğrulamada aynı kod iki kez
   kullanılamaz.
 
