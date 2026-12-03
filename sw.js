@@ -10,7 +10,8 @@
      böylece şema konsolu ve .db dışa aktarma internetsiz de çalışır.
    - Firebase kütüphanesi (ekip modu, internetten bir kez iner): aynı şekilde cihazda saklanır,
      böylece ekip alanı da internetsiz açılır.
-   Hatırlatma bildirimine dokununca uygulama öne gelir.
+   Hatırlatma bildirimine dokununca uygulama öne gelir ve görev açılır; bildirimdeki "10 dk ertele", "1 saat ertele",
+   "Bitti" düğmeleri uygulamaya iletilir (uygulama kapalıysa kuyruğa yazılır, açılınca uygulanır).
    Notların kendisi burada değil: kişisel alan tarayıcının yerel deposunda (localStorage),
    ekip alanı Firebase'in cihazdaki kopyasında (IndexedDB) durur.
    ========================================================================== */
@@ -35,12 +36,34 @@ self.addEventListener('activate', event => {
   );
 });
 
-// Hatırlatma bildirimine dokununca uygulama öne gelir (kapalıysa açılır)
+// Hatırlatma bildirimi: dokununca uygulama öne gelir (kapalıysa açılır) ve görev açılır. Düğmeler (ertele, bitti)
+// uygulamayı öne getirmez; seçim tek bir pencereye iletilir (iki pencere aynı görevi iki kez işlemesin).
+const HAT_KUYRUK = 'wn-hatirlat', HAT_ANAHTAR = './__wn-hatirlat';
+function hatKuyrugaYaz(m) {
+  return caches.open(HAT_KUYRUK).then(c => c.match(HAT_ANAHTAR).then(r => (r ? r.json() : [])).catch(() => []).then(l => {
+    l = Array.isArray(l) ? l.slice(-19) : [];
+    l.push(m);
+    return c.put(HAT_ANAHTAR, new Response(JSON.stringify(l), { headers: { 'Content-Type': 'application/json' } }));
+  }));
+}
 self.addEventListener('notificationclick', event => {
-  event.notification.close();
+  const n = event.notification;
+  const id = n.data && typeof n.data.wnHat === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(n.data.wnHat) ? n.data.wnHat : '';
+  const eylem = ['ertele10', 'ertele60', 'bitti'].indexOf(event.action) !== -1 ? event.action : 'ac';
+  n.close();
   event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-    for (const c of list) if (c.url.indexOf(self.registration.scope) === 0 && 'focus' in c) return c.focus();
-    return self.clients.openWindow ? self.clients.openWindow('./') : null;
+    const bizim = list.filter(c => c.url.indexOf(self.registration.scope) === 0);
+    const hedef = bizim.find(c => c.focused) || bizim.find(c => c.visibilityState === 'visible') || bizim[0];
+    let ilet = Promise.resolve();
+    if (id) {
+      if (hedef) hedef.postMessage({ wnHatirlat: { eylem: eylem, id: id } });
+      else ilet = hatKuyrugaYaz({ eylem: eylem, id: id }).catch(() => {});
+    }
+    return ilet.then(() => {
+      if (eylem !== 'ac') return null;
+      if (hedef && 'focus' in hedef) return hedef.focus();
+      return self.clients.openWindow ? self.clients.openWindow('./') : null;
+    });
   }));
 });
 

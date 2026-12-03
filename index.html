@@ -2068,6 +2068,15 @@
   .adm-engel span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .adm-ep-durum { font-size: 0.85rem; margin: 0 0 0.7rem; }
   .adm-uyari-satir { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin: 0.35rem 0; font-size: 0.88rem; }
+  .hat-row { flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+  .hat-list { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; }
+  .hat-chip { display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.15rem 0.2rem 0.15rem 0.55rem; border-radius: 999px;
+    background: var(--accent-soft); font-size: 0.85rem; }
+  .hat-chip small { opacity: 0.7; }
+  .hat-chip button { border: 0; background: none; color: inherit; cursor: pointer; font-size: 1rem; line-height: 1; padding: 0 0.3rem; border-radius: 999px; }
+  .hat-chip button:hover, .hat-chip button:focus-visible { background: var(--line); }
+  .hat-yok { font-size: 0.85rem; color: var(--muted); }
+  .hat-hint { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.3rem; }
   .adm-uyari-kart small { display: block; margin-top: 0.3rem; }
   /* Bot koruması: insanların görmediği, botların doldurduğu alan (bal küpü) */
   .wn-bal { position: absolute !important; left: -10000px !important; top: auto; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
@@ -3007,6 +3016,17 @@
           <option value="yearly">Her yıl</option>
         </select>
         <span class="due-hint" id="modalRepeatHint"></span>
+      </div>
+      <!-- Görev başına hatırlatma: bildirimin ne zaman geleceği (birden çok olabilir) -->
+      <div id="modalHatWrap" hidden>
+        <div class="modal-section-label">Hatırlat</div>
+        <div class="modal-row hat-row">
+          <span class="hat-list" id="modalHatList"></span>
+          <select class="modal-select" id="modalHatAdd" aria-label="Hatırlatma ekle"></select>
+          <input type="datetime-local" class="modal-select" id="modalHatOzel" aria-label="Özel hatırlatma zamanı" hidden>
+          <button class="modal-btn" id="modalHatOzelEkle" type="button" hidden>Ekle</button>
+        </div>
+        <div class="due-hint hat-hint"><span id="modalHatHint"></span> <button class="modal-btn" id="modalHatAc" type="button" hidden>Bildirimleri aç</button></div>
       </div>
 
       <div class="modal-section-label">Kapak resmi</div>
@@ -5051,6 +5071,7 @@
     if (i.repeatDay) n.repeatDay = i.repeatDay;
     if (i.time) { n.time = i.time; if (i.dur) n.dur = i.dur; }   // saat ve süre de taşınır
     if (i.prio) n.prio = i.prio;
+    if (Array.isArray(i.hatirlat)) n.hatirlat = i.hatirlat.filter(x => x[0] !== 'a');   // belli bir andaki hatırlatma taşınmaz
     if (i.subs && i.subs.length) n.subs = i.subs.map(x => ({ id: uid(), t: x.t, d: false, due: null })); // alt görevler işaretsiz
     items.push(n);
     i.repeatNext = n.id;
@@ -6310,6 +6331,8 @@
     el('modalDue').value = i.due || '';
     el('modalTime').value = i.time || '';
     setModalDur(i.dur);
+    modalHat = Array.isArray(i.hatirlat) ? cleanHat(i.hatirlat) : null;
+    el('modalHatOzel').hidden = el('modalHatOzelEkle').hidden = true;
     el('modalRepeat').value = repName(i.repeat) ? i.repeat : '';
     el('modalPrio').value = i.prio ? String(i.prio) : '';
     modalSubs = cleanSubs(i.subs || []);
@@ -6364,14 +6387,46 @@
     el('modalTime').style.display = v ? '' : 'none';
     el('modalDur').style.display = v && el('modalTime').value ? '' : 'none';
     el('modalRepeatHint').textContent = el('modalRepeat').value && v ? 'Tamamlayınca bir sonraki tarihe yenisi açılır' : '';
+    renderModalHat();
     if (!v) { el('modalDueHint').textContent = ''; return; }
     const k = dayDiff(v);
     el('modalDueHint').textContent = fmtLongDay(v) + ' · ' + (k === 0 ? 'bugün' : k === 1 ? 'yarın' : k > 0 ? k + ' gün kaldı' : (-k) + ' gün önce');
   }
 
+  /* Görev penceresinde hatırlatmalar (modalHat null: varsayılan) */
+  let modalHat = null;
+  function modalHatSaatli() { return !!(el('modalDue').value && TIME_RE.test(el('modalTime').value.slice(0, 5))); }
+  function modalHatListe() { return modalHat !== null ? modalHat : modalHatSaatli() ? ['d:15'] : []; }
+  function renderModalHat() {
+    const due = el('modalDue').value, wrap = el('modalHatWrap');
+    wrap.hidden = !(el('modalType').value === 'task' && due);
+    if (wrap.hidden) return;
+    const vars = modalHat === null, liste = modalHatListe(), saatli = modalHatSaatli();
+    el('modalHatList').innerHTML = liste.length
+      ? liste.map(x => '<span class="hat-chip">' + esc(hatAd(x)) + (vars ? ' <small>(varsayılan)</small>' : '') +
+          '<button type="button" data-hatsil="' + escAttr(x) + '" aria-label="' + escAttr(hatAd(x) + ' hatırlatmasını kaldır') + '" title="Kaldır">&times;</button></span>').join('')
+      : '<span class="hat-yok">' + (vars ? 'Yalnız günlük özet (bugün / yarın)' : 'Bu görev için hatırlatma yok') + '</span>';
+    el('modalHatAdd').innerHTML = '<option value="">+ Hatırlatma ekle</option>' +
+      hatHazir().filter(h => (!h[2] || saatli) && !liste.includes(h[0])).map(h => '<option value="' + h[0] + '">' + h[1] + '</option>').join('') +
+      '<option value="ozel">Özel tarih ve saat…</option>';
+    el('modalHatAdd').value = '';
+    el('modalHatAdd').disabled = liste.length >= 5;
+    const on = remindOn();
+    el('modalHatHint').textContent = !('Notification' in window) ? 'Bu tarayıcı bildirim desteklemiyor.'
+      : on ? 'Bildirim uygulama ya da sekme açıkken gelir; üstündeki düğmelerle ertelenir ya da tamamlanır.' : 'Bildirimler kapalı.';
+    el('modalHatAc').hidden = on || !('Notification' in window);
+  }
+  function modalHatEkle(x) {
+    const l = modalHatListe().slice();
+    if (!l.includes(x) && l.length < 5) l.push(x);
+    modalHat = cleanHat(l);
+    renderModalHat();
+  }
+
   /* Görev onay kutusunun görünürlüğünü ve durumunu ayarlar. */
   function updateModalCheckVisibility(type, done) {
     el('modalRepeatRow').style.display = type === 'task' ? '' : 'none';
+    renderModalHat();
     el('modalSubsWrap').style.display = type === 'task' || modalSubs.length ? '' : 'none';
     const chk = el('modalCheck');
     if (type === 'task') {
@@ -6429,6 +6484,7 @@
       if (rep !== oldRep || i.due !== oldDue || !i.repeatDay) i.repeatDay = parseDay(i.due).getDate();   // asıl gün
       i.repeat = rep;
     } else { delete i.repeat; delete i.repeatDay; }
+    if (newType === 'task' && i.due && modalHat !== null) i.hatirlat = cleanHat(modalHat); else delete i.hatirlat;
     // Sütun değiştiyse kart yeni sütunun sonuna gitsin (eskiden rastgele bir sıraya düşüyordu)
     placeInColumn(i, el('modalColumn').value);
     if (cloud.on) { const a = modalAsg.filter(u => SAFE_UID.test(u)); if (a.length) i.assignees = a; else delete i.assignees; }
@@ -6890,7 +6946,10 @@
 
   /* ---- HATIRLATMALAR ----
      Takvimdeki "Hatırlat" açıksa bugün, yarın ya da gecikmiş görevler için bildirim gösterilir:
-     sayfa açılınca, sekmeye dönünce ve açıkken 5 dakikada bir bakılır; aynı görev için günde bir kez.
+     sayfa açılınca, sekmeye dönünce ve açıkken dakikada bir bakılır; aynı görev için günde bir kez.
+     Ayrıca her görevin kendi hatırlatmaları (görev penceresi → Hatırlat; aşağıda hatListe): varsayılan, saatli
+     görevde 15 dakika önce. Bildirimdeki düğmeler: 10 dk ertele, Bitti, 1 saat ertele (sw.js uygulamaya iletir).
+     Ekipte görev başına hatırlatma yalnız göreve atananlara (atanan yoksa herkese) gelir.
      Sunucu olmadığı için tarayıcı tamamen kapalıyken bildirim gelmez (sekme ya da uygulama açık olmalı).
      Telefonda bildirim, uygulamanın service worker'ı üzerinden gösterilir (Android buna izin verir). */
   function remindOn() {
@@ -6901,7 +6960,7 @@
     b.classList.toggle('remind-on', on);
     b.setAttribute('aria-pressed', on);
     b.title = !('Notification' in window) ? 'Bu tarayıcı bildirim desteklemiyor'
-      : on ? 'Hatırlatmalar açık: bugün, yarın ve gecikmiş görevler için bildirim gelir. Kapatmak için tıkla.'
+      : on ? 'Hatırlatmalar açık: bugün, yarın ve gecikmiş görevler için bildirim gelir; görev başına zaman görev penceresinde (Hatırlat). Kapatmak için tıkla.'
       : 'Son tarihi gelen görevler için bildirim al';
     b.innerHTML = '&#128276; ' + (on ? 'Hatırlatma açık' : 'Hatırlat');
   }
@@ -6918,24 +6977,115 @@
     updateRemindBtn();
     showSnack('Hatırlatmalar açık: bugün, yarın ve gecikmiş görevler için bildirim gelecek.');
     checkReminders();
+    if (el('cardModal').classList.contains('open')) renderModalHat();
   }
-  async function showNotice(title, body, tag) {
+  async function showNotice(title, body, tag, hatId) {   // hatId: görev hatırlatması (bildirimde ertele / bitti düğmeleri)
     const opt = { body: body, tag: tag, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png' };
     try {
       if (navigator.serviceWorker && navigator.serviceWorker.controller) {
         const r = await navigator.serviceWorker.ready;
-        await r.showNotification(title, opt);
+        await r.showNotification(title, hatId ? Object.assign({}, opt, { renotify: true, data: { wnHat: hatId },
+          actions: [{ action: 'ertele10', title: '10 dk ertele' }, { action: 'bitti', title: 'Bitti' }, { action: 'ertele60', title: '1 saat ertele' }] }) : opt);
         return true;
       }
     } catch (e) {}
     try {
       const n = new Notification(title, opt);
-      n.onclick = () => { window.focus(); n.close(); setView('calendar'); };
+      n.onclick = () => { window.focus(); n.close(); if (hatId) hatEylem('ac', hatId); else setView('calendar'); };
       return true;
     } catch (e) { return false; }
   }
+
+  /* Görev başına hatırlatma (i.hatirlat, en çok 5 dizge):
+       'd:N'                  saatinden N dakika önce (saatsiz görevde 09:00'dan)
+       'g:N@SS:DD'            son tarihten N gün önce, o saatte (0: aynı gün)
+       'a:YYYY-AA-GGTSS:DD'   belli bir an
+     Alan yoksa varsayılan: saatli görevde 15 dk önce (saatsizde yalnız günlük özet). Boş dizi: hatırlatma yok. */
+  function hatHazir() {
+    return [['d:0', 'Saatinde', 1], ['d:10', '10 dk önce', 1], ['d:60', '1 saat önce', 1], ['g:0@08:00', 'Aynı gün 08:00'],
+            ['g:1@20:00', '1 gün önce 20:00'], ['g:2@20:00', '2 gün önce 20:00'], ['g:7@20:00', '1 hafta önce 20:00']];
+  }
+  function cleanHat(a) {
+    if (!Array.isArray(a)) return null;
+    const re = /^(d:\d{1,5}|g:\d{1,2}@([01]\d|2[0-3]):[0-5]\d|a:\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d)$/;
+    return [...new Set(a.filter(x => typeof x === 'string' && re.test(x) &&
+      !(x[0] === 'd' && +x.slice(2) > 10080) && !(x[0] === 'g' && +x.slice(2, x.indexOf('@')) > 30)))].slice(0, 5);
+  }
+  function hatListe(i) { return Array.isArray(i.hatirlat) ? i.hatirlat : i.time ? ['d:15'] : []; }
+  function hatBas(i) {   // görevin başlangıcı (ms): saatliyse o saat, değilse 09:00
+    const d = parseDay(i.due), hm = i.time || '09:00';
+    d.setHours(+hm.slice(0, 2), +hm.slice(3, 5), 0, 0);
+    return d.getTime();
+  }
+  function hatAn(i, x) {   // { t: bildirimin zamanı, son: bundan sonra artık gösterilmez }
+    if (x[0] === 'd') { const b = hatBas(i); return { t: b - (+x.slice(2)) * 60000, son: b + 30 * 60000 }; }
+    let d;
+    if (x[0] === 'g') {
+      const h = x.slice(x.indexOf('@') + 1);
+      d = parseDay(i.due); d.setDate(d.getDate() - (+x.slice(2, x.indexOf('@')))); d.setHours(+h.slice(0, 2), +h.slice(3, 5), 0, 0);
+    } else d = new Date(+x.slice(2, 6), +x.slice(7, 9) - 1, +x.slice(10, 12), +x.slice(13, 15), +x.slice(16, 18));
+    return { t: d.getTime(), son: d.getTime() + 12 * 3600000 };
+  }
+  function hatAd(x) {
+    const h = hatHazir().find(y => y[0] === x);
+    if (h) return h[1];
+    if (x[0] === 'd') { const n = +x.slice(2); return n % 1440 === 0 ? n / 1440 + ' gün önce' : n % 60 === 0 ? n / 60 + ' saat önce' : n + ' dk önce'; }
+    if (x[0] === 'g') { const n = +x.slice(2, x.indexOf('@')); return (n === 0 ? 'Aynı gün ' : n % 7 === 0 ? n / 7 + ' hafta önce ' : n + ' gün önce ') + x.slice(x.indexOf('@') + 1); }
+    return fmtDay(x.slice(2, 12)) + ' ' + x.slice(13);
+  }
+  function hatBenim(i) {   // ekipte: göreve atananlar (atanan yoksa herkes)
+    const a = i.assignees || [];
+    return !cloud.on || !a.length || !!(cloud.user && a.includes(cloud.user.uid));
+  }
+  function hatGoster(i, ertelendi) {
+    const k = Math.round((hatBas(i) - Date.now()) / 60000);
+    const ne = i.time && k > 0 && k <= 120 ? (k < 60 ? k + ' dakika sonra' : Math.floor(k / 60) + ' saat ' + (k % 60 ? k % 60 + ' dk ' : '') + 'sonra')
+             : i.time && k <= 0 && k > -60 ? 'Şimdi' : '';
+    const govde = [ertelendi ? 'Ertelenen hatırlatma' : '', ne, dueInfo(i).txt + (i.dur ? ' · ' + timeRange(i) : ''),
+                   projects.length > 1 ? (projects.find(p => p.id === i.projectId) || {}).name || '' : ''].filter(Boolean).join(' · ');
+    return showNotice((i.title || i.body || '(başlıksız)').slice(0, 80), govde, 'wn-' + i.id, i.id);
+  }
+  /* Bildirimden gelen seçim: ac (görevi aç), ertele10, ertele60, bitti */
+  async function hatEylem(eylem, id) {
+    const i = items.find(x => x.id === id);
+    if (!i) return;
+    if (eylem === 'bitti') {
+      if (i.type === 'task' && !i.done) { await toggleDone(id); showSnack('Tamamlandı: ' + (i.title || '(başlıksız)').slice(0, 60)); }
+      return;
+    }
+    if (eylem === 'ertele10' || eylem === 'ertele60') {
+      const ert = localJSON('pref:ertele', {}), dk = eylem === 'ertele10' ? 10 : 60;
+      ert[id] = Date.now() + dk * 60000;
+      localSet('pref:ertele', JSON.stringify(ert));
+      if (document.visibilityState === 'visible') showSnack('Hatırlatma ' + dk + ' dakika ertelendi.');
+      return;
+    }
+    if (i.projectId !== activeProject) switchProject(i.projectId);
+    if (currentView === 'schema' || currentView === 'flow') await setView('list');
+    openCard(id);
+  }
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', e => {
+      const m = e.data && e.data.wnHatirlat;
+      if (m && SAFE_ID.test(m.id) && typeof m.eylem === 'string') hatEylem(m.eylem, m.id);
+    });
+  }
+  let hatKuyrukBakildi = false;
+  async function hatKuyruk() {   // uygulama kapalıyken bildirimden seçilenler (sw.js kuyruğa yazar), açılınca uygulanır
+    if (hatKuyrukBakildi || !('caches' in window)) return;
+    hatKuyrukBakildi = true;
+    try {
+      const c = await caches.open('wn-hatirlat'), r = await c.match('./__wn-hatirlat');
+      if (!r) return;
+      await c.delete('./__wn-hatirlat');
+      const l = await r.json();
+      for (const m of Array.isArray(l) ? l.slice(-20) : []) if (m && SAFE_ID.test(m.id) && typeof m.eylem === 'string') await hatEylem(m.eylem, m.id);
+    } catch (e) {}
+  }
   function checkReminders() {
-    if (!remindOn() || cloud.on && !cloud.ready) return;
+    if (cloud.on && !cloud.ready) return;
+    hatKuyruk();   // uygulama kapalıyken bildirimden seçilenler
+    if (!remindOn()) return;
     const today = todayStr();
     let rec = localJSON('pref:reminded', null);
     if (!rec || rec.d !== today || !Array.isArray(rec.ids)) rec = { d: today, ids: [] };
@@ -6945,14 +7095,29 @@
       keys.forEach(k => { if (!cur.ids.includes(k)) cur.ids.push(k); });
       localSet('pref:reminded', JSON.stringify(cur));
     };
-    // Saatli görevler: 15 dakika kala (ya da saati yeni geçtiyse) ayrıca bildirim
-    const nm = nowMin();
-    items.filter(i => i.type === 'task' && !i.done && i.due === today && i.time && tMin(i.time) - nm <= 15 && tMin(i.time) - nm >= -30 && !rec.ids.includes(i.id + '@' + i.time))
-      .slice(0, 5).forEach(i => {
-        const k = tMin(i.time) - nm;
-        showNotice((i.title || i.body || '(başlıksız)').slice(0, 80) + ' · ' + timeRange(i), k > 0 ? k + ' dakika sonra' : k === 0 ? 'Şimdi' : 'Saati ' + (-k) + ' dakika önce geldi', 'wn-' + i.id)
-          .then(ok => { if (ok) remember([i.id + '@' + i.time]); });
-      });
+    // Görev başına hatırlatmalar (varsayılan: saatli görevde 15 dk önce) ve ertelenenler. Gösterilen her hatırlatma
+    // görev + hatırlatma + zamanıyla kaydedilir: tarih ya da saat değişirse yeniden kurulur.
+    const simdi = Date.now(), gitti = localJSON('pref:hatGitti', {}), ert = localJSON('pref:ertele', {});
+    let gd = false, ed = false, say = 0;
+    for (const k of Object.keys(gitti)) if (!(gitti[k] > simdi - 3 * 86400000)) { delete gitti[k]; gd = true; }
+    for (const i of items) {
+      if (say >= 5) break;
+      if (i.type !== 'task' || i.done || !i.due || !hatBenim(i)) continue;
+      let goster = false;
+      for (const x of hatListe(i)) {
+        const z = hatAn(i, x), k = i.id + '|' + x + '|' + z.t;
+        if (simdi >= z.t && simdi <= z.son && !gitti[k]) { gitti[k] = z.t; gd = goster = true; }
+      }
+      if (goster) { say++; if (ert[i.id]) { delete ert[i.id]; ed = true; } hatGoster(i, false); }
+    }
+    for (const id of Object.keys(ert)) {
+      const i = items.find(x => x.id === id);
+      if (!i) { if (!(ert[id] > simdi - 2 * 86400000)) { delete ert[id]; ed = true; } continue; }   // öbür alanda olabilir
+      if (i.type !== 'task' || i.done) { delete ert[id]; ed = true; continue; }
+      if (simdi >= ert[id] && say < 5) { delete ert[id]; ed = true; say++; hatGoster(i, true); }
+    }
+    if (gd) localSet('pref:hatGitti', JSON.stringify(gitti));
+    if (ed) localSet('pref:ertele', JSON.stringify(ert));
     const list = items.filter(i => i.type === 'task' && !i.done && i.due && dayDiff(i.due) <= 1 && !rec.ids.includes(i.id))
                       .sort((a, b) => a.due.localeCompare(b.due));
     if (!list.length) return;
@@ -21779,7 +21944,8 @@
   /* Markdown ve düz metin indirme kısayolları */
   /* ---- TAKVİM DOSYASI (.ics) ----
      Son tarihi olan not ve görevler gün boyu etkinlik olarak yazılır (tamamlanmış görevler hariç);
-     tekrarlayan görevler tekrar kuralıyla (RRULE). Google Takvim: Ayarlar → İçe ve dışa aktar → İçe aktar.
+     tekrarlayan görevler tekrar kuralıyla (RRULE), görevin hatırlatmaları alarm olarak (VALARM; telefonun takvimi
+     bildirir). Google Takvim: Ayarlar → İçe ve dışa aktar → İçe aktar.
      Telefonda dosyaya dokununca takvim uygulaması açılır. */
   function icsText(s) { return String(s || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/[;,]/g, m => '\\' + m); }
   function icsFold(line) {   // 75 bayttan uzun satırlar bölünür; Türkçe harf ortadan bölünmez
@@ -21816,6 +21982,15 @@
       if (desc) L.push('DESCRIPTION:' + icsText(desc));
       if (i.tags && i.tags.length) L.push('CATEGORIES:' + i.tags.map(icsText).join(','));
       if (isRepeating(i)) L.push('RRULE:' + RR[i.repeat]);
+      if (i.type === 'task') hatListe(i).forEach(x => {   // hatırlatmalar: başlangıca göre (tekrarda da doğru), belli an mutlak
+        let tr;
+        if (x[0] === 'a') { if (isRepeating(i)) return; tr = 'TRIGGER;VALUE=DATE-TIME:' + utc(new Date(hatAn(i, x).t)); }
+        else {
+          const bas = i.time ? hatBas(i) : parseDay(i.due).getTime(), dk = Math.round((hatAn(i, x).t - bas) / 60000);
+          tr = 'TRIGGER:' + (dk < 0 ? '-' : '') + 'PT' + Math.abs(dk) + 'M';
+        }
+        L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsText(i.title || 'Hatırlatma'), tr, 'END:VALARM');
+      });
       L.push('END:VEVENT');
     });
     L.push('END:VCALENDAR');
@@ -21943,6 +22118,7 @@
       if (!i.due || !(typeof i.time === 'string' && TIME_RE.test(i.time))) delete i.time;      // saat: 'SS:DD' (yalnız tarihliyse)
       if (!i.time || !(Number.isInteger(i.dur) && i.dur >= 5 && i.dur <= 1440)) delete i.dur;  // süre (dakika)
       if (!(typeof i.icsUid === 'string' && i.icsUid.length <= 200)) delete i.icsUid;         // takvimden gelenin kimliği
+      if (i.due && Array.isArray(i.hatirlat)) i.hatirlat = cleanHat(i.hatirlat); else delete i.hatirlat;   // görev başına hatırlatma
       if (Array.isArray(i.assignees)) {                                                       // ekipte atanan kişiler
         const a = [...new Set(i.assignees.filter(x => typeof x === 'string' && SAFE_UID.test(x)))].slice(0, 20);
         if (a.length) i.assignees = a; else delete i.assignees;
@@ -23013,6 +23189,34 @@
   el('modalDue').addEventListener('change', updateModalDueHint);
   el('modalDueClear').addEventListener('click', () => { el('modalDue').value = ''; el('modalTime').value = ''; setModalDur(null); el('modalRepeat').value = ''; updateModalDueHint(); });
   el('modalTime').addEventListener('change', updateModalDueHint);
+  el('modalHatList').addEventListener('click', e => {
+    const b = e.target.closest('[data-hatsil]');
+    if (!b) return;
+    modalHat = modalHatListe().filter(x => x !== b.dataset.hatsil);
+    renderModalHat();
+    const n = el('modalHatList').querySelector('[data-hatsil]');
+    (n || el('modalHatAdd')).focus();
+  });
+  el('modalHatAdd').addEventListener('change', () => {
+    const v = el('modalHatAdd').value;
+    if (v === 'ozel') {
+      const o = el('modalHatOzel'), d = el('modalDue').value || todayStr();
+      o.value = d + 'T' + (TIME_RE.test(el('modalTime').value.slice(0, 5)) ? el('modalTime').value.slice(0, 5) : '09:00');
+      o.hidden = el('modalHatOzelEkle').hidden = false;
+      el('modalHatAdd').value = '';
+      o.focus();
+    } else if (v) modalHatEkle(v);
+  });
+  const hatOzelEkle = () => {
+    const v = el('modalHatOzel').value.slice(0, 16);
+    if (!cleanHat(['a:' + v]).length) { el('modalHatOzel').focus(); return; }
+    el('modalHatOzel').hidden = el('modalHatOzelEkle').hidden = true;
+    modalHatEkle('a:' + v);
+    el('modalHatAdd').focus();
+  };
+  el('modalHatOzelEkle').addEventListener('click', hatOzelEkle);
+  el('modalHatOzel').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); hatOzelEkle(); } });
+  el('modalHatAc').addEventListener('click', () => { toggleRemind(); });
   el('modalTime').addEventListener('input', updateModalDueHint);
   // Tekrar seçilince tarih yoksa bugün olur (tekrar son tarihe göre hesaplanır)
   el('modalRepeat').addEventListener('change', () => {
