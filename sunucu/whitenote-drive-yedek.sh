@@ -80,6 +80,7 @@ for f in "${duzler[@]}"; do
     sifrele "$G/duz.db" "$G/duz.db.age"
     gonder "$G/duz.db.age" "$UZAK/$f.age"
     rm -f "$G/duz.db" "$G/duz.db.age"
+    kalan=$((kalan + 1))   # yukarıdaki sayımda yoktu (sayım düz yedekler şifrelenmeden önce yapıldı)
   fi
   "${R[@]}" deletefile "$UZAK/$f"
   echo "Düz yedek şifreliyle değiştirildi: $f"
@@ -95,7 +96,7 @@ AYARLAR=(/etc/cloudflared /home/san/.cloudflared /etc/whitenote-yedek /etc/white
   /etc/systemd/system/whitenote-bilesen.service /etc/systemd/system/whitenote-bilesen.timer
   /usr/local/lib/whitenote /etc/apt/apt.conf.d/20auto-upgrades /etc/apt/apt.conf.d/51whitenote-cloudflared
   /etc/apt/sources.list.d /usr/share/keyrings/cloudflare-main.gpg /etc/netplan /etc/NetworkManager/system-connections
-  /etc/hostname /etc/hosts /var/lib/whitenote-guncelle/kurulu)
+  /etc/hostname /etc/hosts /var/lib/whitenote-guncelle/kurulu /etc/systemd/journald.conf.d)
 var=()
 for p in "${AYARLAR[@]}"; do [ -e "$p" ] && var+=("$p"); done
 for p in /home/san/*.sh; do [ -f "$p" ] && var+=("$p"); done

@@ -355,7 +355,8 @@ sudo bash sunucu/pi-guvence-kur.sh
 
 Yaptığı: `age`'i kurar; betikleri `/usr/local/lib/whitenote/`'a, zamanlayıcıları systemd'ye koyar; sunucuya bellek
 sınırı (`MemoryMax=768M`: sızıntıda süreç öldürülür, systemd yeniden başlatır) ve cloudflared'e kendiliğinden
-güncelleme ekler; yedek şifreleme anahtarını üretir (özel anahtar ev klasörüne düşer: bilgisayarına al, Pi'den sil);
+güncelleme ekler; kayıtları (`journalctl`) diske yazdırır (Raspberry Pi OS onları yalnız bellekte tutar, yeniden
+başlatmada kaybolurdu; en çok 200 MB); yedek şifreleme anahtarını üretir (özel anahtar ev klasörüne düşer: bilgisayarına al, Pi'den sil);
 hizmeti yeniden başlatıp gözcüyü, Drive yedeğini ve bileşen denetimini bir kez dener.
 
 ## Gözetim ve uyarılar

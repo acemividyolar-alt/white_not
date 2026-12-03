@@ -6,6 +6,7 @@
 #   • Şifreli Drive yedeği + şifreli ayar paketi + ikinci disk desteği (whitenote-drive-yedek.sh, age)
 #   • Node 22.x yamaları, cloudflared, çekirdek denetimi (whitenote-bilesen)
 #   • Sunucuya bellek sınırı (sızıntıda süreç yeniden başlar)
+#   • Kayıtlar (journalctl) diske yazılır: yeniden başlatmada kaybolmaz
 # Kullanım (Pi'de, bu dosyalarla aynı klasörde):  sudo bash pi-guvence-kur.sh
 # Hiçbir şey GitHub'dan indirilip yönetici olarak çalıştırılmaz: betikler bu klasördeki kopyalardan kurulur.
 # =====================================================================
@@ -38,6 +39,15 @@ echo "Kuruldu: ${BETIKLER[*]}"
 echo "== 3) Sunucuya bellek sınırı (şu an ~125 MB kullanıyor; sınır 768 MB)"
 install -d -m 755 "$S/whitenote.service.d"
 printf '# Bellek sızıntısında süreç öldürülür ve systemd yeniden başlatır (Restart=on-failure)\n[Service]\nMemoryMax=768M\n' > "$S/whitenote.service.d/bellek.conf"
+
+echo "== 3b) Kayıtlar yeniden başlatmada silinmesin"
+# Raspberry Pi OS günlüğü yalnız bellekte tutar (/usr/lib/systemd/journald.conf.d/40-rpi-volatile-storage.conf):
+# Pi yeniden başlayınca gece yedeğinin ve kesintinin kaydı kayboluyordu. 50-… dosyası 40-…'ın ayarını geçersiz kılar.
+install -d -m 755 /etc/systemd/journald.conf.d
+printf '# White Note: kayıtlar diske yazılsın (Pi OS varsayılanı yalnız bellek); en çok 200 MB yer kaplar\n[Journal]\nStorage=persistent\nSystemMaxUse=200M\n' > /etc/systemd/journald.conf.d/50-whitenote-kalici.conf
+install -d -m 2755 -g systemd-journal /var/log/journal
+systemctl restart systemd-journald && journalctl --flush
+echo "Kayıtlar diskte: $(journalctl --disk-usage 2>/dev/null)"
 
 echo "== 4) cloudflared da gece kendiliğinden güncellensin"
 o=$(apt-cache policy 2>/dev/null | grep -A1 'pkg.cloudflare.com' | grep -o 'o=[^,]*' | head -n 1 | cut -d= -f2 || true)
