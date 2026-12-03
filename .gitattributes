@@ -1,0 +1,4 @@
+# Pi betikleri ve systemd birimleri her zaman LF (CRLF olursa bash ve systemd bozulur)
+*.sh text eol=lf
+*.service text eol=lf
+*.timer text eol=lf
