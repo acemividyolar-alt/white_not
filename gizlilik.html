@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>White Note · Aydınlatma Metni ve Gizlilik</title>
+<!-- Bu sayfada betik yok (sunucu bu sayfaya betik çalıştırmayan bir güvenlik politikası gönderir); yalnız aşağıdaki stil. -->
+<style>
+  :root { --ink: #172036; --ink-2: #3A4560; --muted: #5A6680; --paper: #FFFFFF; --bg: #F5F7FB; --line: #DDE3EE; --accent: #3F5BD8; }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #E8ECF5; --ink-2: #C4CBDB; --muted: #98A2B8; --paper: #161C2B; --bg: #0F1420; --line: #2A3349; --accent: #9DB0FF; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 46rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+  .kart { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 1.5rem 1.4rem; }
+  h1 { font-size: 1.55rem; line-height: 1.3; margin: 0 0 0.3rem; }
+  h2 { font-size: 1.1rem; margin: 2rem 0 0.5rem; }
+  p, li { color: var(--ink-2); }
+  ul { padding-left: 1.3rem; }
+  li { margin: 0.25rem 0; }
+  table { width: 100%; border-collapse: collapse; margin: 0.6rem 0; font-size: 0.92rem; }
+  th, td { text-align: left; vertical-align: top; padding: 0.5rem 0.55rem; border-bottom: 1px solid var(--line); }
+  th { color: var(--ink); font-weight: 600; }
+  .kucuk { font-size: 0.88rem; color: var(--muted); }
+  a { color: var(--accent); }
+  .geri { display: inline-block; margin-bottom: 1rem; font-size: 0.95rem; }
+  @media print { body { background: #fff; } .kart { border: 0; padding: 0; } .geri { display: none; } }
+</style>
+</head>
+<body>
+<main>
+<a class="geri" href="./">← White Note'a dön</a>
+<div class="kart">
+<h1>Aydınlatma Metni ve Gizlilik</h1>
+<p class="kucuk">6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında bilgilendirme · Son güncelleme: 3 Aralık 2026</p>
+
+<p>White Note iki ayrı alanla çalışır. <b>Kişisel alan</b> hesapsızdır: notların yalnız kullandığın cihazda durur.
+<b>Ekip alanı</b> için bu sitenin sunucusunda bir hesap açılır; ekip içerikleri ve hesap bilgileri orada tutulur.
+Aşağıda hangi verinin nerede, ne kadar süre ve hangi amaçla tutulduğu yazıyor.</p>
+
+<h2>Veri sorumlusu ve iletişim</h2>
+<p>Veri sorumlusu, whitenote.com.tr sitesini işleten kişidir. Başvuruların için:
+<b><!-- İLETİŞİM: yayından önce gerçek iletişim adresi yazılacak -->[iletişim adresi]</b>.
+Hesabınla ilgili çoğu talebi uygulamadan kendin yapabilirsin (aşağıda "Hakların").</p>
+
+<h2>1. Kişisel alan (hesapsız)</h2>
+<ul>
+  <li>Notların, görevlerin, şemaların ve akış şemaların <b>yalnız bu tarayıcının yerel deposunda</b> durur; sunucuya gönderilmez.
+    Otomatik yedekler de aynı tarayıcıda tutulur.</li>
+  <li>Tarayıcı verisini silersen ya da cihaz kaybolursa bu veriler de gider. Yedek dosyasını
+    <b>Dışa / İçe aktar → JSON yedeği indir</b> ile alırsın.</li>
+  <li>"GitHub ile paylaş"ı kurarsan seçtiğin projeler kendi GitHub hesabındaki depoya gönderilir; bu, GitHub'ın
+    kurallarına tabidir.</li>
+</ul>
+
+<h2>2. Ekip alanı (hesap)</h2>
+<table>
+  <tr><th>Veri</th><th>Neden</th><th>Ne kadar süre</th></tr>
+  <tr><td>Kullanıcı adı, görünen ad</td><td>Giriş ve ekipte kimin ne yaptığının görünmesi</td><td>Hesap silinene kadar</td></tr>
+  <tr><td>Şifre</td><td>Giriş. Şifrenin kendisi değil, geri çevrilemeyen özeti (scrypt) saklanır</td><td>Hesap silinene kadar</td></tr>
+  <tr><td>E-posta adresi (isteğe bağlı)</td><td>"Şifremi unuttum" kodu ve güvenlik bildirimleri (yeni cihazdan giriş, şifre değişikliği)</td><td>Hesap silinene ya da adresi kaldırana kadar</td></tr>
+  <tr><td>İki adımlı doğrulama anahtarı, kurtarma kodlarının özeti</td><td>Hesabın korunması</td><td>İki adımlı doğrulama açık kaldıkça</td></tr>
+  <tr><td>Oturum bilgisi: tarayıcı / cihaz türü, kısaltılmış adres, giriş ve son etkinlik zamanı</td><td>Açık oturumlarını görmen ve kapatabilmen</td><td>Oturum kapanınca; en çok 180 gün</td></tr>
+  <tr><td>Tanınan cihazlar (tarayıcı bilgisi)</td><td>Yeni bir cihazdan girilince haber vermek</td><td>Hesap silinene kadar</td></tr>
+  <tr><td>Güvenlik kayıtları: giriş denemeleri, IP adresi, zaman</td><td>Hesapların ve sunucunun saldırılara karşı korunması</td><td>180 gün</td></tr>
+  <tr><td>Ekip içerikleri: notlar, görevler, şemalar, yorumlar ve değişiklik geçmişi</td><td>Hizmetin kendisi: ekibinle birlikte çalışman</td><td>Ekip ya da içerik silinene kadar</td></tr>
+</table>
+<p>Hukuki sebep: hizmetin sunulması için gerekli olması (KVKK m. 5/2-c) ve hesapların güvenliği için veri sorumlusunun
+meşru menfaati (m. 5/2-f). E-posta adresini eklemek isteğe bağlıdır.</p>
+
+<h2>3. Veriler nerede durur, kime aktarılır</h2>
+<ul>
+  <li>Sunucu Türkiye'de, veri sorumlusunun kendi cihazında çalışır.</li>
+  <li>Siteye bağlantı <b>Cloudflare</b> (Cloudflare, Inc.) üzerinden geçer: şifreli bağlantı ve saldırı koruması için.
+    Bu sırada IP adresin ve istek bilgileri Cloudflare'in sunucularından geçer.</li>
+  <li>Sunucunun gece yedekleri sunucuda ve <b>Google Drive</b>'da (Google LLC) saklanır.</li>
+  <li>E-postalar, sunucuda ayarlı e-posta sağlayıcısı (SMTP) üzerinden gönderilir.</li>
+  <li>Şema konsolu ve .db dışa aktarma için SQLite motoru ilk kullanımda <b>cdnjs</b> ya da <b>jsDelivr</b>'den indirilir; bu indirmede IP adresin o sağlayıcıya gider.</li>
+  <li>Veriler satılmaz, reklam ya da profil çıkarma için kullanılmaz. Sitede reklam, izleme ya da analitik aracı yoktur.</li>
+</ul>
+<p class="kucuk">Bu hizmet sağlayıcılarının bir kısmı yurt dışındadır; kullandıkları sunucular nedeniyle verilerin bir kısmı yurt dışına aktarılmış olur.</p>
+
+<h2>4. Çerezler</h2>
+<p>Yalnız giriş yaptığında konan <b>oturum çerezi</b> kullanılır (zorunlu; en çok 180 gün). Tercihlerin (tema, son açtığın
+proje gibi) tarayıcının yerel deposunda durur ve sunucuya gönderilmez. Reklam ya da izleme çerezi yoktur.</p>
+
+<h2>5. Silme ve yedekler</h2>
+<ul>
+  <li><b>Hesabımı sil</b> ile istediğin hesap <b>14 gün sonra</b> kalıcı olarak silinir; bu sürede giriş yapıp vazgeçebilirsin.</li>
+  <li>Silinince hesabın, e-postan, oturumların, cihaz kayıtların ve kodların silinir. Tek üyesi olduğun ekipler bütün içerikleriyle silinir.
+    Başka üyeleri olan ekiplerde yazdıkların ekibin içeriği olarak kalır, ama kime ait olduğu bilgisi silinir.
+    Güvenlik kayıtlarında adın "silinen hesap" olarak değiştirilir.</li>
+  <li>Sunucunun yedekleri döner: son 14 günün, son 8 haftanın ve son 12 ayın birer yedeği tutulur. Silinen veriler
+    yedeklerden de <b>en geç 12 ay içinde</b> düşer.</li>
+</ul>
+
+<h2>6. Hakların</h2>
+<p>KVKK m. 11 gereği; verilerinin işlenip işlenmediğini öğrenme, bilgi isteme, amacını öğrenme, aktarıldığı kişileri bilme,
+eksik ya da yanlışsa düzeltilmesini, silinmesini isteme, itiraz etme ve zarara uğradıysan giderilmesini isteme hakların var.</p>
+<ul>
+  <li><b>Verilerimi indir:</b> Ekip → Hesap → Verilerin ve hesabın → <b>Verilerimi indir</b> (tek JSON dosyası).</li>
+  <li><b>Düzeltme:</b> görünen adını ve e-posta adresini Hesap bölümünden değiştirirsin.</li>
+  <li><b>Silme:</b> Ekip → Hesap → <b>Hesabımı sil</b>.</li>
+  <li>Diğer talepler için yukarıdaki iletişim adresine yaz; en geç 30 gün içinde cevaplanır.</li>
+</ul>
+
+<h2>7. Değişiklikler</h2>
+<p>Bu metin değişirse güncel hâli bu sayfada yayımlanır; tarih en üstte yazar.</p>
+</div>
+</main>
+</body>
+</html>

@@ -1995,6 +1995,13 @@
   .team-or { display: flex; align-items: center; gap: 0.7rem; color: var(--muted); font-size: 0.8rem; margin: 0.95rem 0; }
   .team-or::before, .team-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
   .team-form { display: grid; gap: 0.5rem; }
+  /* Şifre göster / gizle (bütün şifre kutuları) */
+  .sifre-kutu { position: relative; display: block; width: 100%; min-width: 0; flex: 1 1 auto; }
+  .sifre-kutu > input, .sifre-kutu > input.modal-tags-input { width: 100%; padding-right: 2.9rem; }
+  .sifre-goz { position: absolute; top: 50%; right: 0.3rem; transform: translateY(-50%); width: 36px; height: 36px; display: grid; place-items: center;
+    padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
+  .sifre-goz:hover { color: var(--ink); }
+  .sifre-goz:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .team-form .modal-tags-input, .team-form .modal-btn { height: 44px; font-size: 0.95rem; }
   .team-links { display: flex; gap: 0.5rem 1.2rem; justify-content: center; flex-wrap: wrap; margin-top: 0.8rem; font-size: 0.85rem; }
   .team-foot { font-size: 0.78rem; color: var(--muted); margin-top: 1.2rem; display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; }
@@ -4331,6 +4338,54 @@
     snackTimer = setTimeout(hideSnack, 6500);
   }
   function hideSnack() { el('snack').classList.remove('show'); snackUndoFn = null; }
+
+  /* ---- ŞİFRE GÖSTER / GİZLE ----
+     Her şifre kutusunun sağına bir göz düğmesi eklenir: basınca yazılan şifre görünür, yeniden basınca gizlenir.
+     Pencereler yeniden çizildikçe yeni şifre kutuları da bulunur. Form gönderilirken kutu yeniden gizlenir
+     (tarayıcının şifre yöneticisi şifreyi yine tanısın). */
+  const GOZ_AC = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const GOZ_KAPA = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.4 17.4 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.8 9.8 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+  function sifreGozDurum(b, goster) {
+    const inp = b.parentNode.querySelector('input');
+    if (inp) inp.type = goster ? 'text' : 'password';
+    b.innerHTML = goster ? GOZ_KAPA : GOZ_AC;
+    const t = goster ? 'Şifreyi gizle' : 'Şifreyi göster';
+    b.setAttribute('aria-pressed', String(goster)); b.setAttribute('aria-label', t); b.title = t;
+  }
+  function sifreGozleri() {
+    document.querySelectorAll('input[type="password"]:not([data-goz])').forEach(inp => {
+      inp.dataset.goz = '1';
+      const kutu = document.createElement('span');
+      kutu.className = 'sifre-kutu';
+      inp.parentNode.insertBefore(kutu, inp);
+      kutu.appendChild(inp);
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'sifre-goz';
+      kutu.appendChild(b);
+      sifreGozDurum(b, false);
+    });
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('.sifre-goz');
+    if (!b) return;
+    e.preventDefault();
+    const inp = b.parentNode.querySelector('input');
+    if (!inp) return;
+    let p = null;
+    try { p = inp.selectionStart; } catch (_) {}
+    sifreGozDurum(b, inp.type === 'password');
+    inp.focus();
+    try { if (p != null) inp.setSelectionRange(p, p); } catch (_) {}   // imleç yerinde kalsın
+  });
+  document.addEventListener('submit', e => {
+    if (e.target && e.target.querySelectorAll) e.target.querySelectorAll('.sifre-goz').forEach(b => sifreGozDurum(b, false));
+  }, true);
+  {
+    let gozSirada = false;
+    const gozBak = () => { if (gozSirada) return; gozSirada = true; requestAnimationFrame(() => { gozSirada = false; sifreGozleri(); }); };
+    new MutationObserver(gozBak).observe(document.body, { childList: true, subtree: true });
+    sifreGozleri();
+  }
   /* Telefonda anlamsız olan klavye ipucunu ("(geri almak için Ctrl+Z)") mesajdan çıkarır */
   function noKeyHint(msg) { return String(msg).replace(/\s*\([^()]*(Ctrl|⌘)[^()]*\)/g, '').replace(/\s+([.,;:])/g, '$1'); }
 
@@ -24350,13 +24405,17 @@ service cloud.firestore {
       const msg = tp.msg ? '<div class="team-msg ' + (tp.msgKind || '') + '" role="status">' + esc(tp.msg) + '</div>' : '';
       if (loading) { body.innerHTML = msg + '<div class="team-loading"><span class="team-spin" aria-hidden="true"></span>Bağlanıyor…</div>'; return; }
       // Yeniden çizerken yazılanlar kaybolmasın (şifre kutuları hariç): ör. bir uyarıdan sonra görünen ad, davet kodu
-      const keep = {}, isaret = {};
+      // Şifreler yalnız gönderilmeden önceki bir uyarıda (ör. "kutuyu işaretle") korunur; sunucu cevabından sonra hep silinir.
+      const keep = {}, isaret = {}, sifreler = {}, sifreTut = tp.sifreTut;
+      tp.sifreTut = false;
       body.querySelectorAll('input[id], select[id]').forEach(n => {
         if (n.type === 'checkbox') isaret[n.id] = n.checked;
-        else if (n.type !== 'password' && n.type !== 'hidden' && !n.readOnly) keep[n.id] = n.value;
+        else if (n.type === 'password' || n.dataset.goz) { if (sifreTut && n.value) sifreler[n.id] = n.value; }   // gösterilen şifre de şifredir
+        else if (n.type !== 'hidden' && !n.readOnly) keep[n.id] = n.value;
       });
       body.innerHTML = msg + srvPanelHTML();
       Object.keys(isaret).forEach(id => { const n = el(id); if (n && body.contains(n) && n.type === 'checkbox') n.checked = isaret[id]; });
+      Object.keys(sifreler).forEach(id => { const n = el(id); if (n && body.contains(n) && n.type === 'password') n.value = sifreler[id]; });
       Object.keys(keep).forEach(id => {
         const n = el(id);
         if (!n || !body.contains(n) || n.type === 'password' || n.readOnly) return;
@@ -24938,6 +24997,7 @@ service cloud.firestore {
     const me = { id: k.id, ad: String(k.ad || '').slice(0, 40), gorunen: String(k.gorunen || k.ad || '').slice(0, 60), totp: !!k.totp, yonetici: !!k.yonetici,
       // kalan kurtarma kodu (eski sunucu göndermez: -1 = bilinmiyor)
       kurtarmaKalan: k.kurtarmaKalan == null ? -1 : Math.max(0, Math.min(99, Math.floor(+k.kurtarmaKalan) || 0)),
+      silinecek: Math.max(0, Math.floor(+k.silinecek) || 0),   // hesap silme isteği: silineceği an (0 = yok)
       eposta: String(k.eposta || '').slice(0, 254), epostaOnay: !!k.epostaOnay,
       epostaKurulu: k.epostaKurulu !== false };   // eski sunucu bunu göndermez: kurulu say, sunucu yine söyler
     localSet('pref:sben', JSON.stringify(me));
@@ -25087,6 +25147,8 @@ service cloud.firestore {
       if (s === 'other') { await srvCacheDrop(); cloud.user = null; s = srvBenState(ben); }   // başka biri giriş yapmış: öncekinin kopyası silinir
       if (s === 'gone') { await srvCacheDrop(team.id); await bootLeave(team, 'notmember'); return; }
       if (s !== 'ok') { bootError('Sunucudan beklenmeyen cevap geldi.'); return; }
+      const silAn = ben.kullanici ? Math.max(0, Math.floor(+ben.kullanici.silinecek) || 0) : 0;
+      if (silAn) setTimeout(() => srvSilHatirlat({ silinecek: silAn }), 2500);
     }
     if (!cloud.user) { await bootLeave(team, 'signin'); return; }
     // 2) Cihazdaki kopya
@@ -25733,6 +25795,7 @@ service cloud.firestore {
         '<input class="modal-tags-input" id="sfPass" type="password" autocomplete="new-password" maxlength="200" placeholder="Şifre (en az 10 karakter)" aria-label="Şifre">' +
         '<input class="modal-tags-input" id="sfPass2" type="password" autocomplete="new-password" maxlength="200" placeholder="Şifre (tekrar)" aria-label="Şifre (tekrar)">' +
         '<button class="modal-btn primary" type="submit"' + srvDis() + '>Kod gönder</button></form>' +
+        srvGizlilikNotu() +
         '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-mode-signin">Hesabım var: giriş yap</button>' +
         '<button class="link-btn" type="button" data-tact="srv-mode-register">Davet kodum var</button></div>';
     }
@@ -25744,6 +25807,7 @@ service cloud.firestore {
         '<input class="modal-tags-input" id="sfPass" type="password" autocomplete="new-password" maxlength="200" placeholder="Şifre (en az 10 karakter)" aria-label="Şifre">' +
         '<input class="modal-tags-input" id="sfPass2" type="password" autocomplete="new-password" maxlength="200" placeholder="Şifre (tekrar)" aria-label="Şifre (tekrar)">' +
         '<button class="modal-btn primary" type="submit"' + srvDis() + '>' + (inv ? 'Hesap aç ve katıl' : 'Hesap aç') + '</button></form>' +
+        srvGizlilikNotu() +
         '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-mode-signin">Hesabım var: giriş yap</button>' +
         (sp.kayitAcik && !inv ? '<button class="link-btn" type="button" data-tact="srv-kaydol">Davet kodum yok: e-postayla hesap aç</button>' : '') + '</div>';
     } else {
@@ -25758,6 +25822,9 @@ service cloud.firestore {
     if (inv || tp.pendingTeam) h += '<div class="modal-actions"><span></span><button class="modal-btn" type="button" data-tact="invite-cancel">Vazgeç</button></div>';
     return h;
   }
+  // Hesap açma formlarının altında: aydınlatma metni bağlantısı (KVKK)
+  const srvGizlilikNotu = () => '<p class="team-hint">Hesap açarak <a href="gizlilik.html" target="_blank" rel="noopener">Aydınlatma Metni ve Gizlilik</a> ' +
+    'sayfasındaki bilgilendirmeyi okumuş olursun: hangi verinin nerede, ne kadar tutulduğu ve silme / indirme hakların orada yazar.</p>';
   function srvHomeHTML() {
     const me = sp.me, inv = tp.invite && tp.invite.srv ? tp.invite : null;
     const wsNow = cloud.on && cloud.team ? cloud.team.id : '';
@@ -25767,6 +25834,7 @@ service cloud.firestore {
       (me.yonetici ? '<button class="modal-btn" type="button" data-tact="srv-admin">Yönetim</button>' : '') +
       '<button class="modal-btn" type="button" data-tact="srv-signout"' + srvDis() + '>Çıkış yap</button></div>';
     if (sp.offline) h += '<div class="team-msg">Sunucuya şu an ulaşılamıyor; aşağıdaki liste bu cihazda son görülen hâli.</div>';
+    h += srvSilKartHTML(me);
     if (inv) h += srvInviteCard();
     const teams = srvTeams();
     h += '<div class="modal-section-label">Çalışma alanı</div><div class="team-spaces">' +
@@ -25782,7 +25850,7 @@ service cloud.firestore {
     h += '<div class="modal-section-label">Yeni ekip kur</div>' +
       '<div class="team-new"><input class="modal-tags-input" id="sfNewTeam" maxlength="60" placeholder="Ekip adı (örneğin Klinik ekibi)" aria-label="Ekip adı">' +
       '<button class="modal-btn primary" type="button" data-tact="srv-create"' + srvDis() + '>Kur</button></div>' +
-      '<p class="team-foot">Sunucu: <code>' + esc(location.host) + '</code></p>';
+      '<p class="team-foot">Sunucu: <code>' + esc(location.host) + '</code> · <a href="gizlilik.html" target="_blank" rel="noopener">Gizlilik</a></p>';
     return h;
   }
   function srvTeamHTML() {
@@ -25830,8 +25898,18 @@ service cloud.firestore {
       '<button class="modal-btn" type="button" data-tact="srv-activity">Etkinlik geçmişi</button>' +
       '<button class="modal-btn" type="button" data-tact="srv-mentions">Senden bahsedenler</button>' +
       (my !== 'okur' ? '<button class="modal-btn" type="button" data-tact="copy-personal">Kişisel projelerimi bu ekibe kopyala…</button>' : '') +
-      (my === 'sahip' ? '<button class="modal-btn" type="button" data-tact="srv-rename">Ekibin adını değiştir</button>'
+      (my === 'sahip' ? '<button class="modal-btn" type="button" data-tact="srv-rename">Ekibin adını değiştir</button>' +
+                        (list.length > 1 ? '<button class="modal-btn" type="button" data-tact="srv-devret-ac">Sahipliği devret…</button>' : '')
                       : '<button class="modal-btn danger" type="button" data-tact="srv-leave">Ekipten ayrıl</button>') + '</div>';
+    // Sahiplik devri: sahip ekipten ayrılmak ya da hesabını silmek isterse önce bir üyeye devreder
+    if (my === 'sahip' && sp.devret && list.length > 1) {
+      h += '<div class="team-card"><div><b>Sahipliği devret</b></div><small>Yeni sahip ekibin adını, rolleri ve yönetici davetlerini yönetir; sen yönetici olursun. ' +
+        'Sonra istersen ekipten ayrılabilir ya da hesabını silebilirsin.</small>' +
+        '<div class="team-invite-opts" style="margin-top:0.6rem"><select id="sfDevret" aria-label="Yeni sahip">' +
+        list.filter(([uid]) => uid !== me.id).map(([uid, m]) => '<option value="' + escAttr(uid) + '">' + esc((m.name || m.ad || 'Üye') + (m.ad ? ' (@' + m.ad + ')' : '') + ' · ' + (SRV_ROLE_SHORT[m.role] || '')) + '</option>').join('') +
+        '</select><button class="modal-btn danger" type="button" data-tact="srv-devret"' + srvDis() + '>Devret</button>' +
+        '<button class="modal-btn" type="button" data-tact="srv-devret-ac">Vazgeç</button></div></div>';
+    }
     return h;
   }
   function srvAccountHTML() {
@@ -25938,6 +26016,29 @@ service cloud.firestore {
         '<button class="modal-btn" type="button" data-tact="srv-oturumlar"' + srvDis() + '>Yenile</button></div>' +
         '<p class="team-hint">Kapatılan cihazda yeniden giriş gerekir. Şifreni bilen biri girdiyse oturumu kapatmak yetmez: şifreni de değiştir.</p>';
     }
+    // KVKK: verilerimi indir, hesabımı sil
+    h += '<div class="modal-section-label">Verilerin ve hesabın</div>' + srvSilKartHTML(me);
+    h += '<p class="team-hint">Sunucuda hesabınla ilgili tutulan bütün kişisel verileri tek dosyada indir. Neyin nerede, ne kadar tutulduğu: ' +
+      '<a href="gizlilik.html" target="_blank" rel="noopener">Aydınlatma Metni ve Gizlilik</a>.</p>' +
+      '<div class="team-row-acts"><button class="modal-btn" type="button" data-tact="srv-veri-indir"' + srvDis() + '>Verilerimi indir (.json)</button>' +
+      (me.silinecek || sp.hesapSil ? '' : '<button class="modal-btn danger" type="button" data-tact="srv-sil-ac"' + srvDis() + '>Hesabımı sil…</button>') + '</div>';
+    if (sp.hesapSil && !me.silinecek) {
+      h += '<div class="team-card"><div><b>Hesabını silmek üzeresin</b></div>' +
+        '<small>Hesabın <b>14 gün sonra</b> kalıcı olarak silinir; bu sürede giriş yapıp vazgeçebilirsin. Diğer cihazlardaki oturumların hemen kapanır.</small>' +
+        '<ul class="team-hint" style="margin:0.5rem 0 0.4rem 1.1rem;padding:0">' +
+          '<li>Hesabın, e-postan, oturumların ve cihaz kayıtların silinir.</li>' +
+          '<li>Tek üyesi olduğun ekipler bütün projeleriyle silinir. Başka üyeleri olan ekiplerin sahibiysen önce sahipliği devretmelisin.</li>' +
+          '<li>Başka üyeli ekiplerde yazdıkların ekipte kalır, ama adın görünmez.</li>' +
+          '<li>Kişisel alandaki notların bu cihazda durur; onlara dokunulmaz.</li>' +
+          '<li>Sunucunun yedeklerinden en geç 12 ay içinde düşer.</li></ul>' +
+        '<form class="team-form" data-sform="hesap-sil" novalidate>' +
+        '<input type="text" autocomplete="username" value="' + escAttr(me.ad) + '" hidden tabindex="-1" aria-hidden="true">' +
+        '<input class="modal-tags-input" id="sfSilPass" type="password" autocomplete="current-password" maxlength="200" placeholder="Şifren" aria-label="Şifre" data-autofocus>' +
+        (me.totp ? '<input class="modal-tags-input" id="sfSilCode" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" maxlength="14" placeholder="Doğrulama kodu" aria-label="Doğrulama kodu">' : '') +
+        '<label class="kur-onay"><input type="checkbox" id="sfSilOk"> Hesabımın 14 gün sonra kalıcı olarak silineceğini anladım</label>' +
+        '<button class="modal-btn danger" type="submit"' + srvDis() + '>Hesabımı sil</button></form>' +
+        '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-sil-ac">Vazgeç</button></div></div>';
+    }
     return h;
   }
   /* ---------- Kurtarma kodları: yalnız üretildikleri an gösterilir ---------- */
@@ -25979,6 +26080,8 @@ service cloud.firestore {
     'totp-acildi': 'İki adımlıyı açtı', 'totp-kapandi': 'İki adımlıyı kapattı', 'totp-kapatildi': 'İki adımlısı kapatıldı',
     'kurtarma-kullanildi': 'Kurtarma kodu kullandı', 'kurtarma-yenilendi': 'Yeni kurtarma kodları üretti', 'oturum-kapatildi': 'Bir oturumunu kapattı',
     'acil-oturumlar-kapandi': '"Bu sen değil misin?" ile oturumları kapandı',
+    'veri-indirildi': 'Verilerini indirdi', 'hesap-silme-istegi': 'Hesabının silinmesini istedi', 'hesap-silme-iptal': 'Hesap silmeden vazgeçti',
+    'hesap-silindi': 'Hesap silindi (14 gün doldu)', 'sahip-devredildi': 'Ekip sahipliğini devretti',
     'kullanici-kapatildi': 'Hesabı kapatıldı', 'kullanici-acildi': 'Hesabı yeniden açıldı', 'oturumlar-kapandi': 'Oturumları kapatıldı',
     'yonetici-yapildi': 'Yönetici yapıldı', 'yoneticilik-alindi': 'Yöneticiliği alındı', 'yonetim-onay': 'Yönetici onayı',
     'yonetim-onay-hatali': 'Hatalı yönetici onayı', 'ekip-kuruldu': 'Ekip kurdu', 'katildi': 'Ekibe katıldı', 'davet': 'Davet oluşturdu',
@@ -26238,7 +26341,21 @@ service cloud.firestore {
     if (prev && prev.id !== me.id) await srvCacheDrop();   // bu cihazda başka biri giriş yaptı: öncekinin ekip kopyaları silinir
     sp.me = me;
     if (cloud.user && cloud.prov === 'srv' && cloud.user.uid === me.id) cloud.user.displayName = me.gorunen;
+    srvSilHatirlat(me);
     return me;
+  }
+  // Hesap silinmek üzere. Pencerede (ana görünüm ve Hesap) kart olarak durur; pencere kapalıyken, ör. bir ekip
+  // projesi açılınca, sayfa başına bir kez kısa bir uyarı çıkar (Vazgeç → Hesap).
+  function srvSilKartHTML(me) {
+    if (!me || !me.silinecek) return '';
+    return '<div class="team-card accent"><div><b>Hesabın ' + esc(new Date(me.silinecek).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })) +
+      ' tarihinde silinecek.</b></div><small>O zamana kadar vazgeçebilirsin; vazgeçmezsen hesabın ve kişisel verilerin kalıcı olarak silinir.</small>' +
+      '<div class="team-row-acts"><button class="modal-btn primary" type="button" data-tact="srv-sil-iptal"' + srvDis() + '>Silmekten vazgeç</button></div></div>';
+  }
+  function srvSilHatirlat(me) {
+    if (!me || !me.silinecek || sp.silUyari || el('teamModal').classList.contains('open')) return;
+    sp.silUyari = true;
+    showSnack('Hesabın ' + new Date(me.silinecek).toLocaleDateString('tr-TR') + ' tarihinde silinecek.', () => { openTeamPanel({}).then(() => srvAction('srv-account', document.body)); }, 'Vazgeç');
   }
   async function srvSignedIn() {
     sp.pending = null;
@@ -26267,7 +26384,7 @@ service cloud.firestore {
   async function srvSubmit(form) {
     const kind = form && form.dataset ? form.dataset.sform : '';
     const val = id => { const n = el(id); return n ? n.value : ''; };
-    const need = (cond, msg, focus) => { if (cond) return false; tp.msg = msg; tp.msgKind = 'err'; renderTeamPanel(); const n = focus && el(focus); if (n) n.focus(); return true; };
+    const need = (cond, msg, focus) => { if (cond) return false; tp.msg = msg; tp.msgKind = 'err'; tp.sifreTut = true; renderTeamPanel();const n = focus && el(focus); if (n) n.focus(); return true; };
     switch (kind) {
       case 'signin': {
         const ad = val('sfUser').trim().toLowerCase(), sifre = val('sfPass');
@@ -26454,6 +26571,20 @@ service cloud.firestore {
         catch (e) { srvFail(e); }
         return;
       }
+      case 'hesap-sil': {
+        const s = val('sfSilPass'), kod = val('sfSilCode').replace(/\s/g, '');
+        if (need(s, 'Şifreni yaz.', 'sfSilPass')) return;
+        if (sp.me.totp && need(ikinciKodOk(kod), 'Uygulamadaki 6 haneli kodu (ya da bir kurtarma kodunu) yaz.', 'sfSilCode')) return;
+        if (need(el('sfSilOk') && el('sfSilOk').checked, '"Anladım" kutusunu işaretle.', 'sfSilOk')) return;
+        sp.busy = true; renderTeamPanel();
+        try {
+          await srvApi('POST', 'hesap/sil', { sifre: s, kod: kod }, 20000);
+          sp.hesapSil = false;
+          await srvRefreshMe().catch(() => {});
+          srvOk('Hesabın 14 gün sonra silinecek. Vazgeçmek istersen o zamana kadar buradan "Silmekten vazgeç"e bas.');
+        } catch (e) { srvFail(e); }
+        return;
+      }
       case 'kurtarma-yenile': {
         const s = val('sfKurPass'), kod = val('sfKurCode').replace(/\s/g, '');
         if (need(s && ikinciKodOk(kod), 'Şifreni ve uygulamadaki 6 haneli kodu (ya da bir kurtarma kodunu) yaz.', s ? 'sfKurCode' : 'sfKurPass')) return;
@@ -26565,7 +26696,7 @@ service cloud.firestore {
         return;
       }
       case 'srv-cancel-totp': sp.pending = null; tp.msg = ''; renderTeamPanel(); return;
-      case 'srv-account': sp.view = 'account'; sp.oturumlar = null; sp.kurYeni = false; tp.msg = ''; renderTeamPanel(); return;
+      case 'srv-account': sp.view = 'account'; sp.oturumlar = null; sp.kurYeni = false; sp.hesapSil = false; tp.msg = ''; renderTeamPanel(); return;
       case 'srv-admin': sp.view = 'admin'; sp.adm = { tab: 'kisiler' }; tp.msg = ''; renderTeamPanel(); srvAdminLoad('kisiler'); return;
       case 'srv-admin-eposta': if (!sp.me || !sp.me.yonetici) return; sp.view = 'admin'; sp.adm = { tab: 'eposta' }; tp.msg = ''; renderTeamPanel(); srvAdminLoad('eposta'); return;
       case 'srv-adm-tab': {
@@ -26618,7 +26749,7 @@ service cloud.firestore {
         await srvCacheDrop();
         srvForgetMe();
         sp.me = null; sp.busy = false; sp.view = 'home'; sp.davetler = null; sp.yeniDavet = null; sp.totp = null; sp.ep = null; sp.unut = null; sp.adm = null;
-        sp.kurtarma = null; sp.kurYeni = false; sp.oturumlar = null;
+        sp.kurtarma = null; sp.kurYeni = false; sp.oturumlar = null; sp.hesapSil = false; sp.devret = false;
         if (tid) { localSet('pref:ws', null); location.reload(); return; }
         SRV.ended = false;
         tp.msg = 'Çıkış yapıldı. Bu cihazdaki ekip kopyaları silindi.'; tp.msgKind = 'ok'; renderTeamPanel();
@@ -26732,6 +26863,34 @@ service cloud.firestore {
         const c = el('sfKurOk');
         if (c && !c.checked) { tp.msg = 'Önce kodları kaydet ve "kaydettim" kutusunu işaretle: bu kodlar bir daha gösterilmez.'; tp.msgKind = 'err'; renderTeamPanel(); return; }
         sp.kurtarma = null; tp.msg = ''; renderTeamPanel();
+        return;
+      }
+      case 'srv-sil-ac': sp.hesapSil = !sp.hesapSil; tp.msg = ''; renderTeamPanel(); return;
+      case 'srv-sil-iptal': {
+        sp.busy = true; renderTeamPanel();
+        try { await srvApi('POST', 'hesap/sil-iptal', {}, 10000); await srvRefreshMe().catch(() => {}); srvOk('Hesap silme iptal edildi; hesabın açık kalacak.'); }
+        catch (e) { srvFail(e); }
+        return;
+      }
+      case 'srv-veri-indir': {
+        sp.busy = true; renderTeamPanel();
+        try {
+          const r = await srvApi('GET', 'hesap/indir', null, 60000);
+          download(JSON.stringify(r, null, 2), 'white-note-verilerim-' + String((sp.me && sp.me.ad) || 'hesap').replace(/[^a-z0-9._-]/gi, '') + '.json', 'application/json');
+          srvOk('Verilerin indirildi (JSON dosyası). Kişisel alandaki notlar sunucuda değil, bu cihazda durur: onları Dışa / İçe aktar → JSON yedeği indir ile alırsın.');
+        } catch (e) { srvFail(e); }
+        return;
+      }
+      case 'srv-devret-ac': sp.devret = !sp.devret; tp.msg = ''; renderTeamPanel(); return;
+      case 'srv-devret': {
+        if (!tid) return;
+        const uid = el('sfDevret') ? el('sfDevret').value : '';
+        if (!SAFE_UID.test(uid) || !cloud.members.has(uid)) { tp.msg = 'Sahipliği devredeceğin üyeyi seç.'; tp.msgKind = 'err'; renderTeamPanel(); return; }
+        const ad = memberName(uid);
+        if (!confirm('"' + cloud.team.name + '" ekibinin sahipliği ' + ad + ' kişisine devredilsin mi?\n\nSen yönetici olursun. Geri almak için yeni sahibin sahipliği sana devretmesi gerekir.')) return;
+        sp.busy = true; renderTeamPanel();
+        try { await srvApi('POST', 'ekip/' + tid + '/sahip', { kullanici: uid }, 10000); sp.devret = false; await srvMembers(); srvOk('Sahiplik ' + ad + ' kişisine devredildi; artık yöneticisin.'); }
+        catch (e) { srvFail(e); }
         return;
       }
       case 'srv-oturumlar': srvOturumlarYukle(); return;

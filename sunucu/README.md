@@ -116,6 +116,13 @@ Artık `https://whitenote.com.tr` açılır. Ayrıntılar:
    **kurtarma kodu** gösterilir (yalnız o an): telefon kaybolursa girişte telefondaki kodun yerine biri yazılır.
    Kalan kod sayısı ve "Yeni kurtarma kodları üret" Hesap'ta. **Hesap → Oturumlarım**'da kişi kendi açık
    oturumlarını (cihaz, son etkinlik, kısaltılmış adres) görür, tek tek ya da hepsini kapatır.
+6. **KVKK.** Aydınlatma metni `gizlilik.html` (yayından önce içindeki `[iletişim adresi]` yerine gerçek bir
+   iletişim adresi yaz). **Hesap → Verilerin ve hesabın**'da kişi sunucudaki kişisel verilerini tek JSON
+   dosyası olarak indirir ya da **Hesabımı sil** der: hesap 14 gün sonra kalıcı silinir, bu sürede giriş yapıp
+   vazgeçebilir (diğer cihazlardaki oturumları hemen kapanır). Silinince tek üyeli ekipleri içerikleriyle
+   silinir; ortak ekiplerde yazdıkları kalır ama "silinen" olarak görünür, günlükte adı "silinen-hesap" olur.
+   Başka üyesi olan bir ekibin sahibi önce **Sahipliği devret…** ile ekibi bir üyeye bırakmalıdır; son yönetici
+   de (başka kullanıcılar varken) silinemez.
 
 ## Komutlar
 
