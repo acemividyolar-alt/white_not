@@ -10513,6 +10513,10 @@
     weekday: 'weekday', dw: 'weekday', hour: 'hour', hh: 'hour', hours: 'hour', minute: 'minute', mi: 'minute', n: 'minute', minutes: 'minute',
     second: 'second', ss: 'second', s: 'second', seconds: 'second', millisecond: 'millisecond', ms: 'millisecond', microsecond: 'microsecond', mcs: 'microsecond' };
   const SQL_TYPE_WORDS = new Set(['precision', 'varying', 'with', 'without', 'time', 'zone', 'unsigned', 'signed']);
+  // parantezin önünde durabilen ama fonksiyon adı olmayan sözcükler: WHERE (x)::tür → x'in başı WHERE değil, parantez
+  const SQL_PAREN_KW = /^(?:SELECT|WHERE|AND|OR|XOR|NOT|CASE|WHEN|THEN|ELSE|ELSIF|ON|BY|HAVING|FROM|JOIN|SET|RETURNING|RETURN|IN|IS|LIKE|ILIKE|BETWEEN|DISTINCT|AS|WITH|UNION|EXCEPT|INTERSECT|LIMIT|OFFSET|USING|TOP|INTO|ESCAPE|TO)$/;
+  // uzunluklu metin türü: varchar(10), nchar(8), character varying(20) → SQLite kesmez, substr(…, 1, n) ile kesilir
+  const SQL_LEN_TYPE = /^n?(?:var)?char2?(?:acter)?(?:\s+varying)?\s*\(\s*(\d+)\s*\)$/i;
   const SQL_COL_STOP = new Set(['NOT', 'NULL', 'PRIMARY', 'UNIQUE', 'CHECK', 'REFERENCES', 'CONSTRAINT', 'COLLATE', 'COMMENT', 'ON', 'GENERATED', 'AUTO_INCREMENT',
     'AUTOINCREMENT', 'IDENTITY', 'DEFAULT', 'CHARACTER', 'CHARSET', 'CLUSTERED', 'NONCLUSTERED', 'AS', 'ROWGUIDCOL', 'SPARSE', 'VISIBLE', 'INVISIBLE', 'KEY', 'STORED', 'VIRTUAL', 'PERSISTED']);
 
@@ -10536,6 +10540,16 @@
     const nameOf = i => (S[i].t === 'qid' ? S[i].val : S[i].raw);
     const closeOf = i => { let dp = 0; for (let j = i; j < N; j++) { if (op(j, '(')) dp++; else if (op(j, ')') && --dp === 0) return j; } return N - 1; };
     const openOf = j => { let dp = 0; for (let i = j; i >= 0; i--) { if (op(i, ')')) dp++; else if (op(i, '(') && --dp === 0) return i; } return 0; };
+    // ) ile biten ifadenin başı: UPPER(x) → UPPER · SUM(x) OVER (…) → SUM · WHERE (x) → ( (anahtar kelime ifadeye dahil değil)
+    const headOf = j => {
+      let a = openOf(j);
+      for (;;) {
+        const u = U(a - 1);
+        if ((u === 'OVER' || u === 'FILTER') && op(a - 2, ')')) { a = openOf(a - 2); continue; }
+        if (u === 'GROUP' && U(a - 2) === 'WITHIN' && op(a - 3, ')')) { a = openOf(a - 3); continue; }
+        return u && !SQL_PAREN_KW.test(u) ? a - 1 : a;
+      }
+    };
     const tokText = t => (t.rep !== undefined ? t.rep : t.t === 'str' ? (t.ok ? sqlQl(t.val) : t.raw) : t.raw);
     const glue = (a, b) => (a && b && /[\p{L}\p{N}_'"`\]]$/u.test(a) && /^[\p{L}\p{N}_'"`[]/u.test(b) ? a + ' ' + b : a + b);
     function render(a, b, keepFirstPre) {
@@ -10762,7 +10776,7 @@
         // PostgreSQL: x::tür → CAST(x AS tür)
         if (t.t === 'op' && t.raw === '::') {
           let a = i - 1;
-          if (op(a, ')')) { a = openOf(a); if (S[a - 1] && S[a - 1].t === 'id') a--; }
+          if (op(a, ')')) a = headOf(a);
           else while (op(a - 1, '.') && isName(a - 2)) a -= 2;
           let b = i + 1;
           if (!isName(b)) continue;
@@ -10772,11 +10786,13 @@
           const ty = render(i + 1, b + 1).trim(), tl = ty.toLowerCase();
           const f = /^date$/.test(tl) ? 'date' : /^timestamp|^datetime/.test(tl) ? 'datetime' : /^time\b/.test(tl) ? 'time' : null;
           if (/^regclass|^regtype|^oid/.test(tl)) { skipR(i, b); continue; }
-          S[a].before = (S[a].before || '') + (f ? f + '(' : 'CAST(');
+          const ln = !f && (ty.match(SQL_LEN_TYPE) || [])[1];
+          S[a].before = (S[a].before || '') + (f ? f + '(' : ln ? 'substr(CAST(' : 'CAST(');
           t.rep = f ? '' : ' AS ';
           if (f) skipR(i + 1, b); else for (let k = i + 1; k <= b; k++) if (S[k].t === 'qid' && S[k].val === '') S[k].skip = true;
-          S[b].after = ')' + (S[b].after || '');
+          S[b].after = (ln ? '), 1, ' + ln + ')' : ')') + (S[b].after || '');
           note('x::tür → CAST(x AS tür)');
+          if (ln) note('Metin uzunluğu: (var)char(n) → substr(…, 1, n) (SQLite kendisi kesmez)');
           continue;
         }
         // OFFSET n ROWS FETCH NEXT m ROWS ONLY · FETCH FIRST m ROWS ONLY → LIMIT
@@ -10833,7 +10849,7 @@
           const iv = interval(i);
           if (!iv) continue;
           let a = i - 2;
-          if (op(a, ')')) { a = openOf(a); if (S[a - 1] && S[a - 1].t === 'id') a--; }
+          if (op(a, ')')) a = headOf(a);
           else while (op(a - 1, '.') && isName(a - 2)) a -= 2;
           const neg = op(i - 1, '-');
           S[a].before = (S[a].before || '') + 'dateadd(' + sqlQl(iv.unit) + ', ' + (neg ? '-(' + iv.n + ')' : iv.n) + ', ';
@@ -10957,6 +10973,11 @@
         else if (/^(?:DATETIME2?|SMALLDATETIME|TIMESTAMP(?:\s*\(\d+\))?(?: WITH(?:OUT)? TIME ZONE)?|DATETIMEOFFSET)$/.test(ty)) { t.rep = 'datetime'; skipR(k, c - 1); }
         else if (/^TIME(?:\s*\(\d+\))?$/.test(ty)) { t.rep = 'time'; skipR(k, c - 1); }
         else if (/^(?:SIGNED|UNSIGNED)(?: INT(?:EGER)?)?$/.test(ty)) { skipR(k + 1, c - 1); S[k].after = ' INTEGER'; }
+        else if (SQL_LEN_TYPE.test(ty)) {
+          t.before = (t.before || '') + 'substr(';
+          S[c].after = ', 1, ' + ty.match(SQL_LEN_TYPE)[1] + ')' + (S[c].after || '');
+          note('Metin uzunluğu: (var)char(n) → substr(…, 1, n) (SQLite kendisi kesmez)');
+        }
         continue;
       }
       if (fu === 'CONVERT') {
@@ -10970,6 +10991,8 @@
         const sty = d === 'mssql' && P[2] ? +render(P[2][0], P[2][1]).trim() : NaN;
         if (STY[sty] && /CHAR|TEXT/.test(ty)) t.rep = 'strftime(' + sqlQl(STY[sty]) + ', ' + x + ')';
         else t.rep = f ? f + '(' + x + ')' : 'CAST(' + x + ' AS ' + (/^(?:SIGNED|UNSIGNED)/.test(ty) ? 'INTEGER' : render(tyR[0], tyR[1]).trim()) + ')';
+        const ln = (ty.match(SQL_LEN_TYPE) || [])[1];
+        if (ln) { t.rep = 'substr(' + t.rep + ', 1, ' + ln + ')'; note('Metin uzunluğu: (var)char(n) → substr(…, 1, n) (SQLite kendisi kesmez)'); }
         yutR(o, c);
         note('CONVERT( ) → CAST( )');
         continue;
