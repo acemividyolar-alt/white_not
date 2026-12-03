@@ -1843,6 +1843,7 @@
   #snackUndo { background: var(--hl); color: var(--hl-ink); height: 32px; padding: 0 0.8rem; font-weight: 700; }
   #snackX { background: transparent; color: inherit; opacity: 0.7; width: 32px; height: 32px; font-size: 1.15rem; }
   #snackX:hover { opacity: 1; }
+  .fab-ekle { display: none; }   /* Yüzen ekle düğmesi yalnız telefonda (aşağıda, 760 px altı) */
 
   /* ---- Tüm projelerde ara (Ctrl+K) ---- */
   .gs-overlay.open { align-items: flex-start; padding-top: min(12vh, 90px); }
@@ -2420,6 +2421,33 @@
     .view-toggle button.sel svg { background: var(--hl); color: var(--hl-ink); }
     .view-toggle button.sel::after { display: none; }
     .view-toggle button span, .view-toggle button.sel span { background: none; padding: 0; }
+
+    /* Yüzen ekle düğmesi: sağ altta, sekme çubuğunun hemen üstünde, başparmağın yetiştiği yerde; açık görünüme uygun
+       şeyi ekler (not, kart, görev, tablo). Listede aşağı kaydırınca çekilir, yukarı kaydırınca döner. Alttan
+       bildirim çıkınca onun üstüne kalkar (--snack-h: bildirimin yüksekliği, betik yazar). */
+    .fab-ekle {
+      display: grid; place-items: center; position: fixed; z-index: 42;
+      right: 1rem; bottom: calc(62px + 0.9rem + env(safe-area-inset-bottom, 0px));
+      width: 56px; height: 56px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
+      background: var(--accent); color: var(--on-accent); box-shadow: var(--shadow-3);
+      transform: translateY(calc(-1 * var(--snack-h, 0px)));
+      transition: transform 0.2s ease, opacity 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .fab-ekle svg { width: 26px; height: 26px; }
+    .fab-ekle:active { transform: translateY(calc(-1 * var(--snack-h, 0px))) scale(0.93); }
+    .fab-ekle.cekil { transform: translateY(calc(100% + 1.5rem)); opacity: 0; pointer-events: none; }
+    /* Pencere açıkken ve akış oynatılırken görünmez */
+    body:has(.modal-overlay.open) .fab-ekle, body.fl-running .fab-ekle { display: none; }
+    /* Klavye açıkken sekme çubuğu da düğme de çekilir: yazılan yere yer kalsın, klavyenin üstünde çubuk durmasın
+       (klavye-acik: aşağıdaki "Telefon klavyesi" betiği koyar) */
+    .klavye-acik .view-toggle, .klavye-acik .fab-ekle { display: none; }
+    /* Şema ve akış: tuval sekme çubuğunun üstünde bitsin. Masaüstü kuralı (body.view-… .main) alt boşluğu 1.2rem
+       yapıyordu: alttaki durum satırı ("3 tablo · 2 ilişki") tamamen, akışın şekil şeridi kısmen çubuğun arkasında kalıyordu. */
+    body.view-schema .main, body.view-flow .main { padding-bottom: calc(62px + 0.5rem + env(safe-area-inset-bottom, 0px)); }
+    /* Şemada düğme alttaki durum satırının üstünde durur; akışta hiç yok (şekil şeridi zaten altta, başparmak hizasında) */
+    body.view-schema .fab-ekle { bottom: calc(62px + 0.5rem + 1.35rem + 0.9rem + env(safe-area-inset-bottom, 0px)); }
+    body.view-flow .fab-ekle { display: none; }
 
     /* Telefonda bildirim ekran genişliğinde; uzun mesaj "…" ile kesilmez, en çok üç satıra sarılır */
     .snack { left: 0.75rem; right: 0.75rem; max-width: none; transform: translate(0, 14px); bottom: calc(74px + env(safe-area-inset-bottom, 0px)); font-size: 0.875rem; }
@@ -3693,6 +3721,9 @@
 <!-- Telefonda Dosya menüsü açıkken arkadaki örtü -->
 <div class="menu-scrim" id="menuScrim" hidden></div>
 
+<!-- Telefonda yüzen ekle düğmesi: açık görünüme uygun şeyi ekler (masaüstünde gizli) -->
+<button class="fab-ekle" id="fabEkle" type="button" aria-label="Yeni not ekle" title="Yeni not ekle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+
 <!-- Alttan çıkan kısa bildirim (ör. "Çöp kutusuna taşındı · Geri al") -->
 <div class="snack" id="snack" role="status" aria-live="polite"><span id="snackMsg"></span><button id="snackUndo" type="button">Geri al</button><button id="snackX" type="button" aria-label="Kapat">&times;</button></div>
 
@@ -4493,8 +4524,14 @@
     el('snack').classList.add('show');
     clearTimeout(snackTimer);
     snackTimer = setTimeout(hideSnack, 6500);
+    snackYuksekligi();
   }
-  function hideSnack() { el('snack').classList.remove('show'); snackUndoFn = null; }
+  function hideSnack() { el('snack').classList.remove('show'); snackUndoFn = null; snackYuksekligi(); }
+  // Telefonda yüzen ekle düğmesi bildirimin üstüne kalksın: bildirimin yüksekliği (1–3 satır) CSS'e yazılır
+  function snackYuksekligi() {
+    const s = el('snack');
+    document.documentElement.style.setProperty('--snack-h', s.classList.contains('show') ? (s.offsetHeight + 10) + 'px' : '0px');
+  }
 
   /* ---- ŞİFRE GÖSTER / GİZLE ----
      Her şifre kutusunun sağına bir göz düğmesi eklenir: basınca yazılan şifre görünür, yeniden basınca gizlenir.
@@ -6398,15 +6435,71 @@
   (function () {
     const vv = window.visualViewport;
     if (!vv) return;
-    let son = -1;
+    let son = -1, tamW = window.innerWidth, tamH = window.innerHeight;
+    const dokunmatik = matchMedia('(pointer: coarse)');
+    const YAZI = 'textarea, [contenteditable=""], [contenteditable="true"], input:not([type="checkbox"]):not([type="radio"]):not([type="button"])' +
+                 ':not([type="submit"]):not([type="range"]):not([type="color"]):not([type="file"])';
     const ayarla = () => {
       const kb = Math.abs(vv.scale - 1) < 0.02 ? Math.round(window.innerHeight - vv.height - vv.offsetTop) : 0;
       const v = kb > 80 ? kb : 0;
       if (v !== son) { son = v; document.documentElement.style.setProperty('--klavye', v + 'px'); }
+      // Klavye açık mı (alttaki sekme çubuğu ve yüzen düğme çekilsin): çoğu telefon tarayıcısında klavye sayfayı
+      // küçültmez (v > 0); küçülten tarayıcılarda (ör. Firefox) yazı alanı odaktayken sayfanın belirgin kısalmasından anlaşılır.
+      if (window.innerWidth !== tamW) { tamW = window.innerWidth; tamH = window.innerHeight; }   // telefon döndürüldü
+      tamH = Math.max(tamH, window.innerHeight);
+      const a = document.activeElement;
+      const kucuk = dokunmatik.matches && !!a && !!a.matches && a.matches(YAZI) && tamH - window.innerHeight > 150;
+      document.documentElement.classList.toggle('klavye-acik', v > 0 || kucuk);
     };
     vv.addEventListener('resize', ayarla);
     vv.addEventListener('scroll', ayarla);
     ayarla();
+  })();
+
+  /* ---- YÜZEN EKLE DÜĞMESİ (telefon) ----
+     Sağ altta, sekme çubuğunun üstünde; açık görünüme uygun şeyi ekler: Liste → yeni not (ekleme kutusu açılır),
+     Pano → ekranda görünen sütuna kart, Takvim → seçili güne görev, Şema → tablo. Akışta yok: şekil şeridi zaten altta.
+     Masaüstünde görünmez (CSS). */
+  function fabGuncelle() {
+    const ad = { list: 'Yeni not ekle', board: 'Yeni kart ekle', calendar: 'Seçili güne görev ekle', schema: 'Yeni tablo ekle' }[currentView] || 'Ekle';
+    const b = el('fabEkle');
+    b.setAttribute('aria-label', ad); b.title = ad;
+    b.classList.remove('cekil');
+  }
+  function fabSutun(pid) {   // panoda ekranda görünen sütun (telefonda sütunlar yana kaydırılır); bulunamazsa ilk sütun
+    const wrap = el('boardWrap'), sol = wrap ? wrap.getBoundingClientRect().left : 0;
+    const gorunen = wrap ? [...wrap.querySelectorAll('.column[data-col]')].find(c => c.getBoundingClientRect().right > sol + 60) : null;
+    const id = gorunen ? gorunen.dataset.col : null;
+    return projectColumns(pid).find(c => c.id === id) || projectColumns(pid)[0] || null;
+  }
+  el('fabEkle').addEventListener('click', async () => {
+    const pid = activeProject;
+    if (currentView === 'board') {
+      let c = fabSutun(pid);
+      if (!c) { await ensureColumns(pid); renderBoard(); c = projectColumns(pid)[0]; }
+      if (c) addCardToColumn(c.id);
+    } else if (currentView === 'calendar') {
+      if (!calSel) calSel = todayStr();
+      calAddTask();
+    } else if (currentView === 'schema') {
+      el('erAddTable').click();
+    } else if (currentView === 'list') {
+      const g = el('cTitle');
+      document.querySelector('.composer').classList.add('open');
+      g.focus();   // telefonda klavye de açılır
+      g.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  });
+  // Liste, pano, takvim: aşağı kaydırınca düğme çekilir (içeriğin üstünü kapatmasın), yukarı kaydırınca döner
+  (function () {
+    const m = document.querySelector('.main');
+    let sonY = m.scrollTop;
+    m.addEventListener('scroll', () => {
+      const y = m.scrollTop, d = y - sonY;
+      if (Math.abs(d) < 8) return;
+      el('fabEkle').classList.toggle('cekil', d > 0 && y > 120);
+      sonY = y;
+    }, { passive: true });
   })();
 
   /* ---- KART: HIZLI EKLE (sütun altından) ----
@@ -8075,6 +8168,7 @@
     el('viewSchema').classList.toggle('sel', schema);
     el('viewFlow').classList.toggle('sel', flow);
     ['viewList', 'viewBoard', 'viewSchema', 'viewFlow', 'viewCal'].forEach(id => el(id).setAttribute('aria-pressed', el(id).classList.contains('sel')));
+    fabGuncelle();
     if (board) renderBoard();
     if (schema) renderSchema();
     if (flow) renderFlow();

@@ -14,7 +14,9 @@ Telefona ya da bilgisayara **uygulama olarak yüklenebilir** ve internetsiz de a
 kareli kâğıt zemin. Açık proje, seçili görünüm, arama eşleşmeleri, takvimde bugün ve çalışan adım
 fosforlu kalem sarısıyla işaretlenir.
 Telefonda görünümler ekranın altındaki sekme çubuğundadır; pencereler ve Şema / Akış'ın **Dosya** menüsü
-alttan açılır, kısa bildirimler ("dizildi · Geri al" gibi) ekranın altında görünür.
+alttan açılır, kısa bildirimler ("dizildi · Geri al" gibi) ekranın altında görünür. Sağ alttaki yuvarlak
+**+** düğmesi açık görünüme uygun şeyi ekler: Listede not, Panoda ekrandaki sütuna kart, Takvimde seçili güne görev,
+Şemada tablo (Akışta şekil şeridi zaten altta). Listeyi aşağı kaydırınca çekilir; klavye açılınca sekme çubuğu da çekilir.
 
 Bilgisayarda başlık, sekmeler, arama ve içerik **her görünümde aynı genişlikte ve aynı yerde** durur;
 Liste, Pano, Şema, Akış ve Takvim arasında geçince hiçbir şey kaymaz (Windows'ta kaydırma çubuğu çıksa
