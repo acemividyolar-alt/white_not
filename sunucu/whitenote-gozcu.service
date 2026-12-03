@@ -1,0 +1,10 @@
+# White Note: yerel gözcü (takılan sunucuyu yeniden başlatır) ve isteğe bağlı dış nabız. Ayrıntı: whitenote-gozcu.sh
+# Kurulum: sunucu/pi-guvence-kur.sh · Kayıtlar: journalctl -t WN-GOZCU -u whitenote-gozcu
+[Unit]
+Description=White Note yerel gozcu ve nabiz
+After=whitenote.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/whitenote/whitenote-gozcu.sh
+TimeoutStartSec=2min

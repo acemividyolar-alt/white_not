@@ -161,7 +161,7 @@ Yönetici hesabıyla girince ekip penceresinde **Yönetim** düğmesi çıkar:
   deneme yüzünden kilitlenen adresler / kullanıcı adları ve bot belirtisi görülen adresler durur; yönetici
   bunları erkenden kaldırabilir. Sunucu hataları da (yol ve hata iletisiyle, istek içeriği olmadan) buraya düşer.
   Kayıtlar 180 gün saklanır.
-- **E-posta:** SMTP ayarları ve test e-postası (aşağıda).
+- **E-posta:** SMTP ayarları, test e-postası ve yöneticilere giden **uyarılar** (aşağıda).
 
 Değiştiren her işlemden önce yöneticinin şifresi (iki adımlı açıksa kodu da) yeniden sorulur; onay o oturumda
 10 dakika geçerlidir. Kendi hesabını kapatamaz, kendi yöneticiliğini alamazsın; son yöneticinin hesabı kapatılamaz.
@@ -198,8 +198,8 @@ E-posta gönderimi kurulunca:
 - **"Bu sen değil misin?"** Yeni cihaz e-postasında tek kullanımlık bir bağlantı (7 gün geçerli) olur; açılıp
   onaylanınca kişinin bütün oturumları kapanır, sonra "Şifremi unuttum" ile şifresini değiştirmesi istenir.
   Bağlantı için `WN_ADRES` ayarlı olmalı (yoksa e-postada yalnız uyarı yazar).
-- Kötüye kullanıma karşı alıcı başına saatte en çok 6 kod ve ayrıca 6 bildirim, sunucu genelinde saatte 60
-  e-posta gönderilir.
+- Kötüye kullanıma karşı alıcı başına saatte en çok 6 kod, 6 bildirim ve 20 yönetici uyarısı, sunucu genelinde
+  saatte 60 e-posta gönderilir.
 
 **Kurulum:** yönetici hesabıyla **Ekip → Yönetim → E-posta**. Ayarlar veri klasöründe `eposta.json`'da durur
 (yalnız `whitenote` kullanıcısı okur); şifre bir daha gösterilmez. Kaydedince **Test e-postası gönder** ile dene.
@@ -290,8 +290,34 @@ sürüm varsa `whitenote-guncelle.sh`:
 
 1. arşivi indirir ve denetler: her şey tek klasörün altında mı, `..` ya da bağlantı (link) var mı, gerekli
    dosyalar yerinde mi, sunucu kodunda söz dizimi hatası var mı (`node --check`, `whitenote` kullanıcısıyla);
-2. uygulama klasörünü yenisiyle değiştirir ve hizmeti yeniden başlatır;
-3. sunucu 30 saniyede cevap vermezse eski sürüme geri döner; o sürüm bir daha denenmez, daha yenisi beklenir.
+2. veritabanının **anlık yedeğini** alır (`yedek/once-ZAMAN-ESKİ-YENİ.db`, denetlenir; son 10'u kalır). Yedek
+   alınamazsa (disk dolu gibi) bu sefer kurmaz, sonra yeniden dener;
+3. yeni sürümü bu yedeğin kopyasıyla ayrı bir bağlantı noktasında (8081) açıp **duman testinden** geçirir
+   (`duman-testi.js`): sayfa ve içindeki her betiğin güvenlik politikasında (CSP) yeri, `/api/durum`, `sw.js`,
+   geçici bir kullanıcıyla bulmaca + giriş, ekip kurma, çıkış. Geçmezse kurmaz; o sürüm bir daha denenmez;
+4. uygulama klasörünü yenisiyle değiştirir ve hizmeti yeniden başlatır;
+5. sunucu 30 saniyede cevap vermezse eski sürüme geri döner; o sürüm bir daha denenmez, daha yenisi beklenir.
+
+Duman testi ve anlık yedek, `wn-ortak.sh` kuruluysa yapılır (`pi-guvence-kur.sh` kurar, aşağıda). Test elle de
+çalışır: `node sunucu/duman-testi.js http://127.0.0.1:PORT VERI_KLASÖRÜ` (geçici kullanıcıyı o klasöre ekler; canlı
+veritabanında çalıştırma).
+
+### Bir güncellemeyi geri almak
+
+Yeni sürüm açıldı ama veriyi bozdu ya da bir şey ters gitti: önceki sürüm ve kurulumdan hemen önceki veri birlikte
+geri gelir.
+
+```bash
+ls -1t /var/lib/whitenote/yedek/once-*.db | head        # ad: once-ZAMAN-ESKİSÜRÜM-YENİSÜRÜM.db
+sudo systemctl disable --now whitenote-guncelle.timer    # düzeltme gelene kadar kendiliğinden güncelleme dursun
+sudo systemctl stop whitenote
+sudo -u whitenote env WN_VERI=/var/lib/whitenote node /opt/whitenote/white_not/sunucu/whitenote-sunucu.js geri-yukle /var/lib/whitenote/yedek/once-....db
+```
+
+Sonra GitHub'da `main`'i eski sürüme döndür (ya da düzeltmeyi gönder) ve zamanlayıcıyı aç
+(`sudo systemctl enable --now whitenote-guncelle.timer`): Pi `main`'deki sürümü kurup sunucuyu başlatır. Arada
+site kapalı kalır (istersen `sudo systemctl start whitenote` ile şimdiki sürümle aç). Anlık yedekten sonra
+yazılanlar kaybolur.
 
 Yalnız uygulama dosyaları değişir: veriler (`/var/lib/whitenote`), hizmet ayarları ve betiğin kurulu kopyası
 (`/usr/local/lib/whitenote/`) olduğu gibi kalır; GitHub'dan inen hiçbir şey yönetici olarak çalıştırılmaz.
@@ -318,19 +344,121 @@ sudo systemctl daemon-reload && sudo systemctl enable --now whitenote-guncelle.t
 Hizmet dosyası (`whitenote.service`) ya da betiğin kendisi değişirse bunlar kendiliğinden kurulmaz (bilerek:
 yönetici yetkisi isteyen değişiklikler elle yapılır); kurulum betiğini bir kez yeniden çalıştırmak yeter.
 
+## Güvence kurulumu (bir kez)
+
+Aşağıdaki gözcü, uyarı, bileşen ve şifreli yedek parçaları tek betikle kurulur. Depodaki `sunucu/` klasörünü Pi'ye
+kopyala ve çalıştır (tekrar çalıştırmak güvenlidir; betikler GitHub'dan değil bu kopyadan kurulur):
+
+```bash
+sudo bash sunucu/pi-guvence-kur.sh
+```
+
+Yaptığı: `age`'i kurar; betikleri `/usr/local/lib/whitenote/`'a, zamanlayıcıları systemd'ye koyar; sunucuya bellek
+sınırı (`MemoryMax=768M`: sızıntıda süreç öldürülür, systemd yeniden başlatır) ve cloudflared'e kendiliğinden
+güncelleme ekler; yedek şifreleme anahtarını üretir (özel anahtar ev klasörüne düşer: bilgisayarına al, Pi'den sil);
+hizmeti yeniden başlatıp gözcüyü, Drive yedeğini ve bileşen denetimini bir kez dener.
+
+## Gözetim ve uyarılar
+
+**Yönetici uyarı e-postaları.** E-posta kuruluysa sunucu saatte bir kendini denetler ve bir sorun başlayınca
+e-postası doğrulanmış bütün yöneticilere tek bir e-posta gönderir ("White Note uyarısı: …"); sorun bitince
+"düzeldi" e-postası gelir. Süren bir sorun en çok günde bir hatırlatılır (ayrıntısı değişirse hemen). Bakılanlar:
+
+| Uyarı | Ne zaman |
+| --- | --- |
+| Gece yedeği | yedek alınamadı ya da son yedek 30 saatten eski |
+| Drive yedeği | Drive'a gidemedi, bir sorunla gitti (ör. ikinci disk takılı değil) ya da 50 saattir gitmedi |
+| Kendiliğinden güncelleme | bir sürüm kurulamadı (duman testi dahil) ya da 2 saattir GitHub'a bakılamadı |
+| Disk | veri diskinin %85'inden fazlası dolu |
+| Yeniden başlama | sunucu bir saatte 3'ten çok yeniden başladı |
+| Sunucu hataları | bir saatte 10 ya da daha çok sunucu hatası |
+| Gözcü | gözcü takılan sunucuyu yeniden başlattı |
+| Bot / saldırı | bir saatte `WN_UYARI_BOT` (300) ya da daha çok bot / hız / kilit engeli |
+| Bileşenler | Node / cloudflared / çekirdek uyarısı (aşağıda) |
+
+Pazartesi 09:00'dan sonra bir de **haftalık özet** gider (girişler, yeni hesaplar, engeller, yedekler, disk,
+sürüm). **Yönetim → E-posta → Uyarılar**'da süren sorunlar görünür, uyarılar ve haftalık özet açılıp kapatılır,
+deneme uyarısı ve özet hemen gönderilir. Uyarılar **Kayıtlar → Sistem**'de de görünür.
+
+**Gözcü (`whitenote-gozcu.timer`, dakikada bir).** Sunucu süreci ayakta ama takılmışsa systemd bunu anlamaz.
+Gözcü `/api/durum`'a 5 saniyelik bir istek atar; art arda 3 kez cevap gelmezse hizmeti yeniden başlatır ve
+`/var/lib/whitenote-gozcu/durum.json`'a yazar (sunucu bunu görünce yöneticilere e-posta gönderir). Güncelleme ya
+da bileşen kurulumu sürerken bekler. Kayıtlar: `journalctl -t WN-GOZCU`.
+
+**Dış nabız (isteğe bağlı).** Pi'nin tamamen kapandığını (elektrik, internet, kart) Pi'nin kendisi bildiremez.
+[healthchecks.io](https://healthchecks.io) (ücretsiz) gibi bir serviste iki kontrol aç: "White Note" (süre 10 dk,
+tolerans 5 dk) ve "White Note yedek" (süre 1 gün, tolerans 2 saat). Verdikleri `https://hc-ping.com/…` adreslerini
+Pi'ye yaz:
+
+```bash
+sudo bash /usr/local/lib/whitenote/whitenote-nabiz-ayarla.sh
+```
+
+Gözcü sağlıklıyken ~5 dakikada bir ilk adrese, Drive yedeği bitince ikincisine sinyal gönderir; sinyal kesilince
+servis sana e-posta (istersen Telegram / SMS) atar. Hizmet durmuşsa ya da gözcünün yeniden başlatması 15 dakika içinde
+işe yaramadıysa hemen `/fail` gönderilir.
+
+## Bileşenler (Node, cloudflared, çekirdek)
+
+Kendiliğinden güncelleme yalnız uygulamayı yeniler. `whitenote-bilesen.timer` her gün 05:30'da gerisine bakar:
+
+- **Node.js:** aynı ana sürümde (22.x) yenisi çıktıysa nodejs.org'dan indirir, SHA-256 özetini doğrular,
+  `/usr/local/lib/nodejs/`'a açar, uygulamayı yeni Node ile veritabanının kopyasında duman testinden geçirir, sonra
+  geçer; sunucu 30 saniyede cevap vermezse eski Node'a döner. 22 → 24 gibi ana sürüm geçişi kendiliğinden yapılmaz.
+  (Node NodeSource'tan apt ile kurulduysa bu adım atlanır; apt günceller.)
+- **cloudflared:** Cloudflare deposu gece kendiliğinden güncellenir; paket yenilendiyse tünel yeniden başlatılır.
+  Tünel çalışmıyorsa uyarı olur.
+- **Çekirdek:** yeni bir çekirdek kurulu ama Pi yeniden başlatılmadıysa uyarı olur (`sudo reboot`, site 1-2 dakika
+  kapanır).
+
+Sonuç `/var/lib/whitenote-bilesen/durum.json`'da. Elle: `sudo systemctl start whitenote-bilesen` · yalnız denetim:
+`sudo WN_BILESEN_KURMA=1 /usr/local/lib/whitenote/whitenote-bilesen.sh`.
+
 ## Yedekler
 
 Her gece 03:30'da `/var/lib/whitenote/yedek/whitenote-YYYY-MM-DD.db` dosyasına yedek alınır. Yedek açılıp
 denetlenir (`PRAGMA quick_check`); bozuksa yerine konmaz ve eski yedekler silinmez, `olaylar` komutunda
 `yedek-hatasi` görünür. Son 14 günün her biri, son 8 haftanın ve son 12 ayın birer yedeği saklanır: bir şeyin
-haftalar sonra fark edilen silinmesi de geri getirilebilir. Pi'nin kartı bozulursa diye haftada bir başka bir
-diske ya da bilgisayara kopyala:
+haftalar sonra fark edilen silinmesi de geri getirilebilir.
+
+### Şifreli dış kopya (Google Drive ve ikinci disk)
+
+Her gece 04:00'te `whitenote-drive-yedek.timer` en yeni yedeği **age** ile şifreleyip Google Drive'daki
+`whitenote_yedek_kayit` klasörüne gönderir (`whitenote-GÜN.db.age`) ve Drive'daki kopyanın md5 özetini
+denetler. Drive'da son 30 günün ve son 12 ayın birer yedeği kalır. Ayrıca veritabanında olmayan ama siteyi
+ayakta tutan dosyalar (Cloudflare tünel kimliği, Drive erişimi, `eposta.json`, systemd birimleri, Pi betikleri,
+ağ ayarı …) şifreli tek bir **ayar paketi** olarak `ayar/ayar-GÜN.tar.gz.age`'e gider (son 10). Rclone'un Drive
+izni `drive.file`'dır: yalnız kendi oluşturduğu dosyaları görür.
+
+- **Anahtar.** Pi'de yalnız AÇIK anahtar durur (`/etc/whitenote-yedek/age.pub`): Pi ya da Drive hesabı ele geçse
+  de yedekler çözülemez. ÖZEL anahtar yalnız sendedir (`pi-guvence-kur.sh` üretir). Bir parola yöneticisinde ve
+  kâğıt üzerinde (ya da şifreli bir USB'de) sakla; **kaybolursa şifreli yedekler açılamaz.** Anahtarı değiştirmek
+  için `age.pub`'ı silip `pi-guvence-kur.sh`'yi yeniden çalıştır; eski yedekler eski anahtarla açılır.
+- Eski şifresiz Drive yedekleri ilk çalışmada şifrelenmiş kopyalarıyla değiştirilir, düz hâlleri Drive'ın çöp
+  kutusuna gider (30 günde silinir).
+- Sonuç `/var/lib/whitenote-yedek/durum.json`'a yazılır; yedek gitmezse ya da 50 saattir gitmediyse yöneticilere
+  uyarı e-postası gider (aşağıda).
+- Elle: `sudo systemctl start whitenote-drive-yedek` · kayıtlar: `journalctl -u whitenote-drive-yedek`.
+
+**İkinci disk (USB bellek / disk).** Aynı şifreli dosyalar evde ikinci bir diske de kopyalanabilir (son 60 gün +
+20 ayar paketi). Bir kez kurulur:
 
 ```bash
-rsync -a /var/lib/whitenote/yedek/ /media/usb/whitenote-yedek/
+lsblk -f                                         # takılan diskin adı, ör. sda1 (YANLIŞ diski seçme: biçimlendirme siler)
+sudo mkfs.ext4 -L wn-yedek /dev/sda1             # yalnız yeni / boş disk için
+sudo mkdir -p /mnt/wn-yedek
+echo 'LABEL=wn-yedek /mnt/wn-yedek ext4 defaults,nofail,x-systemd.device-timeout=10s 0 2' | sudo tee -a /etc/fstab
+sudo systemctl daemon-reload && sudo mount /mnt/wn-yedek
+echo /mnt/wn-yedek | sudo tee /etc/whitenote-yedek/ikinci-disk
+sudo systemctl start whitenote-drive-yedek       # dene: /mnt/wn-yedek/whitenote-yedek altında dosyalar olmalı
 ```
 
-Geri yüklemek için:
+`nofail` disk takılı değilken Pi'nin açılmasını engellemez. Dosyada yazan disk takılı değilse yedek yine Drive'a
+gider ama durum "uyarı" olur ve yöneticilere e-posta gelir.
+
+### Geri yüklemek
+
+Pi'deki gece yedeğinden:
 
 ```bash
 sudo systemctl stop whitenote
@@ -342,6 +470,37 @@ Etkinlik geçmişi ve kartların eski sürümleri 180 gün tutulur; gece yedeği
 
 Geri yüklemeden sonra herkesin uygulaması ekibin verilerini baştan alır. Yedekten sonra yapılan
 değişiklikler kaybolur; cihazlarda gönderilmeyi bekleyen değişiklikler ise gönderilir.
+
+Drive'daki şifreli bir yedeği çözmek için (özel anahtarın olduğu bir bilgisayarda ya da Pi'de, `age` kurulu):
+
+```bash
+age -d -i ozel-anahtar.txt -o whitenote-2026-11-05.db whitenote-2026-11-05.db.age
+```
+
+### Felaket kurtarma (Pi ya da kartı öldü)
+
+Yeni bir Pi, eskisinin yerine `kurtar.sh` ile kurulur. Gereken: Drive'daki (ya da ikinci diskteki) en yeni
+`whitenote-GÜN.db.age` ve `ayar/ayar-GÜN.tar.gz.age`, bir de özel anahtar.
+
+1. Raspberry Pi Imager ile **Raspberry Pi OS Lite (64-bit)** yaz; kullanıcı adı eskisiyle aynı olsun (`san`),
+   SSH'yi aç. Pi'yi ağa bağla. **Eski Pi'yi kapalı tut** (aynı tüneli kullanırlar).
+2. Bilgisayarda Drive'dan iki dosyayı indir, `kurtar.sh`'yi depodan al ve Pi'ye kopyala:
+   ```bash
+   scp kurtar.sh ozel-anahtar.txt whitenote-GÜN.db.age ayar-GÜN.tar.gz.age san@PI-ADRESI:
+   ```
+3. Pi'de: `sudo bash kurtar.sh ozel-anahtar.txt whitenote-GÜN.db.age ayar-GÜN.tar.gz.age`
+   (eski Pi'nin sabit adresini, Wi-Fi'sını ve adını da geri koymak için sona `--ag` ekle; sonra `sudo reboot`).
+
+Betik paketleri kurar; ayar paketini çözüp Cloudflare tünelini, Drive erişimini, e-posta ayarını, systemd
+birimlerini ve Pi betiklerini yerine koyar; Node.js 22'yi (nodejs.org, SHA-256 denetimli) ve uygulamanın GitHub'daki
+son sürümünü kurar; veritabanını geri yükler; hizmetleri açar ve siteyi içeriden ve dışarıdan dener. Bitince özel
+anahtarı Pi'den siler. Alan adı ve tünel aynı kaldığı için ziyaretçiler bir şey fark etmez; yedekten sonra yazılanlar
+kaybolur.
+
+**Bir kez prova et:** betik gerçek bir felakette ilk kez çalışmasın. Yedek bir SD kartla ikinci bir Pi'de (ya da
+eski Pi kapalıyken) sona `--tunelsiz` ekleyerek çalıştır: tünel, Drive yedeği, nabız ve kendiliğinden güncelleme
+açılmaz, site eski Pi'de kalır; yeni Pi'de `curl http://127.0.0.1:8080/api/durum` cevap veriyorsa prova tamam.
+Sonra o kartı sil (Drive erişimini ve tünel kimliğini taşır).
 
 ## Güvenlik
 

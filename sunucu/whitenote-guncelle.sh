@@ -2,8 +2,12 @@
 # =====================================================================
 # White Note — kendiliğinden güncelleme (Raspberry Pi)
 # whitenote-guncelle.timer birkaç dakikada bir çalıştırır. GitHub'daki main dalında yeni bir sürüm varsa:
-#   indirir → denetler (arşivin yapısı, gerekli dosyalar, sunucu kodunun söz dizimi) → kurar → hizmeti yeniden
-#   başlatır → sunucu 30 saniyede cevap vermezse eski sürüme geri döner (o sürüm bir daha denenmez; daha yenisi beklenir).
+#   indirir → denetler (arşivin yapısı, gerekli dosyalar, sunucu kodunun söz dizimi) → veritabanının anlık yedeğini
+#   alır → yeni sürümü bu kopyayla ayrı bir bağlantı noktasında (8081) açıp duman testinden geçirir (sayfa, güvenlik
+#   politikası, giriş, ekip, çıkış) → kurar → hizmeti yeniden başlatır → sunucu 30 saniyede cevap vermezse eski sürüme
+#   geri döner. Duman testinden geçmeyen ya da açılmayan sürüm bir daha denenmez; daha yenisi beklenir.
+#   Anlık yedek /var/lib/whitenote/yedek/once-<zaman>-<eski>-<yeni>.db olarak kalır (son 10): yeni sürüm veriyi
+#   bozarsa veriyle birlikte geri dönmek için (sunucu/README.md → "Bir güncellemeyi geri almak").
 # Yalnız uygulama dosyaları değişir (index.html, sunucu kodu, simgeler …). Veriler (/var/lib/whitenote),
 # hizmet ayarları ve bu betiğin kurulu kopyası değişmez; GitHub'dan inen hiçbir şey yönetici olarak çalıştırılmaz.
 # Açık sayfalar sunucudaki yeni sürümü görünce uygun anda kendiliğinden yenilenir (index.html: wnSurumBak).
@@ -83,7 +87,31 @@ if ! runuser -u whitenote -- "$NODE" --check "$Y/sunucu/whitenote-sunucu.js" 2>"
   olmadi "sunucu kodunda söz dizimi hatası ($(grep -m1 -E '^[A-Za-z]*Error' "$G/hata" | cut -c1-120))"
 fi
 
-# 3) Kur: yeni kopya hazırlanır, yer değiştirilir, hizmet yeniden başlar; sunucu cevap vermezse geri dönülür
+# 3) Anlık yedek ve duman testi (wn-ortak.sh kuruluysa). Yedek alınamazsa bu sefer kurulmaz, sonra yeniden denenir;
+#    duman testinden geçmezse sürüm "başarısız" sayılır ve bir daha denenmez.
+ORTAK="${WN_ORTAK:-/usr/local/lib/whitenote/wn-ortak.sh}"
+duman=""
+if [ -r "$ORTAK" ]; then
+  . "$ORTAK"
+  if [ -s "$WN_VERI/whitenote.db" ]; then
+    anlik="$WN_VERI/yedek/once-$(date +%Y%m%d-%H%M%S)-${kurulu:0:7}-${sha:0:7}.db"
+    runuser -u whitenote -- mkdir -p "$WN_VERI/yedek"
+    if ! anlik_yedek "$NODE" "$anlik" 2>"$G/hata"; then
+      echo "Anlık yedek alınamadı: $(head -c 300 "$G/hata")"
+      durum basarisiz "${sha:0:7}: kurulumdan önceki anlık yedek alınamadı (disk dolu mu?); yeniden denenecek"
+      exit 0
+    fi
+    echo "Anlık yedek: $anlik"
+    if ! duman_testi "$NODE" "$Y" "$anlik" "$G"; then
+      rm -f "$anlik"
+      olmadi "duman testi geçmedi: ${DUMAN_SONUC#GECMEDI }"
+    fi
+    case "$DUMAN_SONUC" in atlandı*) duman=" (duman testi $DUMAN_SONUC)" ;; *) duman=" (duman testi geçti)" ;; esac
+    ls -1t "$WN_VERI"/yedek/once-*.db 2>/dev/null | tail -n +11 | xargs -r rm -f --   # anlık yedeklerden son 10'u kalır
+  fi
+fi
+
+# 4) Kur: yeni kopya hazırlanır, yer değiştirilir, hizmet yeniden başlar; sunucu cevap vermezse geri dönülür
 rm -rf "$UYG.yeni" "$UYG.eski"
 cp -r "$Y" "$UYG.yeni" && chown -R whitenote: "$UYG.yeni" || { rm -rf "$UYG.yeni"; durum basarisiz "kopyalanamadı (disk dolu mu?)"; exit 1; }
 mv "$UYG" "$UYG.eski" && mv "$UYG.yeni" "$UYG" || { [ -d "$UYG" ] || mv "$UYG.eski" "$UYG"; durum basarisiz "yer değiştirilemedi"; exit 1; }
@@ -98,7 +126,7 @@ saglam() {
 if saglam; then
   rm -rf "$UYG.eski"
   echo "$sha" > "$D/kurulu"; simdi > "$D/zaman"; rm -f "$D/basarisiz"; etagYaz
-  durum tamam "${sha:0:7} kuruldu"
+  durum tamam "${sha:0:7} kuruldu$duman"
   echo "Güncellendi: ${sha:0:7}"
 else
   echo "Yeni sürüm açılmadı; eski sürüme dönülüyor. Son kayıtlar:"

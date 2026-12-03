@@ -1,0 +1,12 @@
+# White Note: Node.js (22.x yamaları), cloudflared, çekirdek denetimi. Ayrıntı: whitenote-bilesen.sh
+# Kurulum: sunucu/pi-guvence-kur.sh · Kayıtlar: journalctl -u whitenote-bilesen · Hemen dene: sudo systemctl start whitenote-bilesen
+[Unit]
+Description=White Note bilesen denetimi (Node, cloudflared, cekirdek)
+After=network-online.target whitenote.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/whitenote/whitenote-bilesen.sh
+TimeoutStartSec=40min
+Nice=10

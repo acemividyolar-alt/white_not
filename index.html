@@ -2067,6 +2067,8 @@
   .adm-engel { display: flex; align-items: center; gap: 0.6rem; font-size: 0.82rem; padding: 0.35rem 0.55rem; border-radius: var(--r); background: var(--danger-soft); margin-bottom: 0.3rem; }
   .adm-engel span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .adm-ep-durum { font-size: 0.85rem; margin: 0 0 0.7rem; }
+  .adm-uyari-satir { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin: 0.35rem 0; font-size: 0.88rem; }
+  .adm-uyari-kart small { display: block; margin-top: 0.3rem; }
   /* Bot koruması: insanların görmediği, botların doldurduğu alan (bal küpü) */
   .wn-bal { position: absolute !important; left: -10000px !important; top: auto; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
   .team-msg code { font-size: 0.85rem; background: var(--paper); border: 1px solid var(--line); border-radius: 4px; padding: 0 0.3rem; user-select: all; overflow-wrap: anywhere; }
@@ -26090,8 +26092,9 @@ service cloud.firestore {
     'sifirlama-istegi': 'Şifremi unuttum isteği', 'sifirlama-hatali': 'Hatalı sıfırlama kodu', 'sifre-sifirlandi-eposta': 'Şifresini e-postayla sıfırladı',
     'eposta-dogrulandi': 'E-postasını doğruladı', 'eposta-kaldirildi': 'E-postasını kaldırdı', 'eposta-yonetici': 'E-postası yönetici tarafından ayarlandı',
     'eposta-gonderildi': 'E-posta gönderildi', 'eposta-hatasi': 'E-posta gönderilemedi', 'eposta-test': 'Test e-postası', 'eposta-ayar': 'E-posta ayarları değişti',
-    'engel-kaldirildi': 'Engel kaldırıldı', 'kaydol': 'E-postayla hesap açtı', 'kaydol-istegi': 'Hesap açma isteği', 'kaydol-hatali': 'Hatalı hesap açma kodu', 'ayar-degisti': 'Sunucu ayarı değişti', 'kayit-indirildi': 'Kayıtlar indirildi', 'sunucu-basladi': 'Sunucu başladı', 'sunucu-hatasi': 'Sunucu hatası' };
-  const ADM_KOTU = /hatali|hatasi|kapatildi|oturumlar-kapandi|sifre-sifirlandi$|yoneticilik-alindi|kilitlendi|bot-engellendi|hiz-siniri/;
+    'engel-kaldirildi': 'Engel kaldırıldı', 'kaydol': 'E-postayla hesap açtı', 'kaydol-istegi': 'Hesap açma isteği', 'kaydol-hatali': 'Hatalı hesap açma kodu', 'ayar-degisti': 'Sunucu ayarı değişti', 'kayit-indirildi': 'Kayıtlar indirildi', 'sunucu-basladi': 'Sunucu başladı', 'sunucu-hatasi': 'Sunucu hatası',
+    'uyari': 'Yöneticilere uyarı gitti', 'uyari-duzeldi': 'Uyarı: düzeldi' };
+  const ADM_KOTU = /hatali|hatasi|kapatildi|oturumlar-kapandi|sifre-sifirlandi$|yoneticilik-alindi|kilitlendi|bot-engellendi|hiz-siniri|^uyari$/;
   const ADM_TURLER = [['', 'Hepsi'], ['kotu', 'Sorunlar'], ['giris', 'Girişler'], ['hesap', 'Hesaplar'], ['ekip', 'Ekipler'], ['yonetim', 'Yönetim'],
     ['eposta', 'E-posta'], ['bot', 'Bot / saldırı'], ['sistem', 'Sistem']];
   function admSorgu(a, csv) {   // Kayıtlar süzgeci → adres sorgusu
@@ -26154,7 +26157,26 @@ service cloud.firestore {
     h += '<div class="modal-section-label">Dene</div><form class="team-form" data-sform="adm-eposta-test" novalidate>' +
       '<input class="modal-tags-input" id="admEpTest" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="Test e-postasının gideceği adres" aria-label="Test adresi" value="' + escAttr(me.eposta || '') + '">' +
       '<button class="modal-btn" type="submit"' + srvDis() + (a.ep.kurulu ? '' : ' disabled') + '>Test e-postası gönder</button></form>';
+    if (a.uy) h += admUyariHTML(a);
     if (a.ep.kurulu) h += '<div class="team-row-acts"><button class="modal-btn danger" type="button" data-tact="srv-adm-ep-kaldir"' + srvDis() + '>E-posta ayarlarını sil</button></div>';
+    return h;
+  }
+  /* Uyarı e-postaları: sunucuda bir şey ters gidince yöneticilere giden kısa e-postalar ve isteğe bağlı haftalık özet */
+  function admUyariHTML(a) {
+    const u = a.uy, kurulu = a.ep && a.ep.kurulu;
+    const dugme = (ne, v, ad) => '<button class="modal-btn" type="button" data-tact="srv-adm-uyari" data-ne="' + ne + '" data-v="' + v + '"' + srvDis() + '>' + ad + '</button>';
+    let h = '<div class="modal-section-label">Uyarı e-postaları</div>' +
+      '<p class="team-hint">Gece yedeği alınamazsa, Drive\'a kopya gitmezse, yeni sürüm kurulamazsa, disk dolarsa, sunucu takılır ya da sık yeniden başlarsa, ' +
+      'bot saldırısı artarsa doğrulanmış e-postası olan yöneticilere kısa bir e-posta gider. Aynı uyarı 24 saatte en çok bir kez gelir; sorun geçince ' +
+      '"düzeldi" e-postası gelir. Pi tamamen kapanırsa sunucu e-posta gönderemez: bunu dışarıdaki gözcü yakalar.</p>';
+    h += '<p class="team-hint">Alıcılar: ' + (u.alicilar.length ? u.alicilar.map(x => '<b>@' + esc(x.ad || '') + '</b> (' + esc(x.eposta || '') + ')').join(', ')
+      : '<b>yok</b>: doğrulanmış e-postası olan yönetici yok. Ekip → Hesap → E-posta bölümünden adresini ekle.') + '</p>';
+    if (u.aktif.length) h += '<div class="team-card accent adm-uyari-kart"><div><b>Süren sorunlar</b></div>' + u.aktif.map(x =>
+      '<small><b>' + esc(x.ad || x.tur || '') + '</b> (' + esc(admZaman(x.ilk)) + '\'den beri): ' + esc(String(x.ayrinti || '').split('\n')[0]) + '</small>').join('') + '</div>';
+    h += '<div class="adm-uyari-satir"><span>Uyarı e-postaları: <b>' + (u.acik ? 'açık' : 'kapalı') + '</b></span>' + dugme('acik', u.acik ? '0' : '1', u.acik ? 'Kapat' : 'Aç') + '</div>' +
+      '<div class="adm-uyari-satir"><span>Haftalık özet (pazartesi sabah): <b>' + (u.haftalik ? 'açık' : 'kapalı') + '</b></span>' + dugme('haftalik', u.haftalik ? '0' : '1', u.haftalik ? 'Kapat' : 'Aç') + '</div>' +
+      '<div class="team-row-acts"><button class="modal-btn" type="button" data-tact="srv-adm-uyari-dene" data-ne="deneme"' + srvDis() + (kurulu && u.alicilar.length ? '' : ' disabled') + '>Deneme uyarısı gönder</button>' +
+      '<button class="modal-btn" type="button" data-tact="srv-adm-uyari-dene" data-ne="ozet"' + srvDis() + (kurulu && u.alicilar.length ? '' : ' disabled') + '>Haftalık özeti şimdi gönder</button></div>';
     return h;
   }
   function admKisilerHTML(a, me) {
@@ -26291,6 +26313,12 @@ service cloud.firestore {
       } else if (ne === 'eposta') {
         const r = await srvApi('GET', 'yonetim/eposta', null, 10000);
         a.ep = { kurulu: !!r.kurulu, ayar: r.ayar && typeof r.ayar === 'object' ? r.ayar : null };
+        try {   // uyarı e-postaları (eski sunucuda yoksa bölüm gösterilmez)
+          const u = await srvApi('GET', 'yonetim/uyari', null, 10000);
+          a.uy = { acik: u.acik !== false, haftalik: !!u.haftalik,
+            alicilar: (Array.isArray(u.alicilar) ? u.alicilar : []).filter(x => x && typeof x === 'object').slice(0, 50),
+            aktif: (Array.isArray(u.aktif) ? u.aktif : []).filter(x => x && typeof x === 'object').slice(0, 20) };
+        } catch (e) { a.uy = null; }
       } else {
         const r = await srvApi('GET', 'yonetim/kullanicilar', null, 10000);
         a.list = (Array.isArray(r.kullanicilar) ? r.kullanicilar : []).filter(u => u && SAFE_UID.test(u.id || ''));
@@ -26693,6 +26721,19 @@ service cloud.firestore {
       case 'srv-adm-ep-kaldir': {
         if (!confirm('E-posta ayarları silinsin mi? "Şifremi unuttum" ve e-posta bildirimleri çalışmaz.')) return;
         await admYap(() => srvApi('POST', 'yonetim/eposta', { kaldir: true }, 10000), () => { srvRefreshMe().catch(() => {}); return 'E-posta ayarları silindi.'; });
+        return;
+      }
+      case 'srv-adm-uyari': {   // uyarı e-postaları / haftalık özet aç-kapat
+        const ne = node.dataset.ne === 'haftalik' ? 'haftalik' : 'acik', ac = node.dataset.v === '1', veri = {};
+        veri[ne] = ac;
+        await admYap(() => srvApi('POST', 'yonetim/uyari', veri, 10000),
+          () => esc(ne === 'acik' ? (ac ? 'Uyarı e-postaları açıldı.' : 'Uyarı e-postaları kapatıldı: sorun olursa yalnız Yönetim → Kayıtlar\'da görünür.') : (ac ? 'Haftalık özet açıldı: her pazartesi sabah gelir.' : 'Haftalık özet kapatıldı.')));
+        return;
+      }
+      case 'srv-adm-uyari-dene': {
+        const ozetMi = node.dataset.ne === 'ozet';
+        await admYap(() => srvApi('POST', 'yonetim/uyari/deneme', { ne: ozetMi ? 'ozet' : 'deneme' }, 90000),
+          r => (ozetMi ? 'Haftalık özet' : 'Deneme uyarısı') + ' gönderildi (' + (+r.gonderilen || 0) + ' / ' + (+r.alici || 0) + ' yönetici). Gelen kutusunu (ve istenmeyen klasörünü) kontrol et.');
         return;
       }
       case 'srv-cancel-totp': sp.pending = null; tp.msg = ''; renderTeamPanel(); return;

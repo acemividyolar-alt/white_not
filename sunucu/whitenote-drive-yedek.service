@@ -1,0 +1,11 @@
+# White Note: gece yedeğini şifreleyip Google Drive'a (ve varsa ikinci diske) kopyalar. Ayrıntı: whitenote-drive-yedek.sh
+# Kayıtlar: journalctl -u whitenote-drive-yedek · Hemen dene: sudo systemctl start whitenote-drive-yedek
+[Unit]
+Description=White Note gece yedegini Google Drive'a kopyala
+After=network-online.target whitenote.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/whitenote/whitenote-drive-yedek.sh
+Nice=10

@@ -1,0 +1,10 @@
+[Unit]
+Description=White Note yedegi her gun 04:00'te Google Drive'a
+
+[Timer]
+OnCalendar=*-*-* 04:00:00
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

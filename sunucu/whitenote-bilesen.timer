@@ -1,0 +1,10 @@
+[Unit]
+Description=White Note bilesen denetimi: her gun 05:30
+
+[Timer]
+OnCalendar=*-*-* 05:30:00
+RandomizedDelaySec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

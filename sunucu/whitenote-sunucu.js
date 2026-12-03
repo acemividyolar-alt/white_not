@@ -689,14 +689,14 @@ function smtpHataMetni(e, a) {
   return (acik || ham).replace(/[\r\n]+/g, ' ').slice(0, 200);
 }
 /* Gönderir; sonucu günlüğe yazar. Hata fırlatmaz: { tamam } ya da { hata } döner.
-   tur: 'kod' (doğrulama / sıfırlama kodu, test) ya da 'bildirim' (yeni cihaz, şifre değişti, yönetici uyarısı). Alıcı başına
+   tur: 'kod' (doğrulama / sıfırlama kodu, test), 'bildirim' (yeni cihaz, şifre değişti) ya da 'uyari' (sunucu uyarıları). Alıcı başına
    saatlik sınır türe göre ayrı sayılır: biri art arda giriş yapıp bildirim ürettirerek sahibin sıfırlama kodunu engelleyemesin. */
 async function epostaGonder(kime, konu, metin, kim, ip, tur) {
   const a = epostaAyar();
   if (!a) return { hata: 'E-posta gönderimi bu sunucuda kurulu değil.' };
   kime = String(kime || '').trim();
   if (!epostaGecerli(kime)) return { hata: 'Geçersiz e-posta adresi.' };
-  if (epostaSiniri('*', 60) || epostaSiniri(kime.toLowerCase() + '|' + (tur === 'bildirim' ? 'b' : 'k'), 6)) { gunluk('eposta-hatasi', kim, ip, 'saatlik sınır: ' + kime); return { hata: 'Çok fazla e-posta gönderildi; biraz sonra yeniden dene.' }; }
+  if (epostaSiniri('*', 60) || epostaSiniri(kime.toLowerCase() + '|' + (tur === 'bildirim' ? 'b' : tur === 'uyari' ? 'u' : 'k'), tur === 'uyari' ? 20 : 6)) { gunluk('eposta-hatasi', kim, ip, 'saatlik sınır: ' + kime); return { hata: 'Çok fazla e-posta gönderildi; biraz sonra yeniden dene.' }; }
   try {
     await smtpGonder(a, kime, konu, metin + '\n\n— White Note sunucusu (' + os.hostname() + ')\nBu e-postayı sen istemediysen dikkate alma.\n');
     gunluk('eposta-gonderildi', kim, ip, kime + ' · ' + konu);
@@ -1816,7 +1816,7 @@ const OLAY_GRUPLARI = {
   yonetim: ['yonetim-onay', 'yonetim-onay-hatali', 'yonetici-yapildi', 'yoneticilik-alindi', 'oturumlar-kapandi', 'engel-kaldirildi', 'eposta-ayar', 'kayit-indirildi', 'ayar-degisti'],
   eposta: ['eposta-gonderildi', 'eposta-hatasi', 'eposta-test'],
   bot: ['bot-engellendi', 'hiz-siniri', 'kilitlendi', 'giris-hatali', 'sifirlama-hatali', 'kaydol-hatali'],
-  sistem: ['yedek', 'yedek-hatasi', 'sunucu-basladi', 'sunucu-hatasi']
+  sistem: ['yedek', 'yedek-hatasi', 'sunucu-basladi', 'sunucu-hatasi', 'uyari', 'uyari-duzeldi']
 };
 function olaySuzgeci(url) {
   const kos = [], arg = [];
@@ -1945,6 +1945,216 @@ yol('POST', new RegExp('^/api/yonetim/kullanici/' + KUL + '/eposta$'), (req, res
   Q('UPDATE kullanici SET eposta = ?, eposta_onay = ? WHERE id = ?').run(ep || null, ep ? 1 : 0, h.id);
   yonetimKaydi('eposta-yonetici', h.id, k, req, ep || 'kaldırıldı');
   json(res, 200, { tamam: true });
+});
+
+/* ---------- yöneticiye uyarı e-postaları ----------
+   Bir şey ters gidince doğrulanmış e-postası olan yöneticilere kısa bir e-posta gider: gece yedeği alınamadı, Drive'a
+   kopya gitmedi, yeni sürüm kurulamadı, disk doluyor, sunucu sık yeniden başlıyor ya da takıldı, bot saldırısı arttı,
+   Node / çekirdek güncellemesi bekliyor. Aynı uyarı 24 saatte en çok bir kez gider (ayrıntısı değişirse hemen); sorun
+   geçince "düzeldi" e-postası gelir. Saatte bir denetlenir. Yönetim → E-posta'dan kapatılır; haftalık özet açılabilir.
+   Sunucu ya da Pi tamamen kapalıysa bu e-postalar gidemez: onu dışarıdaki gözcü yakalar (README: Nabız). */
+const UYARI_SUS = GUN;
+const UYARI_BOT = Math.max(50, +process.env.WN_UYARI_BOT || 300);   // saatte bu kadar bot / hız sınırı / kilit olayı
+const UYARI_DOSYA = {   // Pi'deki betiklerin durum dosyaları (yoksa o denetim atlanır)
+  drive: process.env.WN_DRIVE_DURUM || '/var/lib/whitenote-yedek/durum.json',
+  gozcu: process.env.WN_GOZCU_DURUM || '/var/lib/whitenote-gozcu/durum.json',
+  bilesen: process.env.WN_BILESEN_DURUM || '/var/lib/whitenote-bilesen/durum.json'
+};
+const UYARI_ADLARI = { yedek: 'Gece yedeği', drive: 'Drive yedeği', guncelleme: 'Kendiliğinden güncelleme', disk: 'Disk doluyor',
+  yeniden: 'Sunucu sık yeniden başlıyor', hata: 'Sunucu hataları', gozcu: 'Sunucu takıldı', bot: 'Bot saldırısı', bilesen: 'Sistem bileşenleri' };
+const KOMUT_MODU = !!process.argv[2];   // komut satırında uyarı gönderilmez (süreç e-posta bitmeden kapanır)
+const SUNUCU_ACILIS = Date.now();
+const ayarOku = (k, v0) => { const r = Q('SELECT v FROM ayar WHERE k = ?').get(k); return r ? r.v : v0; };
+const ayarYaz = (k, v) => Q('INSERT OR REPLACE INTO ayar VALUES (?, ?)').run(k, String(v));
+const uyariAcik = () => ayarOku('uyari_kapali', '0') !== '1';
+function uyariDurum(tur) { try { return JSON.parse(ayarOku('uyari:' + tur, '') || 'null') || {}; } catch (e) { return {}; } }
+const uyariAlicilar = () => Q('SELECT * FROM kullanici WHERE yonetici = 1 AND kapali = 0 AND eposta_onay = 1 AND eposta IS NOT NULL ORDER BY ad').all();
+function durumDosyasi(f) { try { const d = JSON.parse(fs.readFileSync(f, 'utf8')); return d && typeof d === 'object' ? d : null; } catch (e) { return null; } }
+const trZaman = t => new Date(t).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' });
+async function uyariGonderHerkese(konu, govde) {
+  const L = uyariAlicilar();
+  let n = 0, son = '';
+  // 'uyari' türü: alıcının güvenlik bildirimlerinden ayrı sayılır (saatte 20), uyarılar kişinin kod / bildirim hakkını yemesin
+  for (const y of L) { const r = await epostaGonder(y.eposta, konu, govde, y.id, null, 'uyari'); if (r.tamam) n++; else son = r.hata; }
+  return { gonderilen: n, alici: L.length, hata: L.length ? son : 'Doğrulanmış e-postası olan yönetici yok (Ekip → Hesap → E-posta).' };
+}
+/* Sorun sürüyor: tur başına 24 saatte bir (ayrıntı değişirse hemen). Durumu yazar; gönderilecekse { tur, ayrinti } döner.
+   tekSefer: olup biten bir olay (gözcü); "süren sorun" sayılmaz. */
+function uyarHazirla(tur, ayrinti, tekSefer) {
+  const d = uyariDurum(tur), s = Date.now(), oz = ozet(ayrinti).slice(0, 12);
+  const gonder = !d.aktif || d.oz !== oz || s - (d.son || 0) >= UYARI_SUS;
+  ayarYaz('uyari:' + tur, JSON.stringify({ aktif: !tekSefer, ilk: d.aktif ? d.ilk || s : s, son: gonder ? s : d.son, oz, ayrinti: String(ayrinti).slice(0, 400) }));
+  if (!gonder) return null;
+  gunluk('uyari', null, null, tur + ': ' + String(ayrinti).slice(0, 200));
+  return { tur, ayrinti: String(ayrinti), tekSefer };
+}
+function duzeldiHazirla(tur) {
+  const d = uyariDurum(tur);
+  if (!d.aktif) return null;
+  ayarYaz('uyari:' + tur, JSON.stringify({ aktif: false, ilk: d.ilk, son: d.son, cozuldu: Date.now(), ayrinti: d.ayrinti }));
+  gunluk('uyari-duzeldi', null, null, tur);
+  return { tur, ayrinti: d.ayrinti || UYARI_ADLARI[tur], ilk: d.ilk || d.son || Date.now() };
+}
+/* Aynı denetimde çıkan uyarılar ve düzelenler tek e-postada gider */
+async function uyariPaketi(sorunlar, duzelenler) {
+  if (KOMUT_MODU || !uyariAcik() || (!sorunlar.length && !duzelenler.length)) return null;
+  const konu = sorunlar.length === 1 && !duzelenler.length ? 'White Note uyarısı: ' + UYARI_ADLARI[sorunlar[0].tur]
+    : !sorunlar.length && duzelenler.length === 1 ? 'White Note: düzeldi — ' + UYARI_ADLARI[duzelenler[0].tur]
+    : 'White Note: ' + [sorunlar.length ? sorunlar.length + ' uyarı' : '', duzelenler.length ? duzelenler.length + ' sorun düzeldi' : ''].filter(Boolean).join(', ');
+  let govde = 'Merhaba,\n\n';
+  if (sorunlar.length) govde += sorunlar.map(x => (sorunlar.length > 1 || duzelenler.length ? '■ ' + UYARI_ADLARI[x.tur] + '\n' : '') + x.ayrinti).join('\n\n') + '\n\n';
+  if (duzelenler.length) govde += duzelenler.map(x => '✓ Düzeldi: ' + UYARI_ADLARI[x.tur] + ' (' + trZaman(x.ilk) + "'den beri sürüyordu)\n" + String(x.ayrinti).split('\n')[0]).join('\n\n') + '\n\n';
+  govde += 'Sunucu: ' + (AYAR.adres || os.hostname()) + ' · ' + trZaman(Date.now()) +
+    (sorunlar.some(x => !x.tekSefer) ? '\nSüren bir sorun 24 saatte bir yeniden bildirilir; düzelince ayrıca haber verilir.' : '') + '\nAyrıntı: Yönetim → Kayıtlar.';
+  return uyariGonderHerkese(konu, govde);
+}
+async function uyar(tur, ayrinti) {   // tek bir olay (ör. gece yedeği alınamadı): hemen
+  if (KOMUT_MODU) return;
+  const x = uyarHazirla(tur, ayrinti);
+  if (x) await uyariPaketi([x], []);
+}
+async function duzeldi(tur) {
+  if (KOMUT_MODU) return;
+  const x = duzeldiHazirla(tur);
+  if (x) await uyariPaketi([], [x]);
+}
+function sonYedekZamani() {
+  try {
+    const k = path.join(AYAR.veri, 'yedek'), L = fs.readdirSync(k).filter(f => YEDEK_AD.test(f)).sort();
+    return L.length ? fs.statSync(path.join(k, L[L.length - 1])).mtimeMs : 0;
+  } catch (e) { return 0; }
+}
+const olaySay = (olaylar, ms) => Q('SELECT COUNT(*) AS n FROM gunluk WHERE zaman > ? AND olay IN (' + olaylar.map(() => '?').join(',') + ')').get(Date.now() - ms, ...olaylar).n;
+function diskDurumu() {
+  try { const st = fs.statfsSync(AYAR.veri); return { dolu: 1 - st.bavail / st.blocks, bos: st.bavail * st.bsize }; } catch (e) { return null; }
+}
+/* Şu anki sorunlar: { tur: ayrıntı } */
+function uyariSorunlari() {
+  const s = Date.now(), sorun = {};
+  // 1) Gece yedeği: son deneme hatalıysa ya da en yeni yedek 30 saatten eskiyse
+  const sy = sonYedekZamani(), sonHata = Q("SELECT zaman, ayrinti FROM gunluk WHERE olay = 'yedek-hatasi' ORDER BY zaman DESC LIMIT 1").get();
+  if (sonHata && sonHata.zaman > sy) sorun.yedek = 'Gece yedeği alınamadı (' + trZaman(sonHata.zaman) + '): ' + sonHata.ayrinti;
+  else if (s - (sy || SUNUCU_ACILIS) > 30 * SAAT) sorun.yedek = 'Son gece yedeği ' + (sy ? trZaman(sy) + ' tarihli' : 'hiç alınmamış') + '; 30 saattir yeni yedek yok (yedek her gece 03:30\'da, sunucu açıkken alınır).';
+  // 2) Drive kopyası (Pi'deki whitenote-drive-yedek)
+  const dr = durumDosyasi(UYARI_DOSYA.drive);
+  if (dr) {
+    const z = (+dr.zaman || 0) * 1000;
+    if (dr.durum === 'uyari') sorun.drive = "Gece yedeği Drive'a gitti ama bir sorun var (" + trZaman(z) + '): ' + String(dr.mesaj || '').slice(0, 200);
+    else if (dr.durum !== 'tamam') sorun.drive = "Gece yedeği Drive'a kopyalanamadı (" + trZaman(z) + '): ' + String(dr.mesaj || '').slice(0, 200) + '\nKayıtlar: journalctl -u whitenote-drive-yedek';
+    else if (s - z > 50 * SAAT) sorun.drive = "2 gündür Drive'a yedek gitmedi (son: " + trZaman(z) + '). Zamanlayıcı: systemctl status whitenote-drive-yedek.timer';
+  }
+  // 3) Kendiliğinden güncelleme
+  const g = guncellemeDurumu();
+  if (g) {
+    if (g.durum === 'basarisiz') sorun.guncelleme = "GitHub'daki yeni sürüm kurulamadı; site önceki sürümle (" + g.surum.slice(0, 7) + ') çalışıyor.\n' + g.mesaj + '\nKayıtlar: journalctl -u whitenote-guncelle';
+    else if (g.denetim && s - g.denetim * 1000 > 2 * SAAT) sorun.guncelleme = 'Kendiliğinden güncelleme ' + trZaman(g.denetim * 1000) + "'den beri çalışmadı (whitenote-guncelle.timer durmuş olabilir).";
+  }
+  // 4) Disk
+  const dk = diskDurumu();
+  if (dk && dk.dolu > 0.85) sorun.disk = 'Veri diski %' + Math.round(dk.dolu * 100) + ' dolu (boş ' + (dk.bos / 1e9).toFixed(1) + ' GB).';
+  // 5) Yeniden başlama, sunucu hataları
+  const nb = olaySay(['sunucu-basladi'], SAAT);
+  if (nb > 3) sorun.yeniden = 'Sunucu son bir saatte ' + nb + ' kez yeniden başladı. Kayıtlar: journalctl -u whitenote';
+  const nh = olaySay(['sunucu-hatasi'], SAAT);
+  if (nh >= 10) { const x = Q("SELECT ayrinti FROM gunluk WHERE olay = 'sunucu-hatasi' ORDER BY zaman DESC LIMIT 1").get(); sorun.hata = 'Son bir saatte ' + nh + ' sunucu hatası. Sonuncusu: ' + (x ? x.ayrinti : ''); }
+  // 6) Bot saldırısı
+  const nbot = olaySay(['bot-engellendi', 'hiz-siniri', 'kilitlendi'], SAAT);
+  if (nbot >= UYARI_BOT) sorun.bot = 'Son bir saatte ' + nbot + ' bot / hız sınırı / kilit olayı. Yönetim → Kayıtlar → Bot ve Engeller.';
+  // 7) Node, cloudflared, çekirdek (Pi'deki whitenote-bilesen)
+  const bl = durumDosyasi(UYARI_DOSYA.bilesen);
+  if (bl && bl.uyari) sorun.bilesen = String(bl.uyari).replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').slice(0, 400);
+  return sorun;
+}
+let uyariSuruyor = false;
+async function uyariDenetle() {
+  if (uyariSuruyor) return;
+  uyariSuruyor = true;
+  try {
+    const sorun = uyariSorunlari(), gidecek = [], duzelen = [];
+    for (const tur of Object.keys(UYARI_ADLARI)) {
+      if (tur === 'gozcu') continue;
+      const x = sorun[tur] ? uyarHazirla(tur, sorun[tur]) : duzeldiHazirla(tur);
+      if (x) (sorun[tur] ? gidecek : duzelen).push(x);
+    }
+    // Yerel gözcü sunucuyu takıldığı için yeniden başlattıysa (whitenote-gozcu): olay başına bir kez
+    const gz = durumDosyasi(UYARI_DOSYA.gozcu);
+    if (gz && +gz.son > +ayarOku('gozcu_gorulen', '0')) {
+      ayarYaz('gozcu_gorulen', Math.floor(+gz.son));
+      const x = uyarHazirla('gozcu', 'Sunucu ' + trZaman(+gz.son * 1000) + ' sularında 3 dakika boyunca cevap vermedi; yerel gözcü yeniden başlattı' +
+        (+gz.sayi > 1 ? ' (şimdiye kadar ' + Math.floor(+gz.sayi) + ' kez)' : '') + '. Kayıtlar: journalctl -u whitenote --since "1 hour ago"', true);
+      if (x) gidecek.push(x);
+    }
+    await uyariPaketi(gidecek, duzelen);
+    await haftalikOzet(false);
+  } catch (e) { console.error('Uyarı denetimi:', e); }
+  finally { uyariSuruyor = false; }
+}
+/* Haftalık özet (isteğe bağlı): pazartesi 09:00'dan sonraki ilk denetimde */
+function haftalikMetin() {
+  const s = Date.now(), H = 7 * GUN;
+  const n = sql => Q(sql).get(s - H).n;
+  const kul = Q('SELECT COUNT(*) AS n FROM kullanici WHERE kapali = 0').get().n;
+  const yeniKul = n('SELECT COUNT(*) AS n FROM kullanici WHERE olusturma > ?');
+  const aktif = n("SELECT COUNT(DISTINCT kim) AS n FROM gunluk WHERE olay = 'giris' AND zaman > ?");
+  const ekip = Q('SELECT COUNT(*) AS n FROM ekip').get().n, kayit = Q('SELECT COUNT(*) AS n FROM kayit WHERE d IS NOT NULL').get().n;
+  let vt = 0; for (const ek of ['', '-wal']) { try { vt += fs.statSync(VERITABANI + ek).size; } catch (e) {} }
+  const dk = diskDurumu(), sy = sonYedekZamani(), dr = durumDosyasi(UYARI_DOSYA.drive), g = guncellemeDurumu();
+  const say = (...o) => olaySay(o, H);
+  const aktifUyari = Object.keys(UYARI_ADLARI).map(t => [t, uyariDurum(t)]).filter(([, d]) => d.aktif);
+  return 'Merhaba,\n\nWhite Note sunucusunun son 7 günü:\n\n' +
+    'Kullanıcılar: ' + kul + ' (bu hafta ' + yeniKul + ' yeni, ' + aktif + ' kişi giriş yaptı)\n' +
+    'Ekipler: ' + ekip + ' · kayıt: ' + kayit + ' · veritabanı ' + (vt / 1e6).toFixed(1) + ' MB\n' +
+    'Disk: ' + (dk ? '%' + Math.round(dk.dolu * 100) + ' dolu, ' + (dk.bos / 1e9).toFixed(1) + ' GB boş' : 'bilinmiyor') + '\n' +
+    'Gece yedeği: ' + (sy ? 'son ' + trZaman(sy) : 'yok') + (say('yedek-hatasi') ? ' · bu hafta ' + say('yedek-hatasi') + ' hata' : '') + '\n' +
+    "Drive'a kopya: " + (dr ? dr.durum + ' (' + trZaman((+dr.zaman || 0) * 1000) + ') ' + String(dr.mesaj || '').slice(0, 120) : 'kurulu değil') + '\n' +
+    'Uygulama sürümü: ' + (g ? g.surum.slice(0, 7) + (g.zaman ? ' (' + trZaman(g.zaman * 1000) + ' kuruldu)' : '') + (g.durum !== 'tamam' ? ' · ' + g.durum : '') : 'bilinmiyor') + '\n\n' +
+    'Güvenlik: ' + say('giris') + ' giriş, ' + say('giris-hatali', 'totp-hatali') + ' hatalı giriş, ' + say('kilitlendi') + ' kilit, ' +
+    say('bot-engellendi', 'hiz-siniri') + ' engellenen bot / hız isteği\n' +
+    'Sunucu: ' + say('sunucu-basladi') + ' kez başladı, ' + say('sunucu-hatasi') + ' hata, ' + say('uyari') + ' uyarı\n\n' +
+    (aktifUyari.length ? 'Süren sorunlar:\n' + aktifUyari.map(([t, d]) => '- ' + UYARI_ADLARI[t] + ': ' + String(d.ayrinti || '').split('\n')[0]).join('\n') : 'Süren bir sorun yok.') +
+    '\n\nBu özeti Yönetim → E-posta → Uyarı e-postaları bölümünden kapatabilirsin.';
+}
+async function haftalikOzet(zorla) {
+  if (!zorla) {
+    if (KOMUT_MODU || ayarOku('uyari_haftalik', '0') !== '1' || !uyariAcik()) return null;
+    const d = new Date(), gun = Math.floor((Date.now() - d.getTimezoneOffset() * 60000) / GUN), hafta = Math.floor((gun + 3) / 7);   // pazartesi başlar
+    if (d.getDay() !== 1 || d.getHours() < 9 || +ayarOku('haftalik_son', '0') === hafta) return null;
+    ayarYaz('haftalik_son', hafta);
+  }
+  return uyariGonderHerkese('White Note haftalık özet · ' + new Date().toLocaleDateString('tr-TR'), haftalikMetin());
+}
+{
+  const aralik = Math.max(5000, +process.env.WN_UYARI_ARALIK || SAAT);   // denemede kısaltılabilir
+  if (!KOMUT_MODU) setTimeout(() => { uyariDenetle(); setInterval(uyariDenetle, aralik).unref(); }, Math.min(3 * 60000, aralik)).unref();
+}
+
+yol('GET', /^\/api\/yonetim\/uyari$/, (req, res, p, b, k) => {
+  if (yoneticiDegil(res, k)) return;
+  const aktif = Object.keys(UYARI_ADLARI).map(t => Object.assign({ tur: t, ad: UYARI_ADLARI[t] }, uyariDurum(t))).filter(d => d.aktif)
+    .map(d => ({ tur: d.tur, ad: d.ad, ayrinti: d.ayrinti || '', ilk: d.ilk || 0, son: d.son || 0 }));
+  json(res, 200, { acik: uyariAcik(), haftalik: ayarOku('uyari_haftalik', '0') === '1', epostaKurulu: !!epostaAyar(), botEsik: UYARI_BOT,
+    alicilar: uyariAlicilar().map(y => ({ ad: y.ad, eposta: y.eposta })), aktif });
+});
+yol('POST', /^\/api\/yonetim\/uyari$/, (req, res, p, b, k) => {
+  if (yoneticiDegil(res, k, true)) return;
+  if (typeof b.acik !== 'boolean' && typeof b.haftalik !== 'boolean') return hata(res, 400, 'Geçersiz istek.');
+  const ne = [];
+  if (typeof b.acik === 'boolean') { ayarYaz('uyari_kapali', b.acik ? '0' : '1'); ne.push('uyarı e-postaları ' + (b.acik ? 'açıldı' : 'kapatıldı')); }
+  if (typeof b.haftalik === 'boolean') { ayarYaz('uyari_haftalik', b.haftalik ? '1' : '0'); ne.push('haftalık özet ' + (b.haftalik ? 'açıldı' : 'kapatıldı')); }
+  yonetimKaydi('ayar-degisti', null, k, req, ne.join(', '));
+  json(res, 200, { tamam: true, acik: uyariAcik(), haftalik: ayarOku('uyari_haftalik', '0') === '1' });
+});
+/* Deneme: { ne: 'deneme' } kısa bir deneme uyarısı, { ne: 'ozet' } haftalık özetin şimdiki hâli; bütün alıcılara hemen gider */
+yol('POST', /^\/api\/yonetim\/uyari\/deneme$/, async (req, res, p, b, k) => {
+  if (yoneticiDegil(res, k, true)) return;
+  if (!epostaAyar()) return hata(res, 409, 'Önce e-posta gönderimini kur (bu sayfanın üstü).');
+  const r = b.ne === 'ozet' ? await haftalikOzet(true)
+    : await uyariGonderHerkese('White Note uyarısı: deneme', 'Merhaba,\n\nBu bir deneme uyarısı (gönderen yönetici: @' + k.ad + '). Sunucuda bir sorun olursa ' +
+      'bu adrese buna benzer kısa bir e-posta gelir; sorun geçince "düzeldi" e-postası gelir.\n\nŞu an süren sorunlar: ' +
+      (Object.values(uyariSorunlari()).map(x => '\n- ' + String(x).split('\n')[0]).join('') || 'yok.'));
+  yonetimKaydi('ayar-degisti', null, k, req, (b.ne === 'ozet' ? 'haftalık özet' : 'deneme uyarısı') + ' gönderildi: ' + r.gonderilen + '/' + r.alici);
+  if (!r.gonderilen) return hata(res, 502, r.hata || 'Gönderilemedi.');
+  json(res, 200, r);
 });
 
 const TURLER = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -2105,9 +2315,11 @@ function yedekAl() {
     fs.rmSync(gecici, { force: true });
     console.error('Yedek alınamadı:', e.message);
     gunluk('yedek-hatasi', null, null, e.message);
+    uyar('yedek', 'Gece yedeği alınamadı (' + trZaman(Date.now()) + '): ' + e.message).catch(() => {});
     return null;
   }
   gunluk('yedek', null, null, path.basename(hedef) + ' ' + Math.round(fs.statSync(hedef).size / 1024) + ' KB');
+  duzeldi('yedek').catch(() => {});
   const tut = saklanacakYedekler(fs.readdirSync(klasor));
   for (const f of fs.readdirSync(klasor)) if (YEDEK_AD.test(f) && !tut.has(f)) fs.rmSync(path.join(klasor, f), { force: true });
   // 90 günden eski silme izleri ve süresi dolan oturum / davetler temizlenir. Silme izi temizlenen ekiplerde

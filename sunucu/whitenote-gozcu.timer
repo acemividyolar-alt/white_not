@@ -1,0 +1,10 @@
+[Unit]
+Description=White Note yerel gozcu: dakikada bir
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=1min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target
