@@ -2068,6 +2068,37 @@
   .adm-engel span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .adm-ep-durum { font-size: 0.85rem; margin: 0 0 0.7rem; }
   .adm-uyari-satir { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin: 0.35rem 0; font-size: 0.88rem; }
+  .grade-modal { max-width: 780px; width: 100%; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .gr-top { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; margin-bottom: 0.8rem; }
+  .gr-ders { border: 1px solid var(--line); border-radius: var(--r); padding: 0.6rem 0.7rem; margin-bottom: 0.7rem; background: var(--paper); }
+  .gr-ders-bas { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+  .gr-ders-bas .gr-ad { flex: 1 1 11rem; font-weight: 600; }
+  .gr-in { height: var(--ctl-h); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--paper); color: var(--ink); padding: 0 0.5rem; font: inherit; min-width: 0; }
+  .gr-in:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .gr-in.sayi { width: 4.4rem; text-align: right; font-variant-numeric: tabular-nums; }
+  .gr-lbl { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; color: var(--muted); }
+  .gr-kalem { width: 100%; border-collapse: collapse; margin: 0.5rem 0 0.3rem; }
+  .gr-kalem th { font-size: 0.75rem; color: var(--muted); font-weight: 600; text-align: left; padding: 0 0.3rem 0.2rem; }
+  .gr-kalem td { padding: 0.15rem 0.3rem; }
+  .gr-kalem td:first-child { width: 100%; }
+  .gr-kalem td:first-child .gr-in { width: 100%; }
+  .gr-x { border: 0; background: none; color: var(--muted); font-size: 1.15rem; cursor: pointer; width: 2rem; height: 2rem; border-radius: var(--r-sm); flex-shrink: 0; }
+  .gr-x:hover, .gr-x:focus-visible { background: var(--danger-soft); color: var(--danger); }
+  .gr-ders-alt { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; align-items: center; }
+  .gr-sonuc { margin-top: 0.55rem; font-size: 0.9rem; line-height: 1.55; }
+  .gr-sonuc b { font-variant-numeric: tabular-nums; }
+  .gr-sonuc .iyi { color: var(--green); font-weight: 600; }
+  .gr-sonuc .kotu { color: var(--danger); font-weight: 600; }
+  .gr-sonuc .soluk { color: var(--muted); }
+  .gr-ekle { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.8rem; }
+  .gr-ozet { border-radius: var(--r); background: var(--accent-soft); padding: 0.7rem 0.85rem; margin-bottom: 0.8rem; line-height: 1.6; }
+  .gr-ozet b { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+  .gr-harf { margin-bottom: 0.6rem; }
+  .gr-harf summary { cursor: pointer; font-weight: 600; padding: 0.3rem 0; }
+  .gr-harf table { border-collapse: collapse; margin: 0.3rem 0 0.5rem; }
+  .gr-harf td { padding: 0.15rem 0.3rem; }
+  .gr-not { font-size: 0.8rem; color: var(--muted); margin: 0.4rem 0 0.8rem; }
   .hat-row { flex-wrap: wrap; align-items: center; gap: 0.4rem; }
   .hat-list { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; }
   .hat-chip { display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.15rem 0.2rem 0.15rem 0.55rem; border-radius: 999px;
@@ -3391,6 +3422,21 @@
 </div>
 
 <!-- ===================================================================
+     NOT ORTALAMASI: ders notları, "finalden kaç almalıyım?", harf notu, dönem / genel ortalama.
+     Notlar yalnız bu cihazda durur (ekibe, GitHub'a, sunucuya gitmez).
+     =================================================================== -->
+<div class="modal-overlay" id="gradeModal">
+  <div class="modal grade-modal" role="dialog" aria-modal="true" aria-labelledby="grTitle">
+    <div class="modal-head">
+      <div class="modal-heading" id="grTitle">Not ortalaması</div>
+      <button class="modal-close" id="grClose" aria-label="Kapat">&times;</button>
+    </div>
+    <div class="modal-body" id="grBody"></div>
+  </div>
+</div>
+<datalist id="grDersAdlari"></datalist>
+
+<!-- ===================================================================
      TAKVİM DOSYASI (.ics) İÇE AKTAR
      =================================================================== -->
 <div class="modal-overlay" id="icsModal">
@@ -4489,6 +4535,7 @@
     add('Şema: Ödev çıktısı / veri sözlüğü…', schema(() => openErHw()), '', 'yazdır pdf sözlük');
     const cal = m => async () => { await setView('calendar'); setCalMode(m); };
     add('Takvim: Ders programı', cal('tt'), '', 'ders saat okul');
+    add('Not ortalaması hesapla (vize, final, harf notu)…', () => grAc(), '', 'not ortalama vize final agno gno harf ders kredi finalden kaç');
     add('Takvim: Gün görünümü', cal('day'), '', 'bugün saat');
     add('Her yerde ara (not, görev, tablo, akış)', () => openGs(''), IS_MAC ? '⌘K' : 'Ctrl+K', 'arama bul');
     if (cloud.on && cloud.ready) {
@@ -7282,6 +7329,205 @@
     else if (drop.min != null && (kind === 'chip' || drop.min !== orig)) await calApplyMove(it, null, { time: minT(drop.min) });
     else renderCalendar();
   }
+  /* ---- NOT ORTALAMASI (020) ----
+     Ders notları (değerlendirme + ağırlık + not), ders ortalaması ve harf notu, "kalanlardan en az kaç almalıyım?"
+     (geçmek ve üst harfler için; final barajı dahil), dönem ve genel ortalama (üniversitede krediyle ağırlıklı 4'lük,
+     lisede haftalık ders saatiyle ağırlıklı 100'lük). Notlar kişiseldir: yalnız bu cihazda (pref:notlar) durur;
+     ekibe, GitHub'a ya da sunucuya gitmez. Harf tablosu ve geçme notu düzenlenir; resmî hesap değildir. */
+  const GR_ANAHTAR = 'pref:notlar';
+  let grData = null, grKayitZam = null;
+  function grVarsayilanHarf(sistem) {
+    return (sistem === 'lise' ? [[85, 'Pekiyi', 5], [70, 'İyi', 4], [60, 'Orta', 3], [50, 'Geçer', 2], [0, 'Geçmez', 1]]
+      : [[90, 'AA', 4], [85, 'BA', 3.5], [80, 'BB', 3], [75, 'CB', 2.5], [70, 'CC', 2], [65, 'DC', 1.5], [60, 'DD', 1], [50, 'FD', 0.5], [0, 'FF', 0]]).map(x => x.slice());
+  }
+  function grSayi(v, min, max) {
+    const n = typeof v === 'number' ? v : parseFloat(String(v == null ? '' : v).replace(',', '.'));
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : null;
+  }
+  function grMetin(v, n) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n || 40); }
+  function grSay(n, k) { return n == null ? '—' : n.toLocaleString('tr-TR', { maximumFractionDigits: k == null ? 2 : k }); }
+  function grSay2(n) { return n == null ? '—' : n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function grDonemAdi() { const d = new Date(), y = d.getFullYear(), m = d.getMonth(); return m >= 8 ? y + '-' + (y + 1) + ' Güz' : m === 0 ? (y - 1) + '-' + y + ' Güz' : (y - 1) + '-' + y + ' Bahar'; }
+  function grKalip(sistem) { return sistem === 'lise' ? [['1. Yazılı', 1], ['2. Yazılı', 1], ['Performans', 1]] : [['Vize', 40], ['Final', 60]]; }
+  function grYeniDers(ad, sistem, kredi) {
+    return { id: uid(), ad: grMetin(ad), kredi: kredi || (sistem === 'lise' ? 2 : 3), gecme: sistem === 'lise' ? 50 : 60, baraj: null,
+             kalemler: grKalip(sistem).map(([a, w]) => ({ ad: a, w: w, p: null })) };
+  }
+  function grYeniDonem(ad) { return { id: uid(), ad: grMetin(ad) || 'Dönem', dersler: [] }; }
+  function grTemizle(d) {
+    d = d && typeof d === 'object' ? d : {};
+    const harf = {};
+    for (const st of ['uni', 'lise']) {
+      const h = d.harf && Array.isArray(d.harf[st]) ? d.harf[st] : [];
+      const t = h.filter(x => Array.isArray(x)).slice(0, 15).map(x => [grSayi(x[0], 0, 100), grMetin(x[1], 12), grSayi(x[2], 0, 10)])
+        .filter(x => x[0] != null && x[1] && x[2] != null);
+      harf[st] = t.length ? t.sort((a, b) => b[0] - a[0]) : grVarsayilanHarf(st);
+    }
+    const donemler = (Array.isArray(d.donemler) ? d.donemler : []).filter(x => x && typeof x === 'object').slice(0, 24).map(x => ({
+      id: SAFE_ID.test(x.id) ? x.id : uid(), ad: grMetin(x.ad) || 'Dönem',
+      dersler: (Array.isArray(x.dersler) ? x.dersler : []).filter(y => y && typeof y === 'object').slice(0, 30).map(y => ({
+        id: SAFE_ID.test(y.id) ? y.id : uid(), ad: grMetin(y.ad), kredi: grSayi(y.kredi, 0, 60) ?? 0, gecme: grSayi(y.gecme, 0, 100) ?? 50,
+        baraj: grSayi(y.baraj, 0, 100) || null,
+        kalemler: (Array.isArray(y.kalemler) ? y.kalemler : []).filter(z => z && typeof z === 'object').slice(0, 12)
+          .map(z => ({ ad: grMetin(z.ad, 30), w: grSayi(z.w, 0, 1000) ?? 0, p: grSayi(z.p, 0, 100) }))
+      }))
+    }));
+    if (!donemler.length) donemler.push(grYeniDonem(grDonemAdi()));
+    return { sistem: d.sistem === 'lise' ? 'lise' : 'uni', harf: harf, donemler: donemler,
+             aktif: donemler.some(x => x.id === d.aktif) ? d.aktif : donemler[donemler.length - 1].id };
+  }
+  function grKaydet(hemen) {
+    clearTimeout(grKayitZam);
+    const yaz = () => localSet(GR_ANAHTAR, JSON.stringify(grData));
+    if (hemen) yaz(); else grKayitZam = setTimeout(yaz, 300);
+  }
+  function grAktif() { return grData.donemler.find(x => x.id === grData.aktif) || grData.donemler[0]; }
+  function grTablo() { return grData.harf[grData.sistem].slice().sort((a, b) => b[0] - a[0]); }
+  function grHarf(ort) { const t = grTablo(); return t.find(x => ort >= x[0] - 1e-9) || t[t.length - 1]; }
+  function grDersHarf(h) { const t = grTablo(); return h.barajAlti ? t[t.length - 1] : grHarf(h.ort); }   // barajın altı: en alt harf
+  /* Bir dersin hesabı. Kalan (notu girilmemiş) değerlendirmelerin hepsinden aynı not alındığı varsayılır;
+     final barajı son değerlendirmeye uygulanır. */
+  function grHesap(d) {
+    const ks = d.kalemler.filter(k => k.w > 0), W = ks.reduce((a, k) => a + k.w, 0);
+    if (!W) return { W: 0 };
+    const bil = ks.filter(k => k.p != null), kW = bil.reduce((a, k) => a + k.w, 0), kP = bil.reduce((a, k) => a + k.w * k.p, 0);
+    const son = ks[ks.length - 1], tamam = bil.length === ks.length, ort = tamam ? kP / W : null;
+    return {
+      W: W, kW: kW, tamam: tamam, ort: ort, simdiye: kW ? kP / kW : null,
+      kalan: ks.filter(k => k.p == null).map(k => k.ad || 'adsız'),
+      barajAlti: !!(d.baraj && son.p != null && son.p < d.baraj),
+      gecti: tamam ? ort >= d.gecme - 1e-9 && !(d.baraj && son.p < d.baraj) : null,
+      gerek: hedef => {   // kalanların her birinden en az (yukarı yuvarlanmış)
+        let x = (hedef * W - kP) / (W - kW);
+        if (d.baraj && son.p == null) x = Math.max(x, d.baraj);
+        return Math.max(0, Math.ceil(x - 1e-9));
+      }
+    };
+  }
+  function grHedefler(d) {   // geçme notu ve üstündeki birkaç harf: [[ad, puan]]
+    const ust = grTablo().filter(x => x[0] > d.gecme);
+    const sec = ust.length <= 4 ? ust : ust.filter((x, k) => k % 2 === 0);
+    return [['geçmek', d.gecme]].concat(sec.reverse().map(x => [x[1], x[0]]));
+  }
+  function grSonucHTML(d) {
+    const h = grHesap(d);
+    if (!h.W) return '<span class="soluk">Değerlendirmelere ağırlık yaz (ör. Vize 40, Final 60).</span>';
+    if (h.tamam) {
+      const hf = grDersHarf(h);
+      return 'Ortalama <b>' + grSay(h.ort) + '</b> · ' + esc(hf[1]) + (grData.sistem === 'uni' ? ' (' + grSay2(hf[2]) + ')' : '') + ' · ' +
+        (h.gecti ? '<span class="iyi">Geçti</span>' : '<span class="kotu">Kaldı' + (h.barajAlti ? ' (final barajı ' + grSay(d.baraj) + ' altında)' : '') + '</span>');
+    }
+    const kalan = h.kalan.join(', ');
+    const hedef = grHedefler(d).map(([ad, p]) => {
+      const x = h.gerek(p);
+      return ad + ' için <b>' + (x > 100 ? 'olmaz' : x === 0 ? 'garanti' : x) + '</b>';
+    }).join(' · ');
+    return (h.simdiye != null ? 'Şu ana kadar <b>' + grSay(h.simdiye) + '</b> <span class="soluk">(girilen ağırlık: %' + grSay(h.kW / h.W * 100, 0) + ')</span><br>' : '') +
+      esc(kalan) + (h.kalan.length > 1 ? ' (her biri)' : '') + ' en az: ' + hedef;
+  }
+  function grOzetHesap(dersler) {
+    let K = 0, T = 0, n = 0, eksik = 0, kalan = 0;
+    for (const d of dersler) {
+      const h = grHesap(d);
+      if (!h.W) continue;
+      if (!h.tamam) { eksik++; continue; }
+      if (!h.gecti) kalan++;
+      if (!(d.kredi > 0)) continue;
+      K += d.kredi; T += d.kredi * (grData.sistem === 'lise' ? h.ort : grDersHarf(h)[2]); n++;
+    }
+    return { ort: K ? T / K : null, kredi: K, n: n, eksik: eksik, kalan: kalan };
+  }
+  function grOzetHTML() {
+    const lise = grData.sistem === 'lise', dn = grAktif(), o = grOzetHesap(dn.dersler);
+    const hepsi = grOzetHesap(grData.donemler.flatMap(x => x.dersler));
+    const belge = lise && o.ort != null && !o.kalan && !o.eksik ? (o.ort >= 85 ? ' · Takdir belgesi' : o.ort >= 70 ? ' · Teşekkür belgesi' : '') : '';
+    return (lise ? 'Dönem puanı' : 'Dönem ortalaması') + ': <b>' + grSay2(o.ort) + '</b>' +
+      (o.n ? ' <span class="soluk">(' + o.n + ' ders, ' + grSay(o.kredi) + (lise ? ' ders saati' : ' kredi') + ')</span>' : '') + belge +
+      (o.eksik ? '<br><span class="soluk">' + o.eksik + ' dersin notları tamamlanmadı; ortalamaya katılmadı.</span>' : '') +
+      (grData.donemler.length > 1 ? '<br>Genel ' + (lise ? 'puan' : 'ortalama') + ' (' + grData.donemler.length + ' dönem): <b>' + grSay2(hepsi.ort) + '</b>' : '');
+  }
+  function grProgramDersleri() {   // ders programlarındaki ders adları ve haftalık saat sayıları (önce açık proje)
+    const m = new Map(), sira = projects.slice().sort((a, b) => (b.id === activeProject) - (a.id === activeProject));
+    for (const p of sira) {
+      const tt = p.tt ? ttClean(p.tt) : null;
+      if (!tt) continue;
+      const bu = new Map();
+      Object.values(tt.cells).forEach(c => bu.set(c.n, (bu.get(c.n) || 0) + 1));
+      bu.forEach((n, ad) => { if (!m.has(ad)) m.set(ad, n); });
+    }
+    return m;
+  }
+  function grRender(odak) {
+    const dn = grAktif(), lise = grData.sistem === 'lise', prog = grProgramDersleri();
+    const eksikler = [...prog.keys()].filter(ad => !dn.dersler.some(d => flFold(d.ad) === flFold(ad)));
+    el('grDersAdlari').innerHTML = [...prog.keys()].map(ad => '<option value="' + escAttr(ad) + '">').join('');
+    const num = (f, v, lbl, ek) => '<input class="gr-in sayi" data-f="' + f + '" inputmode="decimal" autocomplete="off" value="' + (v == null ? '' : escAttr(String(v).replace('.', ','))) + '" aria-label="' + escAttr(lbl) + '"' + (ek || '') + '>';
+    let h = '<div class="gr-top"><select class="modal-select" data-gr="sistem" aria-label="Not sistemi">' +
+      '<option value="uni"' + (lise ? '' : ' selected') + '>Üniversite (AA–FF, 4\'lük)</option><option value="lise"' + (lise ? ' selected' : '') + '>Lise (100\'lük)</option></select>' +
+      '<select class="modal-select" data-gr="donem" aria-label="Dönem">' + grData.donemler.map(x => '<option value="' + x.id + '"' + (x.id === dn.id ? ' selected' : '') + '>' + esc(x.ad) + '</option>').join('') + '</select>' +
+      '<button class="modal-btn" type="button" data-gr="donem-yeni">+ Dönem</button>' +
+      '<button class="modal-btn" type="button" data-gr="donem-ad">Adı</button>' +
+      '<button class="modal-btn" type="button" data-gr="donem-sil">Dönemi sil</button></div>';
+    h += dn.dersler.map(d => '<section class="gr-ders" data-ders="' + d.id + '">' +
+      '<div class="gr-ders-bas"><input class="gr-in gr-ad" data-f="ad" list="grDersAdlari" maxlength="40" placeholder="Ders adı" value="' + escAttr(d.ad) + '" aria-label="Ders adı">' +
+      '<label class="gr-lbl">' + (lise ? 'Haftalık saat' : 'Kredi') + ' ' + num('kredi', d.kredi, lise ? 'Haftalık ders saati' : 'Kredi (AKTS)') + '</label>' +
+      '<button class="gr-x" type="button" data-gr="ders-sil" aria-label="' + escAttr((d.ad || 'Bu ders') + ' dersini sil') + '" title="Dersi sil">&times;</button></div>' +
+      '<table class="gr-kalem"><thead><tr><th>Değerlendirme</th><th>Ağırlık</th><th>Not</th><th><span class="sr-only">Sil</span></th></tr></thead><tbody>' +
+      d.kalemler.map((k, n) => '<tr data-k="' + n + '"><td><input class="gr-in" data-f="kad" maxlength="30" value="' + escAttr(k.ad) + '" placeholder="ör. Ödev" aria-label="Değerlendirme adı"></td>' +
+        '<td>' + num('w', k.w, (k.ad || 'Değerlendirme') + ' ağırlığı') + '</td><td>' + num('p', k.p, (k.ad || 'Değerlendirme') + ' notu (0–100)', ' placeholder="—"') + '</td>' +
+        '<td><button class="gr-x" type="button" data-gr="kalem-sil" aria-label="' + escAttr((k.ad || 'Değerlendirme') + ' satırını sil') + '">&times;</button></td></tr>').join('') +
+      '</tbody></table><div class="gr-ders-alt">' + (d.kalemler.length < 12 ? '<button class="modal-btn" type="button" data-gr="kalem-ekle">+ Değerlendirme</button>' : '') +
+      '<label class="gr-lbl">Geçme notu ' + num('gecme', d.gecme, 'Dersi geçmek için gereken ortalama') + '</label>' +
+      '<label class="gr-lbl" title="Son değerlendirmeden (final) alınması gereken en düşük not; yoksa boş bırak">Final barajı ' + num('baraj', d.baraj, 'Final barajı (isteğe bağlı)', ' placeholder="yok"') + '</label></div>' +
+      '<div class="gr-sonuc" data-sonuc="' + d.id + '" aria-live="polite">' + grSonucHTML(d) + '</div></section>').join('');
+    if (!dn.dersler.length) h += '<p class="gr-not">Bu dönemde ders yok. Ders ekle' + (prog.size ? ' ya da ders programındaki dersleri al' : '') + '.</p>';
+    h += '<div class="gr-ekle">' + (dn.dersler.length < 30 ? '<button class="modal-btn" type="button" data-gr="ders-ekle">+ Ders</button>' : '') +
+      (eksikler.length ? '<button class="modal-btn" type="button" data-gr="programdan">Ders programındaki dersleri ekle (' + eksikler.length + ')</button>' : '') + '</div>';
+    h += '<div class="gr-ozet" id="grOzet" aria-live="polite">' + grOzetHTML() + '</div>';
+    h += '<details class="gr-harf"><summary>Harf notu tablosu ve katsayılar</summary><table><tbody>' +
+      grData.harf[grData.sistem].map((x, n) => '<tr data-h="' + n + '"><td><input class="gr-in sayi" data-hf="0" inputmode="decimal" value="' + escAttr(String(x[0]).replace('.', ',')) + '" aria-label="En düşük puan"> ve üstü</td>' +
+        '<td><input class="gr-in" data-hf="1" maxlength="12" style="width:6rem" value="' + escAttr(x[1]) + '" aria-label="Harf notu"></td>' +
+        '<td><input class="gr-in sayi" data-hf="2" inputmode="decimal" value="' + escAttr(String(x[2]).replace('.', ',')) + '" aria-label="Katsayı"></td></tr>').join('') +
+      '</tbody></table><button class="modal-btn" type="button" data-gr="harf-sifirla">Varsayılana döndür</button></details>';
+    h += '<p class="gr-not">Okulların kuralları farklıdır (bağıl not, yuvarlama, baraj); harf tablosunu ve geçme notunu kendi yönetmeliğine göre düzelt. ' +
+      'Resmî hesap değildir. Notlar yalnız bu cihazda durur: ekibe, GitHub\'a ya da sunucuya gitmez.</p>';
+    h += '<div class="modal-actions"><div class="modal-actions-left"><button class="modal-btn" type="button" data-gr="yazdir">Yazdır</button></div>' +
+      '<button class="modal-btn primary" type="button" data-gr="kapat">Kapat</button></div>';
+    el('grBody').innerHTML = h;
+    if (odak) { const n = el('grBody').querySelector(odak); if (n) { n.focus(); if (n.select) n.select(); } }
+  }
+  function grAc() {
+    grData = grTemizle(localJSON(GR_ANAHTAR, null));
+    grRender();
+    el('gradeModal').classList.add('open');
+    const n = el('grBody').querySelector('.gr-ad') || el('grBody').querySelector('[data-gr="ders-ekle"]');
+    if (n) n.focus();
+  }
+  function grKapat() { if (grData) grKaydet(true); el('gradeModal').classList.remove('open'); }
+  function grGuncelle() {   // yazarken: yalnız sonuç satırları ve özet yenilenir (odak kaybolmasın)
+    for (const d of grAktif().dersler) { const n = el('grBody').querySelector('[data-sonuc="' + d.id + '"]'); if (n) n.innerHTML = grSonucHTML(d); }
+    const o = el('grOzet'); if (o) o.innerHTML = grOzetHTML();
+  }
+  function grYazdir() {
+    const dn = grAktif(), lise = grData.sistem === 'lise';
+    const satir = dn.dersler.map(d => {
+      const hs = grHesap(d), hf = hs.tamam ? grDersHarf(hs) : null;
+      return '<tr><td><b>' + esc(d.ad || '(adsız)') + '</b></td><td>' + grSay(d.kredi) + '</td><td>' +
+        d.kalemler.map(k => esc(k.ad || '—') + ' %' + grSay(hs.W ? k.w / hs.W * 100 : 0, 0) + ': ' + (k.p == null ? '—' : grSay(k.p))).join('<br>') +
+        '</td><td>' + (hs.tamam ? grSay(hs.ort) : '—') + '</td><td>' + (hf ? esc(hf[1]) + (lise ? '' : ' (' + grSay2(hf[2]) + ')') : '—') + '</td></tr>';
+    }).join('');
+    const html = '<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><title>' + esc('Notlar · ' + dn.ad) + '</title><style>' + PRINT_FONTS +
+      'body{font-family:"Recursive WN",system-ui,sans-serif;color:#172036;margin:1.5rem;}h1{font-size:1.3rem;margin:0 0 1rem;}' +
+      'table{border-collapse:collapse;width:100%;}th,td{border:1px solid #C9D0DE;padding:.45rem .5rem;font-size:.85rem;vertical-align:top;text-align:left;}' +
+      'thead th{background:#F1F4FA;}p{font-size:.95rem;}.soluk,small{color:#5A6680;}@page{margin:12mm;}@media print{body{margin:0;}}</style></head><body>' +
+      '<h1>' + esc('Notlar · ' + dn.ad) + '</h1><table><thead><tr><th>Ders</th><th>' + (lise ? 'Saat' : 'Kredi') + '</th><th>Değerlendirmeler</th><th>Ortalama</th><th>Harf</th></tr></thead><tbody>' +
+      satir + '</tbody></table><p>' + grOzetHTML() + '</p><p><small>White Note ile hesaplandı; resmî hesap değildir.</small></p></body></html>';
+    const w = window.open('', '_blank');
+    if (!w) { alert('Yazdırmak için açılır pencereye izin verin.'); return; }
+    w.document.open(); w.document.write(html); w.document.close();
+    setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 400);
+  }
+
   /* ---- HAFTALIK DERS PROGRAMI (projeye kayıtlı: p.tt = { days, slots: [{s, e}], cells: {'gün-saat': {n, r, c}} }) ---- */
   const TT_DAYS = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
   const TT_COLORS = COLUMN_COLORS;
@@ -7353,6 +7599,7 @@
       [[5, 'Pazartesi–Cuma'], [6, 'Pazartesi–Cumartesi'], [7, 'Bütün hafta']].map(([n, t]) => '<option value="' + n + '"' + (tt.days === n ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>' +
       '<button class="er-btn" type="button" data-tt="addslot">+ Ders saati</button>' +
       '<button class="er-btn" type="button" data-tt="print">Yazdır</button>' +
+      '<button class="er-btn" type="button" data-tt="notlar" title="Ders notları, finalden kaç almalıyım, dönem ortalaması">Not ortalaması</button>' +
       '<button class="er-btn tt-del" type="button" data-tt="clear">Programı sil</button></div>';
     h += '<div class="tt-scroll"><table class="tt" style="min-width:' + (3.8 + tt.days * 6.6) + 'rem"><thead><tr><th class="tt-time">Saat</th>' +
       TT_DAYS.slice(0, tt.days).map((d, k) => '<th' + (k === today ? ' class="today"' : '') + '>' + d + '</th>').join('') + '</tr></thead><tbody>';
@@ -20981,6 +21228,7 @@
       else if (el('installModal').classList.contains('open')) el('installModal').classList.remove('open');
       else if (el('backupModal').classList.contains('open')) closeBackupModal();
       else if (el('ttModal').classList.contains('open')) ttCloseCell();
+      else if (el('gradeModal').classList.contains('open')) grKapat();
       else if (el('erHwModal').classList.contains('open')) el('erHwModal').classList.remove('open');
       else if (el('icsModal').classList.contains('open')) { el('icsModal').classList.remove('open'); icsPending = null; }
       else if (el('flAlgoModal').classList.contains('open')) el('flAlgoModal').classList.remove('open');
@@ -23379,11 +23627,90 @@
     if (calMode !== 'tt') return;
     const pr = e.target.closest('[data-ttpreset]'); if (pr) { ttApplyPreset(pr.dataset.ttpreset); return; }
     const b = e.target.closest('[data-tt]');
-    if (b) { const a = b.dataset.tt; if (a === 'addslot') ttAddSlot(); else if (a === 'print') ttPrint(); else if (a === 'clear') ttClear(); return; }
+    if (b) { const a = b.dataset.tt; if (a === 'addslot') ttAddSlot(); else if (a === 'print') ttPrint(); else if (a === 'notlar') grAc(); else if (a === 'clear') ttClear(); return; }
     const sl = e.target.closest('[data-ttslot]'); if (sl) { ttEditSlot(+sl.dataset.ttslot); return; }
     const c = e.target.closest('[data-ttcell]'); if (c) ttOpenCell(c.dataset.ttcell);
   });
   el('calGrid').addEventListener('change', e => { if (calMode === 'tt' && e.target.matches('[data-ttdays]')) ttSetDays(+e.target.value); });
+  /* Not ortalaması penceresi */
+  el('grClose').addEventListener('click', grKapat);
+  el('gradeModal').addEventListener('click', e => { if (e.target === el('gradeModal')) grKapat(); });
+  el('grBody').addEventListener('input', e => {
+    const t = e.target, sec = t.closest('[data-ders]');
+    if (t.dataset.hf != null) {   // harf tablosu
+      const sat = grData.harf[grData.sistem][+t.closest('[data-h]').dataset.h], k = +t.dataset.hf;
+      if (!sat) return;
+      if (k === 1) sat[1] = grMetin(t.value, 12) || '?'; else { const v = grSayi(t.value, 0, k ? 10 : 100); if (v != null) sat[k] = v; }
+      grKaydet(); grGuncelle(); return;
+    }
+    if (!sec || !t.dataset.f) return;
+    const d = grAktif().dersler.find(x => x.id === sec.dataset.ders);
+    if (!d) return;
+    const f = t.dataset.f, satir = t.closest('[data-k]'), k = satir ? d.kalemler[+satir.dataset.k] : null;
+    if (f === 'ad') d.ad = grMetin(t.value);
+    else if (f === 'kredi') d.kredi = grSayi(t.value, 0, 60) ?? 0;
+    else if (f === 'gecme') d.gecme = grSayi(t.value, 0, 100) ?? 0;
+    else if (f === 'baraj') d.baraj = grSayi(t.value, 0, 100) || null;
+    else if (k && f === 'kad') k.ad = grMetin(t.value, 30);
+    else if (k && f === 'w') k.w = grSayi(t.value, 0, 1000) ?? 0;
+    else if (k && f === 'p') k.p = grSayi(t.value, 0, 100);
+    grKaydet(); grGuncelle();
+  });
+  el('grBody').addEventListener('change', e => {
+    const g = e.target.dataset.gr;
+    if (g === 'sistem') { grData.sistem = e.target.value === 'lise' ? 'lise' : 'uni'; grKaydet(true); grRender('[data-gr="sistem"]'); }
+    else if (g === 'donem') { grData.aktif = e.target.value; grKaydet(true); grRender('[data-gr="donem"]'); }
+    else if (e.target.dataset.hf != null) { grData.harf[grData.sistem].sort((a, b) => b[0] - a[0]); grKaydet(true); }
+  });
+  el('grBody').addEventListener('click', async e => {
+    const b = e.target.closest('button[data-gr]');
+    if (!b) return;
+    const g = b.dataset.gr, dn = grAktif(), sec = b.closest('[data-ders]'), d = sec ? dn.dersler.find(x => x.id === sec.dataset.ders) : null;
+    if (g === 'kapat') { grKapat(); return; }
+    if (g === 'yazdir') { grYazdir(); return; }
+    if (g === 'donem-yeni') {
+      const ad = prompt('Yeni dönemin adı:', grDonemAdi());
+      if (ad == null) return;
+      const y = grYeniDonem(ad); grData.donemler.push(y); grData.aktif = y.id;
+      if (grData.donemler.length > 24) grData.donemler.shift();
+      grKaydet(true); grRender('[data-gr="ders-ekle"]'); return;
+    }
+    if (g === 'donem-ad') { const ad = prompt('Dönemin adı:', dn.ad); if (ad == null || !grMetin(ad)) return; dn.ad = grMetin(ad); grKaydet(true); grRender('[data-gr="donem"]'); return; }
+    if (g === 'donem-sil') {
+      if (dn.dersler.length && !confirm('"' + dn.ad + '" dönemi ve içindeki ' + dn.dersler.length + ' ders silinsin mi?')) return;
+      const yedek = JSON.stringify(grData);
+      grData.donemler = grData.donemler.filter(x => x.id !== dn.id);
+      grData = grTemizle(Object.assign({}, grData, { aktif: '' }));
+      grKaydet(true); grRender('[data-gr="donem"]');
+      showSnack('Dönem silindi.', () => { grData = grTemizle(JSON.parse(yedek)); grKaydet(true); if (el('gradeModal').classList.contains('open')) grRender(); });
+      return;
+    }
+    if (g === 'ders-ekle') { const y = grYeniDers('', grData.sistem); dn.dersler.push(y); grKaydet(true); grRender('[data-ders="' + y.id + '"] .gr-ad'); return; }
+    if (g === 'programdan') {
+      const prog = grProgramDersleri(); let n = 0;
+      prog.forEach((saat, ad) => {
+        if (dn.dersler.length >= 30 || dn.dersler.some(x => flFold(x.ad) === flFold(ad))) return;
+        dn.dersler.push(grYeniDers(ad, grData.sistem, grData.sistem === 'lise' ? saat : null)); n++;
+      });
+      grKaydet(true); grRender('[data-gr="ders-ekle"]');
+      showSnack(n + ' ders eklendi' + (grData.sistem === 'uni' ? '; kredilerini kontrol et.' : ' (haftalık saatleri programdan).'));
+      return;
+    }
+    if (g === 'harf-sifirla') { grData.harf[grData.sistem] = grVarsayilanHarf(grData.sistem); grKaydet(true); grRender('.gr-harf summary'); el('grBody').querySelector('.gr-harf').open = true; return; }
+    if (!d) return;
+    if (g === 'ders-sil') {
+      const yer = dn.dersler.indexOf(d);
+      dn.dersler.splice(yer, 1); grKaydet(true); grRender('[data-gr="ders-ekle"]');
+      showSnack((d.ad || 'Ders') + ' silindi.', () => { const x = grAktif(); if (x.id === dn.id) { x.dersler.splice(yer, 0, d); grKaydet(true); if (el('gradeModal').classList.contains('open')) grRender(); } });
+      return;
+    }
+    if (g === 'kalem-ekle') { d.kalemler.push({ ad: '', w: 0, p: null }); grKaydet(true); grRender('[data-ders="' + d.id + '"] tr[data-k="' + (d.kalemler.length - 1) + '"] [data-f="kad"]'); return; }
+    if (g === 'kalem-sil') {
+      const k = +b.closest('[data-k]').dataset.k;
+      d.kalemler.splice(k, 1); grKaydet(true);
+      grRender(d.kalemler.length ? '[data-ders="' + d.id + '"] tr[data-k="' + Math.min(k, d.kalemler.length - 1) + '"] [data-gr="kalem-sil"]' : '[data-ders="' + d.id + '"] [data-gr="kalem-ekle"]');
+    }
+  });
   el('ttmClose').addEventListener('click', ttCloseCell);
   el('ttModal').addEventListener('click', e => { if (e.target === el('ttModal')) ttCloseCell(); });
   el('ttmSave').addEventListener('click', () => ttSaveCell(false));
