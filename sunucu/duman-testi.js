@@ -4,7 +4,7 @@
    Yeni bir sürüm (whitenote-guncelle) ya da yeni bir Node.js (whitenote-bilesen) asıl hizmete geçmeden önce, sunucu
    veritabanının KOPYASIYLA ayrı bir bağlantı noktasında açılır; bu betik onu dener:
      sayfa (200, sunucu işareti, güvenlik politikası sayfadaki betiklerle tutuyor mu) → /api/durum → sw.js → sql-isci.js →
-     geçici bir hesapla giriş (işlem kanıtı çözülerek) → /api/ben → ekip kurma → çıkış.
+     geçici bir hesapla giriş (işlem kanıtı çözülerek) → /api/ben → ekip kurma → sohbet alanları → çıkış.
    Geçici hesap yalnız kopyada açılır; gerçek veriye dokunulmaz. Kopyada e-posta ayarı olmadığı için e-posta gitmez.
    Kullanım:  node duman-testi.js http://127.0.0.1:8081 /kopyanin/veri/klasoru
    Çıkış:     0 = geçti ("TAMAM ..."), 1 = geçmedi (son satır: "GECMEDI adim: neden"), 2 = kullanım hatası
@@ -89,6 +89,10 @@ function powCoz(p) {
   if (r.kod !== 200 || !r.veri || !r.veri.ekip) gecmedi('ekip kurulamadı: ' + r.kod + ' ' + (r.veri && r.veri.hata || ''));
   r = await iste('GET', '/api/ben', null, cerez);
   if (!r.veri || !Array.isArray(r.veri.ekipler) || !r.veri.ekipler.some(e => e.ad === 'Duman testi')) gecmedi('kurulan ekip listede yok');
+
+  adim = 'sohbet';   // sohbet alanları listesi (yeni tablolar açılabildi mi)
+  r = await iste('GET', '/api/alan', null, cerez);
+  if (r.kod !== 200 || !r.veri || !Array.isArray(r.veri.alanlar) || typeof r.veri.kurabilir !== 'boolean') gecmedi('/api/alan ' + r.kod);
 
   adim = 'cikis';
   r = await iste('POST', '/api/cikis', {}, cerez);

@@ -147,6 +147,21 @@ function veritabaniAc() {
     CREATE TABLE IF NOT EXISTS kurtarma (
       kullanici TEXT NOT NULL REFERENCES kullanici(id) ON DELETE CASCADE, ozet TEXT NOT NULL, olusturma INTEGER NOT NULL,
       PRIMARY KEY (kullanici, ozet));
+    -- Sohbet alanları (Discord benzeri): alan, üyeleri, kanalları, mesajları. Mesajın yazarı silinen hesapsa 'silinen' olur.
+    CREATE TABLE IF NOT EXISTS alan (id TEXT PRIMARY KEY, ad TEXT NOT NULL, olusturan TEXT NOT NULL, olusturma INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS alan_uye (
+      alan TEXT NOT NULL REFERENCES alan(id) ON DELETE CASCADE, kullanici TEXT NOT NULL REFERENCES kullanici(id) ON DELETE CASCADE,
+      ekleyen TEXT NOT NULL, zaman INTEGER NOT NULL, PRIMARY KEY (alan, kullanici));
+    CREATE INDEX IF NOT EXISTS alan_uye_kul ON alan_uye (kullanici);
+    CREATE TABLE IF NOT EXISTS kanal (
+      id TEXT PRIMARY KEY, alan TEXT NOT NULL REFERENCES alan(id) ON DELETE CASCADE, ad TEXT NOT NULL, tur TEXT NOT NULL,
+      sira INTEGER NOT NULL, olusturma INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS kanal_alan ON kanal (alan, sira);
+    CREATE TABLE IF NOT EXISTS mesaj (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, kanal TEXT NOT NULL REFERENCES kanal(id) ON DELETE CASCADE, kullanici TEXT NOT NULL,
+      metin TEXT NOT NULL, zaman INTEGER NOT NULL, duzenlendi INTEGER NOT NULL DEFAULT 0);
+    CREATE INDEX IF NOT EXISTS mesaj_kanal ON mesaj (kanal, id);
+    CREATE INDEX IF NOT EXISTS mesaj_kul ON mesaj (kullanici);
   `);
   // eski sürümün veritabanında olmayan sütunlar
   const kolonlar = t => db.prepare('PRAGMA table_info(' + t + ')').all().map(x => x.name);
@@ -513,6 +528,7 @@ function davetBul(kod) {
 
 /* ---------- canlı yayın (Server-Sent Events) ---------- */
 const dinleyiciler = new Map();   // ekip -> Set<{ res, kid, oz }>
+const alanAkislari = new Map();   // sohbet alanı -> Set<{ res, kid, oz }> (aşağıda, "sohbet alanları")
 const kimler = new Map();         // ekip -> Map<kid, { at, pid, view, away, gorunen }>
 function yayinla(ekip, olay, veri) {
   const set = dinleyiciler.get(ekip);
@@ -535,6 +551,7 @@ function akisKapat(kosul) {
     kimDusur(e, d.kid);
     sesDus(e, d);
   }
+  alanAkisKapat(kosul);   // sohbet alanlarının akışları da (koşullar kişiye / oturuma bakar)
 }
 function kimDusur(ekip, kid) {   // kişinin o ekipte açık sekmesi kalmadıysa çevrimiçi listesinden çıkar
   const set = dinleyiciler.get(ekip);
@@ -1323,8 +1340,12 @@ function hesapSil(kid) {
     }
     for (const t of ['kayit', 'onceki', 'olay']) Q('UPDATE ' + t + ' SET u = ? WHERE u = ?').run(SILINEN, kid);
     Q('UPDATE davet SET olusturan = ? WHERE olusturan = ?').run(SILINEN, kid);
+    Q('UPDATE mesaj SET kullanici = ? WHERE kullanici = ?').run(SILINEN, kid);
+    Q('UPDATE alan SET olusturan = ? WHERE olusturan = ?').run(SILINEN, kid);
+    Q('UPDATE alan_uye SET ekleyen = ? WHERE ekleyen = ?').run(SILINEN, kid);
     Q('UPDATE gunluk SET kim = ? WHERE kim = ? OR kim = ?').run('silinen-hesap', kid, k.ad);
     Q('DELETE FROM kullanici WHERE id = ?').run(kid);   // oturumlar, üyelikler, cihazlar, kodlar da silinir
+    Q('DELETE FROM alan WHERE NOT EXISTS (SELECT 1 FROM alan_uye u WHERE u.alan = alan.id)').run();   // kimsesi kalmayan sohbet alanı
   })();
   akisKapat(d => d.kid === kid);
   for (const e of uyeEkipler) yayinla(e, 'uyeler', {});
@@ -1361,7 +1382,11 @@ yol('GET', /^\/api\/hesap\/indir$/, (req, res, p, b, k) => {
     ekipKayitlari: Q('SELECT ekip, k, t, d FROM kayit WHERE u = ? AND d IS NOT NULL ORDER BY t DESC LIMIT 20000').all(k.id)
       .map(x => ({ ekip: x.ekip, anahtar: x.k, zaman: new Date(x.t).toISOString(), icerik: ayristir(x.d) })),
     etkinlik: Q('SELECT ekip, k, t, tur, baslik FROM olay WHERE u = ? ORDER BY id DESC LIMIT 20000').all(k.id)
-      .map(x => ({ ekip: x.ekip, anahtar: x.k, zaman: new Date(x.t).toISOString(), tur: x.tur, baslik: x.baslik }))
+      .map(x => ({ ekip: x.ekip, anahtar: x.k, zaman: new Date(x.t).toISOString(), tur: x.tur, baslik: x.baslik })),
+    sohbetAlanlari: Q('SELECT a.id, a.ad, u.zaman FROM alan_uye u JOIN alan a ON a.id = u.alan WHERE u.kullanici = ? ORDER BY a.ad').all(k.id)
+      .map(x => ({ id: x.id, ad: x.ad, eklenme: new Date(x.zaman).toISOString() })),
+    sohbetMesajlari: Q('SELECT a.ad AS alan, kn.ad AS kanal, m.metin, m.zaman, m.duzenlendi FROM mesaj m JOIN kanal kn ON kn.id = m.kanal JOIN alan a ON a.id = kn.alan WHERE m.kullanici = ? ORDER BY m.id DESC LIMIT 50000').all(k.id)
+      .map(x => ({ alan: x.alan, kanal: x.kanal, metin: x.metin, zaman: new Date(x.zaman).toISOString(), duzenlendi: x.duzenlendi ? new Date(x.duzenlendi).toISOString() : null }))
   };
   gunluk('veri-indirildi', k.id, ipOf(req));
   json(res, 200, veri, { 'Content-Disposition': 'attachment; filename="white-note-verilerim.json"' });
@@ -1713,6 +1738,242 @@ yol('POST', new RegExp('^/api/ekip/' + EKIP + '/ses/sinyal$'), (req, res, p, b, 
   json(res, 200, { tamam: true });
 }, { ekip: true });
 
+/* ---------- sohbet alanları (Discord benzeri) ----------
+   Alanı yalnız sunucunun yöneticileri kurar; yönetici isterse Yönetim → Kullanıcılar → "Sohbet alanları" anahtarıyla
+   herkese açar (ayar: alan_kurma = 'yonetici' | 'herkes'). Alanı kuran kişi ve alandaki sunucu yöneticileri alanı yönetir:
+   kişi ekler / çıkarır, kanal açar / adlandırır / siler, herhangi bir mesajı siler. Eklenen kişi yalnız üyedir: okur, yazar,
+   kendi mesajını düzenler / siler, alandan ayrılır. Ekipten ayrıdır: alana eklenen kişi ekibin projelerini görmez.
+   Üye olmayan kişi alanın varlığını bile öğrenmez (404). Canlı güncelleme alanın kendi akışından (SSE) gelir. */
+const ALAN = '([A-Za-z0-9]{6,20})';
+const ALAN_UYE_MAX = 50, ALAN_KANAL_MAX = 30, KURDUGU_ALAN_MAX = 20, MESAJ_MAX = 4000, MESAJ_SAYFA = 50, MESAJ_DK = 30;
+const alanKurmaHerkes = () => (Q("SELECT v FROM ayar WHERE k = 'alan_kurma'").get() || { v: 'yonetici' }).v === 'herkes';
+const alanKurabilir = k => !!k.yonetici || alanKurmaHerkes();
+const alanYonetir = (a, k) => !!k.yonetici || a.olusturan === k.id;
+function alanBul(res, alan, k, yonetim) {   // üye değilse 404; yönetim isteniyor ve yönetemiyorsa 403 (cevabı yazar, null döner)
+  const a = Q('SELECT a.* FROM alan a JOIN alan_uye u ON u.alan = a.id WHERE a.id = ? AND u.kullanici = ?').get(alan, k.id);
+  if (!a) { hata(res, 404, 'Bu sohbet alanı yok ya da üyesi değilsin.'); return null; }
+  if (yonetim && !alanYonetir(a, k)) { hata(res, 403, 'Bunu yalnız alanın yöneticisi yapabilir.'); return null; }
+  return a;
+}
+// Mesaj metni: satır sonları kalır, görünmez / yön değiştiren karakterler boşluk olur, en çok 3 boş satır
+const mesajMetni = s => String(s == null ? '' : s).replace(/\r\n?/g, '\n')
+  .replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g, ' ')
+  .replace(/[ \t]+\n/g, '\n').replace(/\n{4,}/g, '\n\n\n').trim();
+const mesajDisa = m => ({ id: m.id, kanal: m.kanal, kid: m.kullanici, ad: m.ad || '', gorunen: m.gorunen || (m.kullanici === SILINEN ? 'Silinmiş hesap' : 'Ayrılan kişi'),
+  metin: m.metin, zaman: m.zaman, duzenlendi: m.duzenlendi || 0 });
+const MESAJ_SEC = 'SELECT m.*, k.ad, k.gorunen FROM mesaj m LEFT JOIN kullanici k ON k.id = m.kullanici';
+function alanCevrimici(alan) { const set = alanAkislari.get(alan); return set ? [...new Set([...set].map(d => d.kid))] : []; }
+function alanPaket(a, k) {
+  const kanallar = Q('SELECT kn.id, kn.ad, kn.tur, (SELECT MAX(m.id) FROM mesaj m WHERE m.kanal = kn.id) AS son FROM kanal kn WHERE kn.alan = ? ORDER BY kn.sira, kn.olusturma').all(a.id);
+  const uyeler = Q('SELECT k.id, k.ad, k.gorunen, k.yonetici FROM alan_uye u JOIN kullanici k ON k.id = u.kullanici WHERE u.alan = ? ORDER BY k.gorunen COLLATE NOCASE').all(a.id);
+  return {
+    ben: { id: k.id, yonetici: !!k.yonetici },
+    alan: { id: a.id, ad: a.ad, kurucu: a.olusturan, yonetebilir: alanYonetir(a, k) },
+    kanallar: kanallar.map(x => ({ id: x.id, ad: x.ad, tur: x.tur, son: x.son || 0 })),
+    uyeler: uyeler.map(x => ({ id: x.id, ad: x.ad, gorunen: x.gorunen, yonetici: !!x.yonetici || x.id === a.olusturan, kurucu: x.id === a.olusturan })),
+    cevrimici: alanCevrimici(a.id)
+  };
+}
+function alanYayinla(alan, olay, veri) {
+  const set = alanAkislari.get(alan);
+  if (!set) return;
+  const s = 'event: ' + olay + '\ndata: ' + JSON.stringify(veri) + '\n\n';
+  for (const d of set) { try { d.res.write(s); } catch (e) {} }
+}
+function alanAkisKapat(kosul) {
+  for (const [a, set] of alanAkislari) {
+    let degisti = false;
+    for (const d of [...set]) {
+      if (!kosul(d, a)) continue;
+      set.delete(d); degisti = true;
+      try { d.res.end(); } catch (x) {}
+    }
+    if (!set.size) alanAkislari.delete(a);
+    if (degisti) alanYayinla(a, 'cevrimici', { kimler: alanCevrimici(a) });
+  }
+}
+// Her 25 sn: nabız; oturumu kapanan ya da alandan çıkarılan kişinin akışı kesilir
+setInterval(() => {
+  alanAkisKapat((d, a) => {
+    try { return !oturumGecerli(d.oz) || !Q('SELECT 1 FROM alan_uye WHERE alan = ? AND kullanici = ?').get(a, d.kid); } catch (x) { return false; }
+  });
+  for (const set of alanAkislari.values()) for (const d of set) { try { d.res.write('event: nabiz\ndata: 1\n\n'); } catch (x) {} }
+}, 25000).unref();
+const mesajSayac = new Map();   // kişi -> son bir dakikadaki gönderim zamanları
+setInterval(() => { const s = Date.now(); for (const [kid, L] of mesajSayac) if (!L.length || s - L[L.length - 1] > 60000) mesajSayac.delete(kid); }, 600000).unref();
+function mesajSiniri(kid) {   // dakikada en çok MESAJ_DK mesaj; aşıldıysa true
+  const s = Date.now(), L = (mesajSayac.get(kid) || []).filter(z => s - z < 60000);
+  if (L.length >= MESAJ_DK) { mesajSayac.set(kid, L); return true; }
+  L.push(s); mesajSayac.set(kid, L);
+  return false;
+}
+
+/* Üye olduğum alanlar ve alan kurabilir miyim */
+yol('GET', /^\/api\/alan$/, (req, res, p, b, k) => {
+  const L = Q('SELECT a.* FROM alan_uye u JOIN alan a ON a.id = u.alan WHERE u.kullanici = ? ORDER BY a.ad COLLATE NOCASE').all(k.id);
+  json(res, 200, { ben: k.id, kurabilir: alanKurabilir(k), alanlar: L.map(a => ({ id: a.id, ad: a.ad, yonetebilir: alanYonetir(a, k),
+    son: (Q('SELECT MAX(m.id) AS n FROM mesaj m JOIN kanal kn ON kn.id = m.kanal WHERE kn.alan = ?').get(a.id) || {}).n || 0 })) });
+});
+yol('POST', /^\/api\/alan$/, (req, res, p, b, k) => {
+  if (!alanKurabilir(k)) return hata(res, 403, 'Sohbet alanını şimdilik yalnız yöneticiler kurabilir.');
+  const ad = metin(b.ad, 60);
+  if (!ad) return hata(res, 400, 'Alanın adı boş olamaz.');
+  if (Q('SELECT COUNT(*) AS n FROM alan WHERE olusturan = ?').get(k.id).n >= KURDUGU_ALAN_MAX) return hata(res, 400, 'En fazla ' + KURDUGU_ALAN_MAX + ' sohbet alanı kurabilirsin.');
+  const id = yeniId(), s = Date.now();
+  tx(() => {
+    Q('INSERT INTO alan VALUES (?, ?, ?, ?)').run(id, ad, k.id, s);
+    Q('INSERT INTO alan_uye VALUES (?, ?, ?, ?)').run(id, k.id, k.id, s);
+    Q("INSERT INTO kanal VALUES (?, ?, 'genel', 'yazi', 0, ?)").run(yeniId(), id, s);
+  })();
+  gunluk('alan-kuruldu', k.id, ipOf(req), ad);
+  json(res, 200, alanPaket(Q('SELECT * FROM alan WHERE id = ?').get(id), k));
+});
+yol('GET', new RegExp('^/api/alan/' + ALAN + '$'), (req, res, p, b, k) => {
+  const a = alanBul(res, p[1], k);
+  if (a) json(res, 200, alanPaket(a, k));
+});
+/* Alanın adı ya da alanı silme (yönetici) */
+yol('POST', new RegExp('^/api/alan/' + ALAN + '/ayar$'), (req, res, p, b, k) => {
+  const a = alanBul(res, p[1], k, true);
+  if (!a) return;
+  if (b.sil === true) {
+    Q('DELETE FROM alan WHERE id = ?').run(a.id);   // üyelikler, kanallar, mesajlar da silinir
+    gunluk('alan-silindi', k.id, ipOf(req), a.ad);
+    alanYayinla(a.id, 'alan-silindi', {});
+    alanAkisKapat((d, x) => x === a.id);
+    return json(res, 200, { tamam: true });
+  }
+  const ad = metin(b.ad, 60);
+  if (!ad) return hata(res, 400, 'Alanın adı boş olamaz.');
+  Q('UPDATE alan SET ad = ? WHERE id = ?').run(ad, a.id);
+  alanYayinla(a.id, 'alan', {});
+  json(res, 200, alanPaket(Object.assign(a, { ad }), k));
+});
+/* Kişi ekle (yönetici): kullanıcı adıyla */
+yol('POST', new RegExp('^/api/alan/' + ALAN + '/uye$'), (req, res, p, b, k) => {
+  const a = alanBul(res, p[1], k, true);
+  if (!a) return;
+  const ad = String(b.ad || '').trim().toLowerCase().replace(/^@/, '');
+  const h = AD_RE.test(ad) ? Q('SELECT * FROM kullanici WHERE ad = ? AND kapali = 0').get(ad) : null;
+  if (!h) return hata(res, 404, 'Bu kullanıcı adıyla açık bir hesap yok.');
+  if (Q('SELECT 1 FROM alan_uye WHERE alan = ? AND kullanici = ?').get(a.id, h.id)) return hata(res, 409, '@' + h.ad + ' zaten bu alanda.');
+  if (Q('SELECT COUNT(*) AS n FROM alan_uye WHERE alan = ?').get(a.id).n >= ALAN_UYE_MAX) return hata(res, 400, 'Bir alanda en fazla ' + ALAN_UYE_MAX + ' kişi olabilir.');
+  Q('INSERT INTO alan_uye VALUES (?, ?, ?, ?)').run(a.id, h.id, k.id, Date.now());
+  gunluk('alan-uye-eklendi', h.id, ipOf(req), a.ad + ' · ekleyen ' + k.ad);
+  alanYayinla(a.id, 'uyeler', {});
+  json(res, 200, alanPaket(a, k));
+});
+/* Kişiyi çıkar (yönetici) ya da alandan ayrıl (kendisi). Kurucuyu yalnız sunucu yöneticisi çıkarabilir. */
+yol('POST', new RegExp('^/api/alan/' + ALAN + '/uye/' + ALAN + '/cikar$'), (req, res, p, b, k) => {
+  const kendi = p[2] === k.id;
+  const a = alanBul(res, p[1], k, !kendi);
+  if (!a) return;
+  if (!kendi && p[2] === a.olusturan && !k.yonetici) return hata(res, 403, 'Alanı kuran kişiyi yalnız sunucu yöneticisi çıkarabilir.');
+  const h = Q('SELECT u.kullanici, k.ad FROM alan_uye u JOIN kullanici k ON k.id = u.kullanici WHERE u.alan = ? AND u.kullanici = ?').get(a.id, p[2]);
+  if (!h) return hata(res, 404, 'Bu kişi alanda değil.');
+  Q('DELETE FROM alan_uye WHERE alan = ? AND kullanici = ?').run(a.id, p[2]);
+  gunluk(kendi ? 'alan-ayrildi' : 'alan-uye-cikarildi', p[2], ipOf(req), a.ad + (kendi ? '' : ' · çıkaran ' + k.ad));
+  alanAkisKapat((d, x) => x === a.id && d.kid === p[2]);   // çıkarılan kişi alanın akışını artık almaz
+  if (!Q('SELECT 1 FROM alan_uye WHERE alan = ?').get(a.id)) { Q('DELETE FROM alan WHERE id = ?').run(a.id); return json(res, 200, { tamam: true, silindi: true }); }
+  alanYayinla(a.id, 'uyeler', {});
+  json(res, 200, kendi ? { tamam: true } : alanPaket(a, k));
+});
+/* Kanal aç (yönetici) */
+yol('POST', new RegExp('^/api/alan/' + ALAN + '/kanal$'), (req, res, p, b, k) => {
+  const a = alanBul(res, p[1], k, true);
+  if (!a) return;
+  const ad = metin(b.ad, 40).replace(/^#+\s*/, '');
+  if (!ad) return hata(res, 400, 'Kanalın adı boş olamaz.');
+  const n = Q('SELECT COUNT(*) AS n, MAX(sira) AS m FROM kanal WHERE alan = ?').get(a.id);
+  if (n.n >= ALAN_KANAL_MAX) return hata(res, 400, 'Bir alanda en fazla ' + ALAN_KANAL_MAX + ' kanal olabilir.');
+  const id = yeniId();
+  Q("INSERT INTO kanal VALUES (?, ?, ?, 'yazi', ?, ?)").run(id, a.id, ad, (n.m || 0) + 1, Date.now());
+  alanYayinla(a.id, 'kanallar', {});
+  json(res, 200, Object.assign(alanPaket(a, k), { yeni: id }));
+});
+/* Kanalın adı ya da kanalı silme (yönetici); son kanal silinemez */
+yol('POST', new RegExp('^/api/alan/' + ALAN + '/kanal/' + ALAN + '$'), (req, res, p, b, k) => {
+  const a = alanBul(res, p[1], k, true);
+  if (!a) return;
+  const kn = Q('SELECT * FROM kanal WHERE id = ? AND alan = ?').get(p[2], a.id);
+  if (!kn) return hata(res, 404, 'Bu kanal artık yok.');
+  if (b.sil === true) {
+    if (Q('SELECT COUNT(*) AS n FROM kanal WHERE alan = ?').get(a.id).n <= 1) return hata(res, 400, 'Alanın son kanalı silinemez.');
+    Q('DELETE FROM kanal WHERE id = ?').run(kn.id);   // mesajları da silinir
+    gunluk('alan-kanal-silindi', k.id, ipOf(req), a.ad + ' · #' + kn.ad);
+  } else {
+    const ad = metin(b.ad, 40).replace(/^#+\s*/, '');
+    if (!ad) return hata(res, 400, 'Kanalın adı boş olamaz.');
+    Q('UPDATE kanal SET ad = ? WHERE id = ?').run(ad, kn.id);
+  }
+  alanYayinla(a.id, 'kanallar', {});
+  json(res, 200, alanPaket(a, k));
+});
+/* Mesajlar: en yeniden geriye, 50'şer (?once=<mesaj no> ile daha eskiler) */
+yol('GET', new RegExp('^/api/alan/' + ALAN + '/kanal/' + ALAN + '/mesaj$'), (req, res, p, b, k, rol, url) => {
+  const a = alanBul(res, p[1], k);
+  if (!a) return;
+  if (!Q('SELECT 1 FROM kanal WHERE id = ? AND alan = ?').get(p[2], a.id)) return hata(res, 404, 'Bu kanal artık yok.');
+  const once = Math.floor(+url.searchParams.get('once')) || 0;
+  const L = Q(MESAJ_SEC + ' WHERE m.kanal = ?' + (once > 0 ? ' AND m.id < ?' : '') + ' ORDER BY m.id DESC LIMIT ' + (MESAJ_SAYFA + 1))
+    .all(...(once > 0 ? [p[2], once] : [p[2]]));
+  json(res, 200, { mesajlar: L.slice(0, MESAJ_SAYFA).map(mesajDisa).reverse(), dahaVar: L.length > MESAJ_SAYFA });
+});
+yol('POST', new RegExp('^/api/alan/' + ALAN + '/kanal/' + ALAN + '/mesaj$'), (req, res, p, b, k) => {
+  const a = alanBul(res, p[1], k);
+  if (!a) return;
+  if (!Q('SELECT 1 FROM kanal WHERE id = ? AND alan = ?').get(p[2], a.id)) return hata(res, 404, 'Bu kanal artık yok.');
+  const m = mesajMetni(b.metin);
+  if (!m) return hata(res, 400, 'Mesaj boş.');
+  if (m.length > MESAJ_MAX) return hata(res, 400, 'Mesaj en fazla ' + MESAJ_MAX + ' karakter olabilir.');
+  if (mesajSiniri(k.id)) return hata(res, 429, 'Çok hızlı yazıyorsun; biraz bekleyip yeniden gönder.');
+  const r = Q('INSERT INTO mesaj (kanal, kullanici, metin, zaman) VALUES (?, ?, ?, ?)').run(p[2], k.id, m, Date.now());
+  const x = mesajDisa(Q(MESAJ_SEC + ' WHERE m.id = ?').get(Number(r.lastInsertRowid)));
+  alanYayinla(a.id, 'mesaj', x);
+  json(res, 200, { mesaj: x });
+});
+/* Mesajı düzenle (yalnız yazan) ya da sil (yazan ya da alanın yöneticisi) */
+yol('POST', new RegExp('^/api/alan/' + ALAN + '/mesaj/(\\d{1,15})$'), (req, res, p, b, k) => {
+  const a = alanBul(res, p[1], k);
+  if (!a) return;
+  const m = Q('SELECT m.* FROM mesaj m JOIN kanal kn ON kn.id = m.kanal WHERE m.id = ? AND kn.alan = ?').get(+p[2], a.id);
+  if (!m) return hata(res, 404, 'Bu mesaj artık yok.');
+  if (b.sil === true) {
+    if (m.kullanici !== k.id && !alanYonetir(a, k)) return hata(res, 403, 'Başkasının mesajını yalnız alanın yöneticisi silebilir.');
+    Q('DELETE FROM mesaj WHERE id = ?').run(m.id);
+    if (m.kullanici !== k.id) gunluk('alan-mesaj-silindi', m.kullanici, ipOf(req), a.ad + ' · silen ' + k.ad);
+    alanYayinla(a.id, 'mesaj-silindi', { id: m.id, kanal: m.kanal });
+    return json(res, 200, { tamam: true });
+  }
+  if (m.kullanici !== k.id) return hata(res, 403, 'Yalnız kendi mesajını düzenleyebilirsin.');
+  const yeni = mesajMetni(b.metin);
+  if (!yeni) return hata(res, 400, 'Mesaj boş.');
+  if (yeni.length > MESAJ_MAX) return hata(res, 400, 'Mesaj en fazla ' + MESAJ_MAX + ' karakter olabilir.');
+  Q('UPDATE mesaj SET metin = ?, duzenlendi = ? WHERE id = ?').run(yeni, Date.now(), m.id);
+  const x = mesajDisa(Q(MESAJ_SEC + ' WHERE m.id = ?').get(m.id));
+  alanYayinla(a.id, 'mesaj-degisti', x);
+  json(res, 200, { mesaj: x });
+});
+/* Alanın canlı akışı: yeni / değişen / silinen mesaj, kanal ve üye değişikliği, kim çevrimiçi */
+yol('GET', new RegExp('^/api/alan/' + ALAN + '/akis$'), (req, res, p, b, k) => {
+  const a = alanBul(res, p[1], k);
+  if (!a) return;
+  if (!alanAkislari.has(a.id)) alanAkislari.set(a.id, new Set());
+  const set = alanAkislari.get(a.id);
+  if ([...set].filter(x => x.kid === k.id).length >= 8) return hata(res, 429, 'Bu alanda çok fazla açık sekmen var.');
+  guvenlikBasliklari(res);
+  res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store, no-transform', 'Connection': 'keep-alive', 'X-Accel-Buffering': 'no' });
+  res.write('retry: 3000\n\n');
+  const d = { res, kid: k.id, oz: k.ozet };
+  set.add(d);
+  alanYayinla(a.id, 'cevrimici', { kimler: alanCevrimici(a.id) });
+  req.on('close', () => {
+    if (!set.delete(d)) return;
+    if (!set.size) alanAkislari.delete(a.id);
+    alanYayinla(a.id, 'cevrimici', { kimler: alanCevrimici(a.id) });
+  });
+});
+
 /* ---------- uygulamanın dosyaları ---------- */
 /* ---------- yönetim (yalnız yöneticiler) ----------
    Kullanıcıları listeler; hesap açar, şifre sıfırlar, hesap kapatır / açar, oturumları ve iki adımlı doğrulamayı
@@ -1738,7 +1999,7 @@ yol('GET', /^\/api\/yonetim\/kullanicilar$/, (req, res, p, b, k) => {
       (SELECT COUNT(*) FROM uye u WHERE u.kullanici = k.id) AS ekip,
       (SELECT MAX(g.zaman) FROM gunluk g WHERE g.kim = k.id AND g.olay = 'giris') AS son
     FROM kullanici k ORDER BY k.ad`).all(s, s - OTURUM_EN_UZUN);
-  json(res, 200, { ben: k.id, onay: onayKalan(k), eposta: !!epostaAyar(), acikKayit: (Q("SELECT v FROM ayar WHERE k = 'acik_kayit'").get() || { v: '1' }).v !== '0', kullanicilar: L.map(x => ({
+  json(res, 200, { ben: k.id, onay: onayKalan(k), eposta: !!epostaAyar(), acikKayit: (Q("SELECT v FROM ayar WHERE k = 'acik_kayit'").get() || { v: '1' }).v !== '0', alanHerkes: alanKurmaHerkes(), kullanicilar: L.map(x => ({
     id: x.id, ad: x.ad, gorunen: x.gorunen, yonetici: !!x.yonetici, totp: !!x.iki, kapali: !!x.kapali,
     olusturma: x.olusturma, oturum: x.oturum, ekip: x.ekip, songiris: x.son || 0,
     eposta: x.eposta || '', epostaOnay: !!x.eposta_onay, silinecek: x.silinecek || 0 })) });
@@ -1953,9 +2214,14 @@ yol('POST', /^\/api\/yonetim\/engel-kaldir$/, (req, res, p, b, k) => {
   json(res, 200, { tamam: true });
 });
 
-/* Sunucu ayarları: şimdilik davetsiz (e-postayla doğrulanan) hesap açma açık / kapalı */
+/* Sunucu ayarları: davetsiz (e-postayla doğrulanan) hesap açma açık / kapalı; sohbet alanını kimler kurabilir */
 yol('POST', /^\/api\/yonetim\/ayar$/, (req, res, p, b, k) => {
   if (yoneticiDegil(res, k, true)) return;
+  if (typeof b.alanHerkes === 'boolean') {
+    Q("INSERT OR REPLACE INTO ayar VALUES ('alan_kurma', ?)").run(b.alanHerkes ? 'herkes' : 'yonetici');
+    yonetimKaydi('ayar-degisti', null, k, req, 'sohbet alanı kurma ' + (b.alanHerkes ? 'herkese açıldı' : 'yalnız yöneticilere bırakıldı'));
+    return json(res, 200, { tamam: true, alanHerkes: b.alanHerkes });
+  }
   if (typeof b.acikKayit !== 'boolean') return hata(res, 400, 'Geçersiz istek.');
   Q("INSERT OR REPLACE INTO ayar VALUES ('acik_kayit', ?)").run(b.acikKayit ? '1' : '0');
   if (!b.acikKayit) Q('DELETE FROM on_kayit').run();   // bekleyen kayıtlar da düşer

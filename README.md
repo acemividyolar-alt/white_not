@@ -494,6 +494,14 @@ Sayfa White Note sunucusundan açıldığında Ekip penceresi kendiliğinden sun
   geçmez, kaydedilmez, sunucu yalnız tanıştırır. Bağlantı doğrudan olduğu için odadakiler birbirinin
   internet adresini görebilir. Çoğu ev / okul ağında çalışır; bazı mobil veri ağlarında doğrudan bağlantı
   kurulamaz, o kişinin yanında "bağlantı kurulamadı" yazar (Wi-Fi ile denemek çoğu zaman çözer).
+- **Sohbet alanları (Discord benzeri):** üst çubuktaki **Sohbet** düğmesi yazılı sohbet alanlarını açar:
+  solda alan ve kanalları (`# genel`, `# duyurular` …), ortada mesajlar, sağda üyeler (telefonda başlıktaki
+  **Üyeler** düğmesiyle). Alanı **yalnız sunucunun yöneticileri kurar** ve içine kullanıcı adıyla kişi ekler;
+  yönetici isterse **Yönetim → Kullanıcılar → Sohbet alanları → Herkes kurabilsin** ile herkese açar (kapatınca
+  kurulmuş alanlar kalır). Alanı kuran ve alandaki yöneticiler kanal açar / siler, kişi çıkarır, her mesajı
+  silebilir; eklenen kişiler okur, yazar, kendi mesajını düzenler / siler, alandan ayrılabilir. Alan ekipten
+  ayrıdır: eklenen kişi ekibin projelerini görmez. Mesajlar canlı gelir; okunmamış kanalın ve düğmenin yanında
+  nokta çıkar. Mesajlar sunucuda (gece yedeğinde de) durur; bir alanda en çok 50 kişi ve 30 kanal olur.
 - **Etkinlik geçmişi:** Ekip penceresindeki **Etkinlik geçmişi** kimin neyi ne zaman eklediğini,
   değiştirdiğini ya da sildiğini gösterir (son 180 gün). Aynı kişinin aynı karttaki 10 dakika içindeki
   değişiklikleri tek satırdır. Satıra basınca o kart, tablo ya da akış adımı açılır.

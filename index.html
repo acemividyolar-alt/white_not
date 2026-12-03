@@ -2317,6 +2317,92 @@
   .team-boot-msg { color: var(--muted); line-height: 1.6; }
   .team-boot-acts { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; margin-top: 0.3rem; }
 
+  /* ---- SOHBET ALANLARI (Discord benzeri; yalnız sunucuda): solda alan + kanallar, ortada mesajlar, sağda üyeler ---- */
+  .sh-btn[hidden] { display: none; }
+  .sh-nokta { position: absolute; top: -3px; right: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--paper); }
+  .sh-nokta[hidden] { display: none; }
+  .modal.sohbet-modal { max-width: 1080px; height: min(86vh, 820px); display: flex; flex-direction: column; }
+  .sohbet-modal .modal-head { flex: none; align-items: center; padding-bottom: 0.7rem; }
+  .sh-uye-ac { display: none; }   /* yalnız telefonda (aşağıda): masaüstünde üyeler hep sağda */
+  .sh-govde { flex: 1; min-height: 0; display: grid; grid-template-columns: 220px minmax(0, 1fr) 210px; grid-template-rows: minmax(0, 1fr); border-top: 1px solid var(--line); }
+  .sh-govde.tek { display: block; padding: 0.4rem 1.4rem 1.4rem; overflow-y: auto; }
+  .sh-sol { border-right: 1px solid var(--line); background: var(--paper-2); overflow-y: auto; padding: 0.6rem 0.5rem; display: flex; flex-direction: column; gap: 0.1rem; }
+  .sh-alan-sec { margin-bottom: 0.3rem; }
+  .sh-alan-ad { font-weight: 700; padding: 0.3rem 0.5rem 0.2rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sh-bolum { font-size: 0.7rem; font-weight: 680; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); padding: 0.6rem 0.5rem 0.25rem; }
+  .sh-kanal {
+    display: flex; align-items: center; gap: 0.35rem; width: 100%; text-align: left; border: 0; background: none; color: var(--ink-2);
+    padding: 0.38rem 0.5rem; border-radius: var(--r-sm); font: inherit; font-size: 0.9rem; cursor: pointer; min-width: 0;
+  }
+  .sh-kanal:hover { background: var(--paper); }
+  .sh-kanal.sel { background: var(--accent-soft); color: var(--ink); font-weight: 650; }
+  .sh-kanal .kare { color: var(--muted); font-weight: 400; }
+  .sh-kanal.yeni { color: var(--ink); font-weight: 700; }
+  .sh-kanal.yeni::after { content: ''; margin-left: auto; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+  .sh-kanal-ekle { color: var(--muted); font-size: 0.85rem; }
+  .sh-orta { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  .sh-ust { flex: none; display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 1rem; border-bottom: 1px solid var(--line); min-height: 2.6rem; }
+  .sh-ust b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sh-ust .link-btn { font-size: 0.8rem; }
+  .sh-mesajlar { flex: 1; min-height: 0; overflow-y: auto; padding: 0.5rem 0.8rem 0.6rem; overscroll-behavior: contain; }
+  .sh-daha { display: block; margin: 0.3rem auto 0.6rem; }
+  .sh-m { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 0.65rem; padding: 0.12rem 0.4rem; border-radius: var(--r-sm); position: relative; }
+  .sh-m.ilk { margin-top: 0.7rem; }
+  .sh-m:hover, .sh-m.acik { background: var(--paper-2); }
+  .sh-m > .av { grid-column: 1; grid-row: 1 / span 2; width: 34px; height: 34px; font-size: 0.78rem; margin-top: 0.15rem; }
+  .sh-m-saat { grid-column: 1; grid-row: 1; font-size: 0.66rem; color: var(--muted); text-align: right; padding-top: 0.25rem; visibility: hidden; font-variant-numeric: tabular-nums; }
+  .sh-m:hover .sh-m-saat, .sh-m.acik .sh-m-saat { visibility: visible; }
+  .sh-m-bas { grid-column: 2; display: flex; align-items: baseline; gap: 0.5rem; min-width: 0; }
+  .sh-m-bas b { font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sh-m-bas time, .sh-duz { font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+  .sh-m-metin { grid-column: 2; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.93rem; line-height: 1.45; }
+  .sh-m-metin a { color: var(--accent); }
+  .sh-m-eylem {
+    position: absolute; top: -0.55rem; right: 0.6rem; display: none; gap: 0.1rem; background: var(--paper); border: 1px solid var(--line);
+    border-radius: var(--r-sm); padding: 0.1rem; box-shadow: var(--shadow-1); z-index: 1;
+  }
+  .sh-m:hover .sh-m-eylem, .sh-m:focus-within .sh-m-eylem, .sh-m.acik .sh-m-eylem { display: flex; }
+  .sh-m-eylem button { border: 0; background: none; font: inherit; font-size: 0.76rem; padding: 0.2rem 0.5rem; cursor: pointer; color: var(--ink-2); border-radius: var(--r-sm); }
+  .sh-m-eylem button:hover { background: var(--paper-2); }
+  .sh-m-eylem button.sil { color: var(--danger); }
+  .sh-duz-kutu { min-height: 4.5rem; resize: vertical; font: inherit; }
+  .sh-duz-acts { display: flex; gap: 0.4rem; justify-content: flex-end; margin: 0.35rem 0 0.3rem; }
+  .sh-yaz { flex: none; display: flex; gap: 0.5rem; align-items: flex-end; padding: 0.6rem 0.9rem 0.85rem; border-top: 1px solid var(--line); }
+  .sh-yaz textarea { flex: 1; resize: none; min-height: 2.5rem; max-height: 9.5rem; line-height: 1.4; font: inherit; overflow-y: auto; }
+  .sh-sag { border-left: 1px solid var(--line); overflow-y: auto; padding: 0.4rem 0.7rem 0.8rem; }
+  .sh-uye { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.1rem; min-width: 0; }
+  .sh-uye .av { width: 28px; height: 28px; font-size: 0.7rem; position: relative; }
+  .sh-uye.cevrim .av::after { content: ''; position: absolute; right: -2px; bottom: -2px; width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 2px var(--paper); }
+  .sh-uye-ad { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  .sh-uye-ad b { font-size: 0.86rem; font-weight: 620; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sh-uye-ad small { font-size: 0.72rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sh-x { border: 0; background: none; color: var(--muted); font-size: 1.1rem; line-height: 1; padding: 0.2rem 0.35rem; border-radius: var(--r-sm); cursor: pointer; }
+  .sh-x:hover { color: var(--danger); background: var(--danger-soft); }
+  .sh-ekle { display: flex; gap: 0.4rem; margin-top: 0.6rem; }
+  .sh-ekle input { flex: 1; min-width: 0; }
+  .sh-alan-acts { display: flex; flex-direction: column; align-items: flex-start; gap: 0.45rem; padding: 0.2rem 0.5rem; font-size: 0.85rem; }
+  .sh-tehlike { color: var(--danger); }
+  .sh-bos { color: var(--muted); text-align: center; padding: 2.5rem 1rem; font-size: 0.9rem; line-height: 1.5; }
+  .sh-kur { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+  .sh-kur input { flex: 1; min-width: 0; }
+  @media (max-width: 760px) {
+    /* Telefon: tek sütun; alan seçimi ve kanallar üstte yana kayan şerit, üyeler başlıktaki düğmeyle */
+    .modal.sohbet-modal { height: calc(94dvh - var(--klavye, 0px)); max-height: none; overflow: hidden; }
+    .sh-govde { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .sh-sol { flex-direction: row; align-items: center; gap: 0.3rem; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid var(--line); padding: 0.45rem 0.6rem; scrollbar-width: none; }
+    .sh-sol .sh-bolum { display: none; }
+    .sh-alan-sec { width: auto; max-width: 42vw; margin: 0; flex: none; }
+    .sh-alan-ad { flex: none; max-width: 40vw; padding: 0 0.3rem; }
+    .sh-kanal { width: auto; flex: none; white-space: nowrap; padding: 0.35rem 0.6rem; border-radius: 999px; }
+    .sh-sag { display: none; border-left: 0; }
+    .sh-uye-ac:not([hidden]) { display: inline-flex; align-items: center; }
+    .sh-govde.uyeler .sh-orta { display: none; }
+    .sh-govde.uyeler .sh-sag { display: block; }
+    .sh-mesajlar { padding: 0.4rem 0.5rem 0.6rem; }
+    .sh-yaz { padding: 0.5rem 0.6rem calc(0.6rem + env(safe-area-inset-bottom, 0px)); }
+    .sh-m-eylem { top: auto; bottom: -0.9rem; }
+  }
+
   @media (max-width: 900px) {
     .team-label { display: none; }
     .team-btn { padding: 0 0.55rem; }
@@ -2681,6 +2767,11 @@
             </button>
             <div class="ses-panel" id="sesPanel" role="dialog" aria-label="Sesli sohbet"></div>
           </div>
+          <!-- Sohbet alanları (yalnız sunucuda, giriş yapmışken; bir alanın varsa ya da kurabiliyorsan görünür). Nokta: yeni mesaj -->
+          <button class="team-btn sh-btn" id="shBtn" type="button" aria-haspopup="dialog" title="Sohbet" aria-label="Sohbet" hidden>
+            <span class="team-ico"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.2h11v7.3H7.6L4.6 13v-2.5H2.5z"/><path d="M5.2 6.1h5.6M5.2 8h3.6"/></svg><span class="sh-nokta" id="shNokta" hidden></span></span>
+            <span class="team-label">Sohbet</span>
+          </button>
           <!-- Ekip: kişisel alan / ekip alanı, kim çevrimiçi, kaydedildi mi (renkli nokta) -->
           <button class="team-btn" id="teamBtn" type="button" aria-haspopup="dialog" data-sync="personal">
             <span class="team-avatars" id="teamAvatars"></span>
@@ -3706,6 +3797,18 @@
       <button class="modal-close" id="teamClose" aria-label="Kapat">&times;</button>
     </div>
     <div class="modal-body" id="teamBody"></div>
+  </div>
+</div>
+
+<!-- Sohbet alanları: solda alan ve kanallar, ortada mesajlar, sağda üyeler (telefonda üyeler başlıktaki düğmeyle) -->
+<div class="modal-overlay" id="sohbetModal">
+  <div class="modal sohbet-modal" role="dialog" aria-modal="true" aria-labelledby="shBaslik">
+    <div class="modal-head">
+      <div class="modal-heading" id="shBaslik">Sohbet</div>
+      <button class="modal-btn sh-uye-ac" id="shUyeAc" type="button" aria-expanded="false" hidden>Üyeler</button>
+      <button class="modal-close" id="shKapat" aria-label="Kapat">&times;</button>
+    </div>
+    <div class="sh-govde tek" id="shGovde"></div>
   </div>
 </div>
 
@@ -25867,9 +25970,10 @@ service cloud.firestore {
       localSet('pref:steams', JSON.stringify(r.ekipler.filter(e => e && SRV_ID_RE.test(e.id || '')).slice(0, 200)
         .map(e => ({ id: e.id, name: String(e.ad || 'Ekip').slice(0, 60), rol: srvRole(e.rol) }))));
     }
+    shOturumDegisti();
     return me;
   }
-  function srvForgetMe() { localSet('pref:sben', null); localSet('pref:steams', null); }
+  function srvForgetMe() { localSet('pref:sben', null); localSet('pref:steams', null); shOturumDegisti(); }
   function srvForgetTeam(id) { localSet('pref:steams', JSON.stringify(srvTeams().filter(t => t.id !== id).map(t => ({ id: t.id, name: t.name, rol: t.rol })))); }
   function srvRememberTeam() {   // açık ekibin adı / rolü değişti
     if (!cloud.team) return;
@@ -26783,6 +26887,543 @@ service cloud.firestore {
   });
 
   /* ===================================================================
+     SOHBET ALANLARI (fikir 146; yalnız White Note sunucusunda, giriş yapmışken)
+     Discord benzeri: solda alan ve kanalları, ortada mesajlar, sağda üyeler. Alanı yalnız sunucu yöneticileri kurar
+     (yönetici, Yönetim → Kullanıcılar'dan herkese açabilir). Alanı kuran ve alandaki yöneticiler kişi ekler / çıkarır,
+     kanal açar / siler, her mesajı silebilir; eklenen kişiler okur, yazar, kendi mesajını düzenler / siler, ayrılabilir.
+     Canlı güncelleme alanın kendi akışından (api/alan/<id>/akis). Hangi mesaja kadar okunduğu bu cihazda tutulur.
+     =================================================================== */
+  var SH = null;   // var: oturum değişince (srvSetMe / srvForgetMe) bu bölüm henüz kurulmadıysa yok sayılır
+  const SH_ID = /^[A-Za-z0-9]{6,20}$/;
+  const shAcikMi = () => el('sohbetModal').classList.contains('open');
+  const shDokunmatik = matchMedia('(pointer: coarse)');
+  // Okunanlar kişiye özel (aynı cihazda iki hesap kullanılırsa birbirinin okuduğunu sanmasın)
+  const shOkunanAnahtar = () => 'pref:sh-okunan:' + ((SH && SH.ben) || (srvMe() || {}).id || '');
+  function shOkunan() { const o = localJSON(shOkunanAnahtar(), {}); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; }
+  function shOkundu(anahtar, id) {   // anahtar: kanal kimliği ya da 'a:' + alan kimliği
+    if (!(id > 0)) return;
+    const o = shOkunan();
+    if ((+o[anahtar] || 0) >= id) return;
+    delete o[anahtar]; o[anahtar] = id;   // en son okunan sona; liste 400'ü geçince en eskiler düşer
+    const L = Object.keys(o);
+    for (const x of L.slice(0, Math.max(0, L.length - 400))) delete o[x];
+    localSet(shOkunanAnahtar(), JSON.stringify(o));
+  }
+  const shSaat = ms => { try { return new Date(ms).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+  function shZaman(ms) {
+    const d = new Date(ms), b = new Date(), dun = new Date(); dun.setDate(b.getDate() - 1);
+    const ayni = (x, y) => x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth() && x.getDate() === y.getDate();
+    if (ayni(d, b)) return 'bugün ' + shSaat(ms);
+    if (ayni(d, dun)) return 'dün ' + shSaat(ms);
+    try { return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: d.getFullYear() === b.getFullYear() ? undefined : 'numeric' }) + ' ' + shSaat(ms); } catch (e) { return shSaat(ms); }
+  }
+  // Mesaj metni: kaçışlı; http(s) bağlantıları tıklanır (yeni sekmede, başvuran bilgisi gitmeden)
+  const shMetinHTML = s => esc(s).replace(/\bhttps?:\/\/[^\s<>"']+/g, u => {
+    const a = u.replace(/[.,;:!?)\]]+$/, '');
+    return '<a href="' + a + '" target="_blank" rel="noopener noreferrer nofollow">' + a + '</a>' + u.slice(a.length);
+  });
+  function shMesajTemiz(m) {
+    if (!m || typeof m !== 'object' || !(+m.id > 0)) return null;
+    return { id: +m.id, kanal: String(m.kanal || ''), kid: String(m.kid || ''), ad: String(m.ad || '').slice(0, 40),
+      gorunen: String(m.gorunen || m.ad || '?').slice(0, 60), metin: String(m.metin || '').slice(0, 4000), zaman: +m.zaman || 0, duzenlendi: +m.duzenlendi || 0 };
+  }
+  function shPaketTemiz(r) {
+    if (!r || !r.alan || !SH_ID.test(r.alan.id || '')) return null;
+    const ben = r.ben && SAFE_UID.test(r.ben.id || '') ? r.ben : { id: (srvMe() || {}).id || '', yonetici: false };   // eski sunucu göndermez
+    if (ben.id) SH.ben = ben.id;
+    return {
+      ben: { id: ben.id, yonetici: !!ben.yonetici },
+      alan: { id: r.alan.id, ad: String(r.alan.ad || 'Sohbet').slice(0, 60), kurucu: String(r.alan.kurucu || ''), yonetebilir: !!r.alan.yonetebilir },
+      kanallar: (Array.isArray(r.kanallar) ? r.kanallar : []).filter(k => k && SH_ID.test(k.id || '')).map(k => ({ id: k.id, ad: String(k.ad || 'kanal').slice(0, 40), son: +k.son || 0 })),
+      uyeler: (Array.isArray(r.uyeler) ? r.uyeler : []).filter(u => u && SAFE_UID.test(u.id || '')).map(u => ({ id: u.id, ad: String(u.ad || '').slice(0, 40),
+        gorunen: String(u.gorunen || u.ad || '?').slice(0, 60), yonetici: !!u.yonetici, kurucu: !!u.kurucu })),
+      cevrimici: (Array.isArray(r.cevrimici) ? r.cevrimici : []).filter(x => typeof x === 'string')
+    };
+  }
+  function shHata(e, varsayilan) { showSnack((e && e.msg) || varsayilan || 'Olmadı; yeniden dene.'); }
+
+  /* Düğme: giriş yapmışken bir alanın varsa ya da kurabiliyorsan görünür; nokta = açmadığın yeni mesaj */
+  function shDugme() {
+    const b = el('shBtn');
+    const gorunur = !!(SH && SRV.ok && srvMe() && SH.liste && (SH.liste.length || SH.kurabilir));
+    b.hidden = !gorunur;
+    if (!gorunur) return;
+    const o = shOkunan(), yeni = SH.liste.some(a => a.son > (+o['a:' + a.id] || 0));
+    el('shNokta').hidden = !yeni;
+    b.title = yeni ? 'Sohbet: yeni mesaj var' : 'Sohbet';
+    b.setAttribute('aria-label', b.title);
+  }
+  async function shListeYukle() {
+    if (!SH || !SRV.ok || !srvMe()) return;
+    try {
+      const r = await srvApi('GET', 'alan', null, 10000);
+      SH.kurabilir = !!r.kurabilir;
+      if (SAFE_UID.test(r.ben || '')) SH.ben = r.ben;
+      SH.liste = (Array.isArray(r.alanlar) ? r.alanlar : []).filter(a => a && SH_ID.test(a.id || ''))
+        .map(a => ({ id: a.id, ad: String(a.ad || 'Sohbet').slice(0, 60), yonetebilir: !!a.yonetebilir, son: +a.son || 0 }));
+    } catch (e) { if (e && e.status === 401) SH.liste = null; }   // ağ hatasında eski liste kalır
+    shDugme();
+  }
+  function shOturumDegisti() {
+    if (!SH) return;
+    clearTimeout(SH.zamanlayici);
+    if (!SRV.ok || !srvMe()) { SH.liste = null; SH.kurabilir = false; SH.ben = ''; SH.acik = null; SH.mesajlar = []; if (shAcikMi()) shKapat(); shDugme(); return; }
+    if (SH.ben && srvMe().id !== SH.ben) { shAkisKapat(); SH.ben = ''; SH.acik = null; SH.mesajlar = []; SH.liste = null; if (shAcikMi()) shKapat(); }   // başka biri giriş yaptı
+    SH.zamanlayici = setTimeout(shListeYukle, 400);
+  }
+
+  /* ---- Pencere ---- */
+  async function shAc() {
+    closeDrawer();
+    el('sohbetModal').classList.add('open');
+    SH.uyelerAcik = false;
+    if (!SH.acik) { shCizTek('<p class="sh-bos">Yükleniyor…</p>'); await shListeYukle(); }
+    if (SH.acik) { shCiz(); shAkisAc(SH.acik.alan.id); shTazele(true); return; }   // kapalıyken gelenler de birleşir
+    if (!SH.liste) return shCizTek('<p class="sh-bos">Sohbet için Ekip penceresinden sunucuya giriş yap.</p>');
+    const son = localJSON('pref:sh-son', '');
+    const hedef = SH.liste.find(a => a.id === son) || SH.liste[0];
+    if (hedef) shAlanAc(hedef.id); else shBosCiz();
+  }
+  function shKapat() {
+    el('sohbetModal').classList.remove('open');
+    shAkisKapat();
+    SH.duzenle = 0;
+    shDugme();
+  }
+  function shCizTek(h) {
+    const g = el('shGovde');
+    g.className = 'sh-govde tek';
+    g.innerHTML = h;
+    el('shBaslik').textContent = 'Sohbet';
+    el('shUyeAc').hidden = true;
+  }
+  function shBosCiz() {
+    shCizTek(SH.kurabilir
+      ? '<p class="team-hint">Henüz sohbet alanı yok. Bir alan kur, sonra üye listesinden kişi ekle. Eklediğin kişiler alanın kanallarında yazışır; ekibinin projelerini görmez.</p>' +
+        '<form class="sh-kur" data-shform="kur" novalidate><input class="modal-tags-input" id="shKurAd" maxlength="60" placeholder="Alanın adı (ör. Yönetim odası)" aria-label="Alanın adı" autocomplete="off">' +
+        '<button class="modal-btn primary" type="submit">Kur</button></form>'
+      : '<p class="sh-bos">Henüz hiçbir sohbet alanına eklenmedin.<br>Bir yönetici seni bir alana eklediğinde burada görünür.</p>');
+  }
+  async function shAlanAc(id) {
+    shAkisKapat();
+    SH.acik = null; SH.kanal = ''; SH.mesajlar = []; SH.duzenle = 0; SH.uyelerAcik = false;
+    shCizTek('<p class="sh-bos">Yükleniyor…</p>');
+    let p;
+    try { p = shPaketTemiz(await srvApi('GET', 'alan/' + id, null, 10000)); }
+    catch (e) { await shListeYukle(); if (SH.liste && SH.liste.length && SH.liste[0].id !== id) return shAlanAc(SH.liste[0].id); shBosCiz(); return shHata(e, 'Alan açılamadı.'); }
+    if (!p) return shBosCiz();
+    SH.acik = p;
+    localSet('pref:sh-son', JSON.stringify(id));
+    const L = SH.liste || (SH.liste = []), x = L.find(a => a.id === id);
+    if (!x) L.push({ id, ad: p.alan.ad, yonetebilir: p.alan.yonetebilir, son: 0 });
+    shOkundu('a:' + id, Math.max(0, ...p.kanallar.map(k => k.son), x ? x.son : 0));
+    const kSon = (localJSON('pref:sh-kanal', {}) || {})[id];
+    SH.kanal = (p.kanallar.find(k => k.id === kSon) || p.kanallar[0] || {}).id || '';
+    SH.yukleniyor = !!SH.kanal;
+    shCiz();
+    shAkisAc(id);
+    if (SH.kanal) shKanalAc(SH.kanal);
+  }
+  function shCiz() {   // alanın iskeleti; yazma kutusu bir kez kurulur, sonra parçalar yenilenir
+    const g = el('shGovde'), a = SH.acik;
+    g.className = 'sh-govde' + (SH.uyelerAcik ? ' uyeler' : '');
+    g.innerHTML = '<nav class="sh-sol" id="shSol" aria-label="Alan ve kanallar"></nav>' +
+      '<section class="sh-orta" aria-label="Mesajlar"><div class="sh-ust" id="shUst"></div>' +
+      '<div class="sh-mesajlar" id="shMesajlar" role="log" aria-live="polite" aria-relevant="additions"></div>' +
+      '<form class="sh-yaz" data-shform="yaz" novalidate><textarea class="modal-tags-input" id="shYazi" rows="1" maxlength="4000" aria-label="Mesaj" placeholder="Mesaj yaz"></textarea>' +
+      '<button class="modal-btn primary" type="submit">Gönder</button></form></section>' +
+      '<aside class="sh-sag" id="shSag" aria-label="Üyeler"></aside>';
+    el('shBaslik').textContent = a.alan.ad;
+    el('shUyeAc').hidden = false;
+    shCizSol(); shCizUst(); shCizSag(); shCizMesajlar(true);
+  }
+  function shCizSol() {
+    const a = SH.acik, n = el('shSol');
+    if (!a || !n) return;
+    const L = SH.liste || [], o = shOkunan();
+    let h = '';
+    if (L.length > 1 || SH.kurabilir) {
+      h += '<select class="modal-tags-input sh-alan-sec" id="shAlanSec" aria-label="Sohbet alanı">' + L.map(x => '<option value="' + x.id + '"' + (x.id === a.alan.id ? ' selected' : '') + '>' +
+        esc(x.ad) + (x.id !== a.alan.id && x.son > (+o['a:' + x.id] || 0) ? ' •' : '') + '</option>').join('') +
+        (SH.kurabilir ? '<option value="+">+ Yeni alan kur…</option>' : '') + '</select>';
+    } else h += '<div class="sh-alan-ad">' + esc(a.alan.ad) + '</div>';
+    h += '<div class="sh-bolum">Kanallar</div>' + a.kanallar.map(k => '<button class="sh-kanal' + (k.id === SH.kanal ? ' sel' : k.son > (+o[k.id] || 0) ? ' yeni' : '') +
+      '" type="button" data-sh="kanal" data-id="' + k.id + '"' + (k.id === SH.kanal ? ' aria-current="true"' : '') + '><span class="kare" aria-hidden="true">#</span>' + esc(k.ad) + '</button>').join('');
+    if (a.alan.yonetebilir) h += '<button class="sh-kanal sh-kanal-ekle" type="button" data-sh="kanal-ekle">+ Kanal aç</button>';
+    n.innerHTML = h;
+  }
+  function shCizUst() {
+    const a = SH.acik, n = el('shUst'), k = a && a.kanallar.find(x => x.id === SH.kanal);
+    if (!n) return;
+    n.innerHTML = '<b># ' + esc(k ? k.ad : '') + '</b>' + (k && a.alan.yonetebilir
+      ? '<button class="link-btn" type="button" data-sh="kanal-ad">Adını değiştir</button>' + (a.kanallar.length > 1 ? '<button class="link-btn sh-tehlike" type="button" data-sh="kanal-sil">Kanalı sil</button>' : '') : '');
+    const y = el('shYazi');
+    if (y) y.placeholder = k ? '#' + k.ad + ' kanalına yaz' : 'Mesaj yaz';
+  }
+  function shCizSag() {
+    const a = SH.acik, n = el('shSag');
+    if (!a || !n) return;
+    const me = a.ben;
+    const on = new Set(a.cevrimici), yon = a.alan.yonetebilir;
+    let h = '<div class="sh-bolum">Üyeler · ' + a.uyeler.length + '</div>' + a.uyeler.map(u =>
+      '<div class="sh-uye' + (on.has(u.id) ? ' cevrim' : '') + '"><span class="av" style="background:' + uidColor(u.id) + '" aria-hidden="true">' + esc(initials(u.gorunen)) + '</span>' +
+      '<span class="sh-uye-ad"><b>' + esc(u.gorunen) + (u.id === me.id ? ' (sen)' : '') + '</b><small>@' + esc(u.ad) + (u.kurucu ? ' · kurucu' : u.yonetici ? ' · yönetici' : '') + (on.has(u.id) ? ' · çevrimiçi' : '') + '</small></span>' +
+      (yon && u.id !== me.id && (!u.kurucu || me.yonetici)
+        ? '<button class="sh-x" type="button" data-sh="cikar" data-id="' + u.id + '" title="Alandan çıkar" aria-label="' + escAttr(u.gorunen) + ' kişisini alandan çıkar">&times;</button>' : '') + '</div>').join('');
+    if (yon) h += '<form class="sh-ekle" data-shform="ekle" novalidate><input class="modal-tags-input" id="shEkleAd" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" placeholder="Kullanıcı adı" aria-label="Eklenecek kişinin kullanıcı adı">' +
+      '<button class="modal-btn" type="submit">Ekle</button></form><p class="team-hint">Eklediğin kişi bu alanı görür ve yazar; ekibinin projelerini görmez.</p>';
+    h += '<div class="sh-bolum">Alan</div><div class="sh-alan-acts">' +
+      (yon ? '<button class="link-btn" type="button" data-sh="alan-ad">Alanın adını değiştir</button><button class="link-btn sh-tehlike" type="button" data-sh="alan-sil">Alanı sil</button>' : '') +
+      '<button class="link-btn" type="button" data-sh="ayril">Alandan ayrıl</button></div>';
+    n.innerHTML = h;
+    el('shUyeAc').textContent = SH.uyelerAcik ? 'Mesajlar' : 'Üyeler · ' + a.uyeler.length;
+    el('shUyeAc').setAttribute('aria-expanded', SH.uyelerAcik);
+  }
+  function shMesajHTML(m, onceki, yon, benId) {
+    const ilk = !onceki || onceki.kid !== m.kid || m.zaman - onceki.zaman > 5 * 60000;
+    const ben = m.kid === benId;
+    let h = '<div class="sh-m' + (ilk ? ' ilk' : '') + '" data-m="' + m.id + '">';
+    h += ilk ? '<span class="av" style="background:' + uidColor(m.kid || '?') + '" aria-hidden="true">' + esc(initials(m.gorunen)) + '</span>' +
+               '<div class="sh-m-bas"><b>' + esc(m.gorunen) + '</b><time datetime="' + escAttr(new Date(m.zaman).toISOString()) + '">' + esc(shZaman(m.zaman)) + '</time></div>'
+             : '<span class="sh-m-saat" aria-hidden="true">' + esc(shSaat(m.zaman)) + '</span>';
+    if (SH.duzenle === m.id) {
+      h += '<div class="sh-m-metin"><textarea class="modal-tags-input sh-duz-kutu" id="shDuzKutu" maxlength="4000" aria-label="Mesajı düzenle">' + esc(m.metin) + '</textarea>' +
+        '<div class="sh-duz-acts"><button class="modal-btn" type="button" data-sh="duz-vazgec">Vazgeç</button><button class="modal-btn primary" type="button" data-sh="duz-kaydet">Kaydet</button></div></div>';
+    } else {
+      h += '<div class="sh-m-metin">' + shMetinHTML(m.metin) + (m.duzenlendi ? ' <span class="sh-duz">(düzenlendi)</span>' : '') + '</div>';
+      if (ben || yon) h += '<div class="sh-m-eylem">' + (ben ? '<button type="button" data-sh="duzenle">Düzenle</button>' : '') + '<button type="button" class="sil" data-sh="sil">Sil</button></div>';
+    }
+    return h + '</div>';
+  }
+  function shCizMesajlar(altaIn, eskiYukseklik) {
+    const n = el('shMesajlar');
+    if (!n || !SH.acik) return;
+    const altta = n.scrollHeight - n.scrollTop - n.clientHeight < 80, ustten = n.scrollTop;
+    const yon = SH.acik.alan.yonetebilir, k = SH.acik.kanallar.find(x => x.id === SH.kanal), benId = SH.acik.ben.id;
+    let h = SH.dahaVar ? '<button class="modal-btn sh-daha" type="button" data-sh="daha">Daha eski mesajlar</button>' : '';
+    if (SH.yukleniyor && !SH.mesajlar.length) h += '<p class="sh-bos">Yükleniyor…</p>';
+    else if (!SH.mesajlar.length) h += '<p class="sh-bos"><b># ' + esc(k ? k.ad : '') + '</b> kanalında henüz mesaj yok.<br>İlk mesajı sen yaz.</p>';
+    else h += SH.mesajlar.map((m, i) => shMesajHTML(m, SH.mesajlar[i - 1], yon, benId)).join('');
+    n.innerHTML = h;
+    if (eskiYukseklik != null) n.scrollTop = n.scrollHeight - eskiYukseklik + ustten;   // eskiler yüklendi: yer kaymasın
+    else if (altaIn || altta) n.scrollTop = n.scrollHeight;
+    else n.scrollTop = ustten;
+    if (SH.duzenle) { const d = el('shDuzKutu'); if (d) { d.focus(); d.setSelectionRange(d.value.length, d.value.length); } }
+    shOkunduIsaretle();
+  }
+  function shOkunduIsaretle() {   // açık kanalın son mesajı görüldü (pencere açık, sekme önde)
+    if (!SH.acik || !SH.kanal || !shAcikMi() || document.hidden) return;
+    const son = SH.mesajlar.length ? SH.mesajlar[SH.mesajlar.length - 1].id : 0;
+    const k = SH.acik.kanallar.find(x => x.id === SH.kanal);
+    shOkundu(SH.kanal, Math.max(son, k ? k.son : 0));
+  }
+  async function shKanalAc(id) {
+    SH.kanal = id; SH.mesajlar = []; SH.dahaVar = false; SH.duzenle = 0; SH.yukleniyor = true;
+    const kL = localJSON('pref:sh-kanal', {}) || {};
+    if (typeof kL === 'object') { kL[SH.acik.alan.id] = id; localSet('pref:sh-kanal', JSON.stringify(kL)); }
+    if (SH.uyelerAcik) { SH.uyelerAcik = false; el('shGovde').classList.remove('uyeler'); }
+    shCizSol(); shCizUst(); shCizSag(); shCizMesajlar(true);
+    const alan = SH.acik.alan.id;
+    try {
+      const r = await srvApi('GET', 'alan/' + alan + '/kanal/' + id + '/mesaj', null, 10000);
+      if (!SH.acik || SH.acik.alan.id !== alan || SH.kanal !== id) return;
+      SH.mesajlar = (Array.isArray(r.mesajlar) ? r.mesajlar : []).map(shMesajTemiz).filter(Boolean);
+      SH.dahaVar = !!r.dahaVar;
+    } catch (e) { if (SH.kanal === id) shHata(e, 'Mesajlar yüklenemedi.'); if (e && e.status === 404) return shTazele(false); }
+    SH.yukleniyor = false;
+    shCizMesajlar(true);
+    shCizSol();
+    if (!shDokunmatik.matches) { const y = el('shYazi'); if (y) y.focus(); }
+  }
+  async function shDahaEski() {
+    if (!SH.mesajlar.length) return;
+    const alan = SH.acik.alan.id, kanal = SH.kanal, n = el('shMesajlar');
+    try {
+      const r = await srvApi('GET', 'alan/' + alan + '/kanal/' + kanal + '/mesaj?once=' + SH.mesajlar[0].id, null, 10000);
+      if (!SH.acik || SH.acik.alan.id !== alan || SH.kanal !== kanal) return;
+      const eski = (Array.isArray(r.mesajlar) ? r.mesajlar : []).map(shMesajTemiz).filter(m => m && !SH.mesajlar.some(x => x.id === m.id));
+      SH.mesajlar = eski.concat(SH.mesajlar);
+      SH.dahaVar = !!r.dahaVar;
+      shCizMesajlar(false, n.scrollHeight);
+    } catch (e) { shHata(e, 'Eski mesajlar yüklenemedi.'); }
+  }
+  function shMesajGeldi(m) {
+    m = shMesajTemiz(m);
+    if (!m || !SH.acik) return;
+    const k = SH.acik.kanallar.find(x => x.id === m.kanal);
+    if (k) k.son = Math.max(k.son, m.id);
+    const L = SH.liste && SH.liste.find(a => a.id === SH.acik.alan.id);
+    if (L) L.son = Math.max(L.son, m.id);
+    if (m.kanal === SH.kanal && !SH.mesajlar.some(x => x.id === m.id)) {
+      SH.mesajlar.push(m);
+      SH.mesajlar.sort((x, y) => x.id - y.id);
+      shCizMesajlar(m.kid === SH.acik.ben.id);
+    }
+    if (shAcikMi() && !document.hidden) shOkundu('a:' + SH.acik.alan.id, m.id);
+    shCizSol(); shDugme();
+  }
+  /* Gönder: kutu hemen boşalır (sonraki mesaj yazılabilsin); art arda gönderilenler sırayla gider.
+     Gönderilemezse metin kutuya geri konur (kutu o arada boşsa). */
+  function shGonder() {
+    const y = el('shYazi'), metin = y ? y.value.trim() : '';
+    if (!metin || !SH.acik || !SH.kanal) return;
+    if (metin.length > 4000) return showSnack('Mesaj en fazla 4000 karakter olabilir (' + metin.length + ').');
+    y.value = ''; shYaziBoyu();
+    const alan = SH.acik.alan.id, kanal = SH.kanal;
+    SH.gonderim = (SH.gonderim || Promise.resolve()).then(async () => {
+      try {
+        const r = await srvApi('POST', 'alan/' + alan + '/kanal/' + kanal + '/mesaj', { metin }, 10000);
+        if (SH.acik && SH.acik.alan.id === alan) shMesajGeldi(r.mesaj);   // akış daha önce getirdiyse ikinci kez eklenmez
+      } catch (e) {
+        shHata(e, 'Mesaj gönderilemedi.');
+        const y2 = el('shYazi');
+        if (y2 && !y2.value.trim() && SH.kanal === kanal) { y2.value = metin; shYaziBoyu(); }
+      }
+    });
+  }
+  function shYaziBoyu() { const y = el('shYazi'); if (!y) return; y.style.height = 'auto'; y.style.height = Math.min(y.scrollHeight + 2, 152) + 'px'; }
+  async function shTazele(mesajlarDa) {   // alanın kanalları / üyeleri değişti ya da akış yeniden bağlandı
+    if (!SH.acik) return;
+    const alan = SH.acik.alan.id;
+    let p;
+    try { p = shPaketTemiz(await srvApi('GET', 'alan/' + alan, null, 10000)); }
+    catch (e) { if (e && e.status === 404) shAlanGitti('Bu alandan çıkarıldın ya da alan silindi.'); return; }
+    if (!p || !SH.acik || SH.acik.alan.id !== alan) return;
+    SH.acik = p;
+    const L = SH.liste && SH.liste.find(a => a.id === alan);
+    if (L) { L.ad = p.alan.ad; L.yonetebilir = p.alan.yonetebilir; }
+    el('shBaslik').textContent = p.alan.ad;
+    if (!p.kanallar.some(k => k.id === SH.kanal)) { if (p.kanallar[0]) return shKanalAc(p.kanallar[0].id); }
+    shCizSol(); shCizUst(); shCizSag();
+    if (mesajlarDa && SH.kanal) {   // kopukken gelenler: en yeni sayfa birleştirilir
+      try {
+        const r = await srvApi('GET', 'alan/' + alan + '/kanal/' + SH.kanal + '/mesaj', null, 10000);
+        const yeni = (Array.isArray(r.mesajlar) ? r.mesajlar : []).map(shMesajTemiz).filter(Boolean);
+        const ilk = yeni.length ? yeni[0].id : Infinity;
+        SH.mesajlar = SH.mesajlar.filter(m => m.id < ilk).concat(yeni);   // en yeni sayfadakiler sunucudaki hâliyle (düzenlenen / silinen)
+        shCizMesajlar(false);
+      } catch (e) {}
+    }
+  }
+  function shAlanGitti(mesaj) {
+    const id = SH.acik ? SH.acik.alan.id : '';
+    shAkisKapat();
+    SH.acik = null; SH.mesajlar = [];
+    if (SH.liste) SH.liste = SH.liste.filter(a => a.id !== id);
+    showSnack(mesaj);
+    if (!shAcikMi()) { shDugme(); return; }
+    if (SH.liste && SH.liste.length) shAlanAc(SH.liste[0].id); else { shListeYukle().then(() => { if (shAcikMi() && !SH.acik) shBosCiz(); }); }
+  }
+
+  /* ---- Canlı akış ---- */
+  function shAkisKapat() { if (SH && SH.es) { try { SH.es.close(); } catch (e) {} SH.es = null; } }
+  function shAkisAc(id) {
+    shAkisKapat();
+    if (typeof EventSource !== 'function') return;
+    const es = new EventSource('api/alan/' + id + '/akis');
+    let ilk = true;
+    SH.es = es;
+    const bu = () => SH.es === es && SH.acik && SH.acik.alan.id === id;
+    es.addEventListener('open', () => { if (!ilk && bu()) shTazele(true); ilk = false; });
+    es.addEventListener('mesaj', ev => { if (bu()) shMesajGeldi(srvJSON(ev.data)); });
+    es.addEventListener('mesaj-degisti', ev => {
+      const m = shMesajTemiz(srvJSON(ev.data));
+      if (!m || !bu()) return;
+      const i = SH.mesajlar.findIndex(x => x.id === m.id);
+      if (i >= 0 && SH.duzenle !== m.id) { SH.mesajlar[i] = m; shCizMesajlar(false); }
+    });
+    es.addEventListener('mesaj-silindi', ev => {
+      const x = srvJSON(ev.data);
+      if (!x || !bu()) return;
+      const n = SH.mesajlar.length;
+      SH.mesajlar = SH.mesajlar.filter(m => m.id !== +x.id);
+      if (SH.duzenle === +x.id) SH.duzenle = 0;
+      if (SH.mesajlar.length !== n) shCizMesajlar(false);
+    });
+    ['kanallar', 'uyeler', 'alan'].forEach(t => es.addEventListener(t, () => { if (bu()) shTazele(false); }));
+    es.addEventListener('cevrimici', ev => {
+      const x = srvJSON(ev.data);
+      if (x && Array.isArray(x.kimler) && bu()) { SH.acik.cevrimici = x.kimler.filter(k => typeof k === 'string'); shCizSag(); }
+    });
+    es.addEventListener('alan-silindi', () => { if (bu()) shAlanGitti('Bu sohbet alanı silindi.'); });
+    es.onerror = () => {   // kapandıysa (sunucu reddetti): alandan çıkarıldık mı, oturum mu kapandı, yoksa bağlantı mı gitti?
+      if (es.readyState !== 2 || SH.es !== es) return;
+      SH.es = null;
+      setTimeout(() => shKopunca(id), 4000);
+    };
+  }
+  async function shKopunca(id) {
+    if (!shAcikMi() || !SH.acik || SH.acik.alan.id !== id || SH.es) return;
+    try { await srvApi('GET', 'alan/' + id, null, 8000); if (SH.acik && SH.acik.alan.id === id && !SH.es) { shAkisAc(id); shTazele(true); } }
+    catch (e) {
+      if (e && e.status === 404) shAlanGitti('Bu alandan çıkarıldın ya da alan silindi.');
+      else if (e && e.status === 401) { shAlanGitti('Oturumun kapandı; Ekip penceresinden yeniden giriş yap.'); shOturumDegisti(); }
+      else setTimeout(() => shKopunca(id), 15000);
+    }
+  }
+
+  /* ---- Pencerede yapılanlar ---- */
+  async function shEylem(ne, b) {
+    const a = SH.acik, alan = a ? a.alan.id : '', mEl = b.closest('[data-m]'), mid = mEl ? +mEl.dataset.m : 0;
+    const m = mid ? SH.mesajlar.find(x => x.id === mid) : null;
+    try {
+      switch (ne) {
+        case 'kanal': if (b.dataset.id !== SH.kanal) shKanalAc(b.dataset.id); return;
+        case 'daha': return shDahaEski();
+        case 'duzenle': if (m) { SH.duzenle = m.id; shCizMesajlar(false); } return;
+        case 'duz-vazgec': SH.duzenle = 0; shCizMesajlar(false); return;
+        case 'duz-kaydet': return shDuzKaydet();
+        case 'sil': {
+          if (!m || !confirm(m.kid === a.ben.id ? 'Mesajın silinsin mi?' : m.gorunen + ' kişisinin mesajı silinsin mi?')) return;
+          await srvApi('POST', 'alan/' + alan + '/mesaj/' + m.id, { sil: true }, 10000);
+          SH.mesajlar = SH.mesajlar.filter(x => x.id !== m.id); shCizMesajlar(false);
+          return;
+        }
+        case 'kanal-ekle': {
+          const ad = await soruSor('Yeni kanalın adı:\nÖrnek: duyurular, toplantı, fikirler', '', { uzunluk: 40 });
+          if (!ad || !ad.trim()) return;
+          const r = await srvApi('POST', 'alan/' + alan + '/kanal', { ad: ad.trim() }, 10000);
+          const p = shPaketTemiz(r);
+          if (p && SH.acik && SH.acik.alan.id === alan) { SH.acik = p; if (SH_ID.test(r.yeni || '')) shKanalAc(r.yeni); else shCizSol(); }
+          return;
+        }
+        case 'kanal-ad': {
+          const k = a.kanallar.find(x => x.id === SH.kanal);
+          const ad = k && await soruSor('Kanalın yeni adı:', k.ad, { uzunluk: 40 });
+          if (!ad || !ad.trim() || ad.trim() === k.ad) return;
+          const p = shPaketTemiz(await srvApi('POST', 'alan/' + alan + '/kanal/' + k.id, { ad: ad.trim() }, 10000));
+          if (p && SH.acik && SH.acik.alan.id === alan) { SH.acik = p; shCizSol(); shCizUst(); }
+          return;
+        }
+        case 'kanal-sil': {
+          const k = a.kanallar.find(x => x.id === SH.kanal);
+          if (!k || !confirm('#' + k.ad + ' kanalı ve bütün mesajları silinsin mi? Bu geri alınamaz.')) return;
+          const p = shPaketTemiz(await srvApi('POST', 'alan/' + alan + '/kanal/' + k.id, { sil: true }, 10000));
+          if (p && SH.acik && SH.acik.alan.id === alan) { SH.acik = p; shKanalAc(p.kanallar[0].id); }
+          return;
+        }
+        case 'cikar': {
+          const u = a.uyeler.find(x => x.id === b.dataset.id);
+          if (!u || !confirm(u.gorunen + ' (@' + u.ad + ') alandan çıkarılsın mı? Mesajları kalır; alanı artık göremez.')) return;
+          const p = shPaketTemiz(await srvApi('POST', 'alan/' + alan + '/uye/' + u.id + '/cikar', {}, 10000));
+          if (p && SH.acik && SH.acik.alan.id === alan) { SH.acik = p; shCizSag(); }
+          showSnack(u.gorunen + ' alandan çıkarıldı.');
+          return;
+        }
+        case 'ayril': {
+          const me = a.ben;
+          if (!me.id || !confirm('"' + a.alan.ad + '" alanından ayrılınca mesajlarını göremezsin; geri dönmek için bir yöneticinin seni yeniden eklemesi gerekir. Ayrılsın mı?')) return;
+          await srvApi('POST', 'alan/' + alan + '/uye/' + me.id + '/cikar', {}, 10000);
+          shAlanGitti('"' + a.alan.ad + '" alanından ayrıldın.');
+          return;
+        }
+        case 'alan-ad': {
+          const ad = await soruSor('Alanın yeni adı:', a.alan.ad, { uzunluk: 60 });
+          if (!ad || !ad.trim() || ad.trim() === a.alan.ad) return;
+          const p = shPaketTemiz(await srvApi('POST', 'alan/' + alan + '/ayar', { ad: ad.trim() }, 10000));
+          if (p && SH.acik && SH.acik.alan.id === alan) {
+            SH.acik = p; el('shBaslik').textContent = p.alan.ad;
+            const L = SH.liste && SH.liste.find(x => x.id === alan); if (L) L.ad = p.alan.ad;
+            shCizSol();
+          }
+          return;
+        }
+        case 'alan-sil': {
+          if (!confirm('"' + a.alan.ad + '" alanı, bütün kanalları ve mesajlarıyla herkes için silinsin mi? Bu geri alınamaz.')) return;
+          await srvApi('POST', 'alan/' + alan + '/ayar', { sil: true }, 10000);
+          shAlanGitti('"' + a.alan.ad + '" alanı silindi.');
+          return;
+        }
+      }
+    } catch (e) { shHata(e); }
+  }
+  async function shDuzKaydet() {
+    const d = el('shDuzKutu'), id = SH.duzenle, metin = d ? d.value.trim() : '';
+    if (!id || !SH.acik) return;
+    const m = SH.mesajlar.find(x => x.id === id);
+    if (!metin || (m && metin === m.metin)) { SH.duzenle = 0; return shCizMesajlar(false); }
+    try {
+      const r = await srvApi('POST', 'alan/' + SH.acik.alan.id + '/mesaj/' + id, { metin }, 10000);
+      const yeni = shMesajTemiz(r.mesaj), i = SH.mesajlar.findIndex(x => x.id === id);
+      if (yeni && i >= 0) SH.mesajlar[i] = yeni;
+      SH.duzenle = 0; shCizMesajlar(false);
+    } catch (e) { shHata(e, 'Mesaj kaydedilemedi.'); }
+  }
+  async function shKur(ad) {
+    ad = String(ad || '').trim();
+    if (!ad) return;
+    try {
+      const p = shPaketTemiz(await srvApi('POST', 'alan', { ad }, 10000));
+      if (!p) return;
+      (SH.liste || (SH.liste = [])).push({ id: p.alan.id, ad: p.alan.ad, yonetebilir: true, son: 0 });
+      shDugme();
+      shAlanAc(p.alan.id);
+      showSnack('"' + p.alan.ad + '" kuruldu. Üyeler listesinden kişi ekleyebilirsin.');
+    } catch (e) { shHata(e, 'Alan kurulamadı.'); }
+  }
+  el('shGovde').addEventListener('click', e => {
+    const b = e.target.closest('[data-sh]');
+    if (b) { e.preventDefault(); shEylem(b.dataset.sh, b); return; }
+    // Dokunmatik ekranda mesaja dokununca eylemleri (Düzenle / Sil) ve saati görünür
+    const m = e.target.closest('.sh-m');
+    if (m && shDokunmatik.matches && !e.target.closest('a, textarea')) {
+      const acik = m.classList.contains('acik');
+      el('shGovde').querySelectorAll('.sh-m.acik').forEach(x => x.classList.remove('acik'));
+      if (!acik) m.classList.add('acik');
+    }
+  });
+  el('shGovde').addEventListener('submit', async e => {
+    const f = e.target.closest('[data-shform]');
+    if (!f) return;
+    e.preventDefault();
+    if (f.dataset.shform === 'yaz') return shGonder();
+    if (f.dataset.shform === 'kur') return shKur(el('shKurAd').value);
+    if (f.dataset.shform === 'ekle') {
+      const g = el('shEkleAd'), ad = g.value.trim().replace(/^@/, '').toLowerCase(), alan = SH.acik && SH.acik.alan.id;
+      if (!ad || !alan) return;
+      try {
+        const p = shPaketTemiz(await srvApi('POST', 'alan/' + alan + '/uye', { ad }, 10000));
+        if (p && SH.acik && SH.acik.alan.id === alan) { SH.acik = p; shCizSag(); const g2 = el('shEkleAd'); if (g2) g2.focus(); }
+        showSnack('@' + ad + ' alana eklendi.');
+      } catch (x) { shHata(x, 'Eklenemedi.'); }
+    }
+  });
+  el('shGovde').addEventListener('change', async e => {
+    if (e.target.id !== 'shAlanSec') return;
+    const v = e.target.value;
+    if (v === '+') {
+      e.target.value = SH.acik ? SH.acik.alan.id : '';
+      const ad = await soruSor('Yeni sohbet alanının adı:\nKurduktan sonra üyeler listesinden kişi eklersin.', '', { uzunluk: 60 });
+      if (ad) shKur(ad);
+      return;
+    }
+    if (SH_ID.test(v) && (!SH.acik || v !== SH.acik.alan.id)) shAlanAc(v);
+  });
+  el('shGovde').addEventListener('keydown', e => {
+    if (e.target.id === 'shYazi' && e.key === 'Enter' && !e.shiftKey && !e.isComposing && !shDokunmatik.matches) { e.preventDefault(); shGonder(); }
+    if (e.target.id === 'shDuzKutu') {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !shDokunmatik.matches) { e.preventDefault(); shDuzKaydet(); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); SH.duzenle = 0; shCizMesajlar(false); }
+    }
+  });
+  el('shGovde').addEventListener('input', e => { if (e.target.id === 'shYazi') shYaziBoyu(); });
+  el('shBtn').addEventListener('click', shAc);
+  el('shKapat').addEventListener('click', shKapat);
+  el('sohbetModal').addEventListener('click', e => { if (e.target === el('sohbetModal')) shKapat(); });
+  el('shUyeAc').addEventListener('click', () => {
+    SH.uyelerAcik = !SH.uyelerAcik;
+    el('shGovde').classList.toggle('uyeler', SH.uyelerAcik);
+    shCizSag();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && shAcikMi() && !SH.duzenle) shKapat(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && shAcikMi()) shOkunduIsaretle(); });
+  SH = { liste: null, kurabilir: false, acik: null, kanal: '', mesajlar: [], dahaVar: false, yukleniyor: false, gonderim: null,
+         es: null, duzenle: 0, uyelerAcik: false, zamanlayici: null, ben: '' };
+  // Pencere kapalıyken yeni mesaj noktası için arada bir bakılır (sekme öndeyken, 90 sn'de bir; çok hafif bir istek)
+  setInterval(() => { if (SRV.ok && srvMe() && !document.hidden && !shAcikMi()) shListeYukle(); }, 90000);
+  if (SRV.ok && srvMe()) shListeYukle();
+
+  /* ===================================================================
      EKİP PENCERESİ (sunucu): giriş, davetle hesap açma, iki adımlı doğrulama, ekipler, davetler, üyeler
      =================================================================== */
   const sp = { me: null, offline: false, view: 'home', pending: null, lastUser: '', davetler: null, yeniDavet: null, totp: null, busy: false };
@@ -27296,7 +27937,10 @@ service cloud.firestore {
     'eposta-dogrulandi': 'E-postasını doğruladı', 'eposta-kaldirildi': 'E-postasını kaldırdı', 'eposta-yonetici': 'E-postası yönetici tarafından ayarlandı',
     'eposta-gonderildi': 'E-posta gönderildi', 'eposta-hatasi': 'E-posta gönderilemedi', 'eposta-test': 'Test e-postası', 'eposta-ayar': 'E-posta ayarları değişti',
     'engel-kaldirildi': 'Engel kaldırıldı', 'kaydol': 'E-postayla hesap açtı', 'kaydol-istegi': 'Hesap açma isteği', 'kaydol-hatali': 'Hatalı hesap açma kodu', 'ayar-degisti': 'Sunucu ayarı değişti', 'kayit-indirildi': 'Kayıtlar indirildi', 'sunucu-basladi': 'Sunucu başladı', 'sunucu-hatasi': 'Sunucu hatası',
-    'uyari': 'Yöneticilere uyarı gitti', 'uyari-duzeldi': 'Uyarı: düzeldi' };
+    'uyari': 'Yöneticilere uyarı gitti', 'uyari-duzeldi': 'Uyarı: düzeldi',
+    'alan-kuruldu': 'Sohbet alanı kuruldu', 'alan-silindi': 'Sohbet alanı silindi', 'alan-uye-eklendi': 'Sohbet alanına eklendi',
+    'alan-uye-cikarildi': 'Sohbet alanından çıkarıldı', 'alan-ayrildi': 'Sohbet alanından ayrıldı', 'alan-kanal-silindi': 'Sohbet kanalı silindi',
+    'alan-mesaj-silindi': 'Sohbet mesajını yönetici sildi' };
   const ADM_KOTU = /hatali|hatasi|kapatildi|oturumlar-kapandi|sifre-sifirlandi$|yoneticilik-alindi|kilitlendi|bot-engellendi|hiz-siniri|^uyari$/;
   const ADM_TURLER = [['', 'Hepsi'], ['kotu', 'Sorunlar'], ['giris', 'Girişler'], ['hesap', 'Hesaplar'], ['ekip', 'Ekipler'], ['yonetim', 'Yönetim'],
     ['eposta', 'E-posta'], ['bot', 'Bot / saldırı'], ['sistem', 'Sistem']];
@@ -27432,6 +28076,12 @@ service cloud.firestore {
         ? (a.epostaVar ? '<b>Açık:</b> giriş ekranında "Hesap aç" var; herkes e-postasına gelen kodla hesap açabilir (bot koruması açık, sana bildirim gelir). Yeni hesaplar hiçbir ekibe üye değildir.' : '<b>Açık</b>, ama e-posta gönderimi kurulu olmadığı için şu an çalışmıyor (E-posta sekmesi).')
         : '<b>Kapalı:</b> hesap yalnız davet koduyla ya da buradan, yönetici olarak açılır.') + '</p>' +
       '<div class="team-row-acts"><button class="modal-btn' + (a.acikKayit ? ' danger' : '') + '" type="button" data-tact="srv-adm-acikkayit"' + srvDis() + '>' + (a.acikKayit ? 'Davetsiz hesap açmayı kapat' : 'Davetsiz hesap açmayı aç') + '</button></div>';
+    // Sohbet alanlarını kimler kurar (varsayılan: yalnız yöneticiler); eski sunucu bunu göndermez, bölüm görünmez
+    if (a.alanVar) h += '<div class="modal-section-label">Sohbet alanları</div><p class="team-hint">' + (a.alanHerkes
+        ? '<b>Herkes kurabilir:</b> giriş yapan her kişi kendi sohbet alanını kurar ve içine kişi ekler.'
+        : '<b>Yalnız yöneticiler kurar:</b> sohbet alanını yalnız yöneticiler kurar ve içine kişi ekler; eklenen kişiler yalnız okur ve yazar.') +
+        ' Kapatınca daha önce kurulmuş alanlar silinmez.</p>' +
+      '<div class="team-row-acts"><button class="modal-btn" type="button" data-tact="srv-adm-alanherkes"' + srvDis() + '>' + (a.alanHerkes ? 'Yalnız yöneticiler kursun' : 'Herkes kurabilsin') + '</button></div>';
     h += '<div class="modal-section-label">Yeni kullanıcı</div>' +
       '<form class="team-form adm-new" data-sform="adm-new" novalidate>' +
       '<input class="modal-tags-input" id="admNewUser" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="32" placeholder="Kullanıcı adı" aria-label="Kullanıcı adı">' +
@@ -27526,6 +28176,7 @@ service cloud.firestore {
         const r = await srvApi('GET', 'yonetim/kullanicilar', null, 10000);
         a.list = (Array.isArray(r.kullanicilar) ? r.kullanicilar : []).filter(u => u && SAFE_UID.test(u.id || ''));
         a.acikKayit = r.acikKayit !== false; a.epostaVar = !!r.eposta;
+        a.alanVar = typeof r.alanHerkes === 'boolean'; a.alanHerkes = r.alanHerkes === true;
         try {
           const d = await srvApi('GET', 'durum', null, 5000);
           const g = d.guncelleme;
@@ -27919,6 +28570,13 @@ service cloud.firestore {
       case 'srv-adm-acikkayit': {
         const ac = !sp.adm.acikKayit;
         await admYap(() => srvApi('POST', 'yonetim/ayar', { acikKayit: ac }, 10000), ac ? 'Davetsiz hesap açma açıldı: giriş ekranında "Hesap aç" görünür.' : 'Davetsiz hesap açma kapatıldı; bekleyen kayıtlar da iptal edildi.');
+        return;
+      }
+      case 'srv-adm-alanherkes': {
+        const ac = !sp.adm.alanHerkes;
+        await admYap(() => srvApi('POST', 'yonetim/ayar', { alanHerkes: ac }, 10000),
+          ac ? 'Artık giriş yapan herkes sohbet alanı kurabilir.' : 'Sohbet alanını artık yalnız yöneticiler kurar; kurulmuş alanlar yerinde kalır.');
+        shOturumDegisti();
         return;
       }
       case 'srv-adm-ep-kaldir': {
