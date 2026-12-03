@@ -45,7 +45,7 @@ echo "== 3b) Kayıtlar yeniden başlatmada silinmesin"
 # Pi yeniden başlayınca gece yedeğinin ve kesintinin kaydı kayboluyordu. 50-… dosyası 40-…'ın ayarını geçersiz kılar.
 install -d -m 755 /etc/systemd/journald.conf.d
 printf '# White Note: kayıtlar diske yazılsın (Pi OS varsayılanı yalnız bellek); en çok 200 MB yer kaplar\n[Journal]\nStorage=persistent\nSystemMaxUse=200M\n' > /etc/systemd/journald.conf.d/50-whitenote-kalici.conf
-install -d -m 2755 -g systemd-journal /var/log/journal
+mkdir -p /var/log/journal && systemd-tmpfiles --create --prefix /var/log/journal   # sahiplik ve izinler systemd'nin kendi kuralıyla
 systemctl restart systemd-journald && journalctl --flush
 echo "Kayıtlar diskte: $(journalctl --disk-usage 2>/dev/null)"
 
