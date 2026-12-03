@@ -19,7 +19,7 @@
      node whitenote-sunucu.js                       sunucuyu başlatır (ayarlar: ortam değişkenleri, aşağıda)
      node whitenote-sunucu.js kullanici-ekle AD     yeni kullanıcı (şifre sorulur); --yonetici ile yönetici
      node whitenote-sunucu.js sifre-sifirla AD      şifreyi değiştirir, açık oturumları kapatır
-     node whitenote-sunucu.js totp-kapat AD         iki adımlı doğrulamayı kapatır (telefon kaybolursa)
+     node whitenote-sunucu.js totp-kapat AD         iki adımlı doğrulamayı kapatır (telefon kaybolursa ve kurtarma kodu da yoksa)
      node whitenote-sunucu.js kullanici-kapat AD    hesabı kapatır (giriş yapamaz, oturumları kapanır)
      node whitenote-sunucu.js kullanici-ac AD       kapatılan hesabı yeniden açar
      node whitenote-sunucu.js kullanicilar          kullanıcıları listeler
@@ -143,6 +143,9 @@ function veritabaniAc() {
       k TEXT NOT NULL, u TEXT NOT NULL, t INTEGER NOT NULL, tur TEXT NOT NULL, baslik TEXT NOT NULL DEFAULT '');
     CREATE INDEX IF NOT EXISTS olay_ekip ON olay (ekip, id);
     CREATE INDEX IF NOT EXISTS olay_k ON olay (ekip, k, id);
+    CREATE TABLE IF NOT EXISTS kurtarma (
+      kullanici TEXT NOT NULL REFERENCES kullanici(id) ON DELETE CASCADE, ozet TEXT NOT NULL, olusturma INTEGER NOT NULL,
+      PRIMARY KEY (kullanici, ozet));
   `);
   // eski sürümün veritabanında olmayan sütunlar
   const kolonlar = t => db.prepare('PRAGMA table_info(' + t + ')').all().map(x => x.name);
@@ -155,6 +158,10 @@ function veritabaniAc() {
   const ku = kolonlar('kullanici');
   if (!ku.includes('eposta')) db.exec('ALTER TABLE kullanici ADD COLUMN eposta TEXT');                    // küçük harfle
   if (!ku.includes('eposta_onay')) db.exec('ALTER TABLE kullanici ADD COLUMN eposta_onay INTEGER NOT NULL DEFAULT 0');
+  // Oturumlarım: girişin yapıldığı adres (kısaltılmış) ve son etkinlik
+  const ot = kolonlar('oturum');
+  if (!ot.includes('ip')) db.exec("ALTER TABLE oturum ADD COLUMN ip TEXT NOT NULL DEFAULT ''");
+  if (!ot.includes('son')) db.exec('ALTER TABLE oturum ADD COLUMN son INTEGER NOT NULL DEFAULT 0');
   // Tanınan cihazlar tablosu yeni ve boşsa açık oturumlardan doldurulur: güncellemeden sonraki ilk girişte herkese
   // "yeni cihaz" e-postası gitmesin
   if (!db.prepare('SELECT 1 FROM cihaz LIMIT 1').get()) {
@@ -282,6 +289,39 @@ function totpDogrula(gizli, kod, son) {
     if (crypto.timingSafeEqual(Buffer.from(k), Buffer.from(kod))) return a;
   }
   return 0;
+}
+/* Kurtarma kodları: iki adımlı doğrulama açılınca 10 tek kullanımlık kod ("abcde-fghjk", 31 harfli alfabe, ~50 bit).
+   Telefon kaybolursa girişte, iki adımlıyı kapatırken ve yeni kod üretirken telefondaki kodun yerine yazılır; kullanılan
+   kod silinir. Veritabanında yalnız kişiye bağlı özetleri durur. */
+const KURTARMA_ABC = 'abcdefghjkmnpqrstuvwxyz23456789';
+const KURTARMA_RE = new RegExp('^[' + KURTARMA_ABC + ']{10}$');
+const kurtarmaBicim = s => String(s || '').slice(0, 40).toLowerCase().replace(/[\s-]/g, '');
+const kurtarmaOzet = (kid, kod) => ozet('kurtarma:' + kid + ':' + kod);
+function kurtarmaUret(kid) {
+  const kodlar = [];
+  for (let i = 0; i < 10; i++) {
+    let s = '';
+    for (let j = 0; j < 10; j++) s += KURTARMA_ABC[crypto.randomInt(KURTARMA_ABC.length)];
+    kodlar.push(s.slice(0, 5) + '-' + s.slice(5));
+  }
+  tx(() => {
+    Q('DELETE FROM kurtarma WHERE kullanici = ?').run(kid);
+    const ek = Q('INSERT OR IGNORE INTO kurtarma (kullanici, ozet, olusturma) VALUES (?, ?, ?)');
+    for (const x of kodlar) ek.run(kid, kurtarmaOzet(kid, kurtarmaBicim(x)), Date.now());
+  })();
+  return kodlar;
+}
+function kurtarmaKullan(kid, kod) {   // doğruysa kodu siler ve true döner
+  const k = kurtarmaBicim(kod);
+  if (!KURTARMA_RE.test(k)) return false;
+  return Q('DELETE FROM kurtarma WHERE kullanici = ? AND ozet = ?').run(kid, kurtarmaOzet(kid, k)).changes > 0;
+}
+const kurtarmaKalan = kid => Q('SELECT COUNT(*) AS n FROM kurtarma WHERE kullanici = ?').get(kid).n;
+/* İkinci adım: telefondaki 6 haneli kod ya da bir kurtarma kodu. 'totp' / 'kurtarma' ya da '' (yanlış) döner. */
+function ikinciAdim(k, kod) {
+  const a = totpDogrula(k.totp, kod, k.totp_son);
+  if (a) { Q('UPDATE kullanici SET totp_son = ? WHERE id = ?').run(a, k.id); return 'totp'; }
+  return kurtarmaKullan(k.id, kod) ? 'kurtarma' : '';
 }
 
 /* ---------- deneme sınırı (bellekte) ---------- */
@@ -424,20 +464,31 @@ function ayniSite(req) {
 }
 
 /* ---------- oturum ---------- */
-function oturumAc(res, k, ajan) {
+/* Oturumlarım listesinde görünen adres: tam adres yerine kısaltılmışı saklanır (IPv4'ün ilk iki bölümü, IPv6'nın ilk üç bölümü) */
+function ipKisa(ip) {
+  ip = String(ip || '').replace(/^::ffff:(?=\d+\.)/, '');
+  const v4 = ip.match(/^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/);
+  if (v4) return v4[1] + '.' + v4[2] + '.x.x';
+  if (ip.includes(':')) return ip.split(':').slice(0, 3).join(':') + ':…';
+  return '';
+}
+function oturumAc(res, k, ajan, ip) {
   const b = rastgele(32), s = Date.now();
-  Q('INSERT INTO oturum (ozet, kullanici, olusturma, bitis, ajan, surum) VALUES (?, ?, ?, ?, ?, ?)').run(ozet(b), k.id, s, s + OTURUM_SURE, String(ajan || '').slice(0, 160), k.oturum_surum);
+  Q('INSERT INTO oturum (ozet, kullanici, olusturma, bitis, ajan, surum, ip, son) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .run(ozet(b), k.id, s, s + OTURUM_SURE, String(ajan || '').slice(0, 160), k.oturum_surum, ipKisa(ip), s);
   cerezYaz(res, b, OTURUM_SURE);
 }
 function kimdir(req) {
   const b = cerezler(req)[CEREZ];
   if (!b || !/^[A-Za-z0-9_-]{30,60}$/.test(b)) return null;
-  const o = Q('SELECT o.ozet, o.bitis, o.surum, o.olusturma AS acilis, k.* FROM oturum o JOIN kullanici k ON k.id = o.kullanici WHERE o.ozet = ?').get(ozet(b));
+  const o = Q('SELECT o.ozet, o.bitis, o.surum, o.olusturma AS acilis, o.son AS oson, k.* FROM oturum o JOIN kullanici k ON k.id = o.kullanici WHERE o.ozet = ?').get(ozet(b));
   const s = Date.now();
   if (!o || o.bitis < s || o.kapali || o.surum !== o.oturum_surum || s - o.acilis > OTURUM_EN_UZUN) return null;
   // kullanıldıkça uzar (günde en fazla bir kez, açılıştan en fazla 180 gün); çerez de yenilenir, tarayıcı da unutmasın
   const yeni = Math.min(s + OTURUM_SURE, o.acilis + OTURUM_EN_UZUN);
   if (yeni - o.bitis > GUN) { Q('UPDATE oturum SET bitis = ? WHERE ozet = ?').run(yeni, o.ozet); req.wnUzat = yeni; req.wnCerez = b; }
+  // son etkinlik (Oturumlarım): en çok 5 dakikada bir yazılır
+  if (s - (o.oson || 0) > 5 * 60000) Q('UPDATE oturum SET son = ? WHERE ozet = ?').run(s, o.ozet);
   return o;
 }
 function oturumGecerli(oz) {
@@ -448,6 +499,7 @@ const rolOf = (ekip, kid) => { const r = Q('SELECT rol FROM uye WHERE ekip = ? A
 const yazabilir = rol => rol === 'sahip' || rol === 'yonetici' || rol === 'uye';
 const yonetebilir = rol => rol === 'sahip' || rol === 'yonetici';
 const kullaniciDisa = k => ({ id: k.id, ad: k.ad, gorunen: k.gorunen, yonetici: !!k.yonetici, totp: !!k.totp,
+  kurtarmaKalan: k.totp ? kurtarmaKalan(k.id) : 0,
   eposta: k.eposta || '', epostaOnay: !!k.eposta_onay,
   epostaKurulu: !!epostaAyar() });   // sunucu e-posta gönderebiliyor mu (Hesap → E-posta bölümü buna göre yazılır)
 function davetBul(kod) {
@@ -658,6 +710,25 @@ async function epostaGonder(kime, konu, metin, kim, ip, tur) {
 function kullaniciyaEposta(k, konu, metin, ip) {   // doğrulanmış adresi varsa arka planda gönderir
   if (k && k.eposta && k.eposta_onay) epostaGonder(k.eposta, konu, metin, k.id, ip, 'bildirim').catch(() => {});
 }
+/* Kurtarma kodu kullanıldı: günlüğe ve kişiye e-posta (kalan kod sayısıyla) */
+function kurtarmaBildir(k, ip, nerede) {
+  const n = kurtarmaKalan(k.id);
+  gunluk('kurtarma-kullanildi', k.id, ip, nerede + ' · kalan ' + n);
+  kullaniciyaEposta(k, 'White Note: kurtarma kodu kullanıldı', 'Merhaba ' + k.gorunen + ',\n\n@' + k.ad + ' hesabında bir kurtarma kodu kullanıldı (' + nerede + ', ' +
+    new Date().toLocaleString('tr-TR') + ', adres ' + ip + '). Kalan kurtarma kodu: ' + n + '.\n\n' +
+    'Telefonunu kaybettiysen: Ekip → Hesap → İki adımlı doğrulama bölümünden kapatıp yeni telefonunla yeniden aç; yeni kurtarma kodları da alırsın.\n' +
+    'Bunu sen yapmadıysan hemen şifreni değiştir ve bir yöneticiye haber ver.', ip);
+}
+/* "Bu sen değil misin?" bağlantısı: yeni cihaz e-postasına eklenir; açılınca kişinin bütün oturumları kapanır.
+   Tek kullanımlık, 7 gün geçerli; veritabanında yalnız özeti durur (kod tablosu, amaç 'acil'). Sunucunun adresi (WN_ADRES)
+   bilinmiyorsa bağlantı eklenmez. */
+const ACIL_SURE = 7 * GUN;
+function acilBaglanti(k) {
+  if (!AYAR.adres) return '';
+  const t = rastgele(24);
+  Q("INSERT OR REPLACE INTO kod (kullanici, amac, ozet, deger, bitis, deneme) VALUES (?, 'acil', ?, NULL, ?, 0)").run(k.id, ozet('acil:' + t), Date.now() + ACIL_SURE);
+  return AYAR.adres + '/#acil=' + t;
+}
 let sonYoneticiUyarisi = 0;
 function yoneticilereUyari(konu, metin, ip) {   // saatte en fazla bir uyarı
   if (Date.now() - sonYoneticiUyarisi < SAAT) return;
@@ -817,9 +888,9 @@ yol('POST', /^\/api\/giris$/, async (req, res, p, b) => {
     }
     if (k.totp) {
       if (!b.kod) return { totp: true };
-      const a = totpDogrula(k.totp, b.kod, k.totp_son);
-      if (!a) { basarisiz('ad:' + ad, 10, DK15); gunluk('totp-hatali', ad, ip); return { kod: 401, msg: 'Doğrulama kodu yanlış.' }; }
-      Q('UPDATE kullanici SET totp_son = ? WHERE id = ?').run(a, k.id);
+      const tur = ikinciAdim(k, b.kod);   // telefondaki kod ya da bir kurtarma kodu
+      if (!tur) { basarisiz('ad:' + ad, 10, DK15); gunluk('totp-hatali', ad, ip); return { kod: 401, msg: 'Doğrulama kodu yanlış.' }; }
+      if (tur === 'kurtarma') kurtarmaBildir(k, ip, 'giriş');
     }
     deneme.delete('ad:' + ad);
     // Bu tarayıcı (aynı tarayıcı / cihaz bilgisi) bu hesapta daha önce görülmediyse: yeni cihaz bildirimi.
@@ -829,11 +900,16 @@ yol('POST', /^\/api\/giris$/, async (req, res, p, b) => {
       !Q('SELECT 1 FROM oturum WHERE kullanici = ? AND ajan = ? LIMIT 1').get(k.id, ajan) &&
       !!Q("SELECT 1 FROM gunluk WHERE kim = ? AND olay = 'giris' LIMIT 1").get(k.id);
     Q('INSERT INTO cihaz (kullanici, ajan, ilk, son) VALUES (?, ?, ?, ?) ON CONFLICT (kullanici, ajan) DO UPDATE SET son = excluded.son').run(k.id, ajan, simdi, simdi);
-    oturumAc(res, k, ajan);
+    oturumAc(res, k, ajan, ip);
     gunluk('giris', k.id, ip, yeniCihaz ? 'yeni cihaz' : '');
-    if (yeniCihaz) kullaniciyaEposta(k, 'White Note: yeni bir cihazdan giriş',
-      'Merhaba ' + k.gorunen + ',\n\n@' + k.ad + ' hesabına yeni bir cihazdan giriş yapıldı.\n\nCihaz: ' + (ajan || 'bilinmiyor').slice(0, 120) +
-      '\nAdres: ' + ip + '\nZaman: ' + new Date().toLocaleString('tr-TR') + '\n\nBu sen değilsen hemen şifreni değiştir ve bir yöneticiye haber ver.', ip);
+    if (yeniCihaz && k.eposta && k.eposta_onay) {
+      const acil = acilBaglanti(k);
+      kullaniciyaEposta(k, 'White Note: yeni bir cihazdan giriş',
+        'Merhaba ' + k.gorunen + ',\n\n@' + k.ad + ' hesabına yeni bir cihazdan giriş yapıldı.\n\nCihaz: ' + (ajan || 'bilinmiyor').slice(0, 120) +
+        '\nAdres: ' + ip + '\nZaman: ' + new Date().toLocaleString('tr-TR') + '\n\n' +
+        (acil ? 'Bu sen değil misin? Şu bağlantı bütün cihazlardaki oturumlarını hemen kapatır (7 gün geçerli, bir kez kullanılır):\n' + acil +
+          '\nSonra "Şifremi unuttum" ile şifreni değiştir ve bir yöneticiye haber ver.' : 'Bu sen değilsen hemen şifreni değiştir ve bir yöneticiye haber ver.'), ip);
+    }
     return { k };
   });
   if (!r) return;
@@ -878,7 +954,7 @@ yol('POST', /^\/api\/sifre$/, async (req, res, p, b, k) => {
     if (!k3 || k3.id !== k.id || k3.sifre !== k2.sifre) return { kod: 409, msg: 'Şifre bu arada başka bir yerde değişti; sayfayı yenileyip yeniden dene.' };
     Q('UPDATE kullanici SET sifre = ?, oturum_surum = oturum_surum + 1 WHERE id = ?').run(yeni, k.id);
     Q('DELETE FROM oturum WHERE kullanici = ?').run(k.id);
-    oturumAc(res, Q('SELECT * FROM kullanici WHERE id = ?').get(k.id), req.headers['user-agent']);   // diğer cihazlardaki oturumlar kapanır, bu açık kalır
+    oturumAc(res, Q('SELECT * FROM kullanici WHERE id = ?').get(k.id), req.headers['user-agent'], ipOf(req));   // diğer cihazlardaki oturumlar kapanır, bu açık kalır
     akisKapat(d => d.kid === k.id);                  // bu cihazın canlı bağlantısı da yeni çerezle yeniden bağlanır
     gunluk('sifre-degisti', k.id, ipOf(req));
     kullaniciyaEposta(k2, 'White Note: şifren değişti', 'Merhaba ' + k2.gorunen + ',\n\n@' + k2.ad + ' hesabının şifresi az önce değiştirildi (' +
@@ -1001,7 +1077,7 @@ yol('POST', /^\/api\/kaydol\/dogrula$/, (req, res, p, b) => {
   const k = Q('SELECT * FROM kullanici WHERE id = ?').get(id);
   const ajan = String(req.headers['user-agent'] || '').slice(0, 160);
   Q('INSERT OR IGNORE INTO cihaz (kullanici, ajan, ilk, son) VALUES (?, ?, ?, ?)').run(id, ajan, s, s);
-  oturumAc(res, k, ajan);
+  oturumAc(res, k, ajan, ip);
   gunluk('kaydol', id, ip, ep);
   for (const y of Q('SELECT * FROM kullanici WHERE yonetici = 1 AND kapali = 0 AND eposta_onay = 1').all()) {
     kullaniciyaEposta(y, 'White Note: yeni hesap açıldı (@' + k.ad + ')', 'Merhaba,\n\nWhite Note sunucunda e-postayla doğrulanan yeni bir hesap açıldı:\n\n' +
@@ -1084,25 +1160,33 @@ yol('POST', /^\/api\/totp\/ac$/, (req, res, p, b, k) => {
   Q('UPDATE kullanici SET totp = ?, totp_son = ? WHERE id = ?').run(x.gizli, a, k.id);
   bekleyenTotp.delete(k.id);
   gunluk('totp-acildi', k.id, ipOf(req));
-  json(res, 200, { tamam: true });
+  json(res, 200, { tamam: true, kurtarma: kurtarmaUret(k.id) });   // kodlar yalnız bu cevapta görünür
 });
-yol('POST', /^\/api\/totp\/kapat$/, async (req, res, p, b, k) => {
-  if (!k.totp) return json(res, 200, { tamam: true });
+/* Şifre + ikinci adım (telefondaki kod ya da kurtarma kodu) isteyen hesap işlemleri: iki adımlıyı kapatma, yeni kurtarma kodları */
+async function sifreVeKodla(req, res, b, k, is) {
   const dk = sinirli('ad:' + k.ad, 10, DK15);
-  if (dk) return hata(res, 429, 'Çok fazla deneme. ' + dk + ' dakika sonra yeniden dene.');
-  const r = await sifreIsi(res, 'ad:' + k.ad, async () => {
+  if (dk) { hata(res, 429, 'Çok fazla deneme. ' + dk + ' dakika sonra yeniden dene.'); return null; }
+  return sifreIsi(res, 'ad:' + k.ad, async () => {
     const k2 = kimdir(req);
     if (!k2 || k2.id !== k.id) return { kod: 401, msg: 'Oturum kapalı; yeniden giriş yap.' };
-    if (!k2.totp) return {};
+    if (!k2.totp) return { kapali: true };
     const dk2 = sinirli('ad:' + k2.ad, 10, DK15);
     if (dk2) return { kod: 429, msg: 'Çok fazla deneme. ' + dk2 + ' dakika sonra yeniden dene.' };
     const dogru = await sifreDogruA(String(b.sifre || '').slice(0, 1024), k2.sifre);
     const k3 = kimdir(req);
     if (!k3 || k3.id !== k.id) return { kod: 401, msg: 'Oturum kapalı; yeniden giriş yap.' };
-    if (!k3.totp) return {};
-    const a = dogru && k3.sifre === k2.sifre ? totpDogrula(k3.totp, b.kod, k3.totp_son) : 0;
-    if (!a) { basarisiz('ad:' + k3.ad, 10, DK15); return { kod: 401, msg: 'Şifre ya da kod yanlış.' }; }
+    if (!k3.totp) return { kapali: true };
+    const tur = dogru && k3.sifre === k2.sifre ? ikinciAdim(k3, b.kod) : '';
+    if (!tur) { basarisiz('ad:' + k3.ad, 10, DK15); return { kod: 401, msg: 'Şifre ya da kod yanlış.' }; }
+    return is(k3, tur);
+  });
+}
+yol('POST', /^\/api\/totp\/kapat$/, async (req, res, p, b, k) => {
+  if (!k.totp) return json(res, 200, { tamam: true });
+  const r = await sifreVeKodla(req, res, b, k, (k3, tur) => {
+    if (tur === 'kurtarma') kurtarmaBildir(k3, ipOf(req), 'iki adımlıyı kapatma');
     Q('UPDATE kullanici SET totp = NULL, totp_son = 0 WHERE id = ?').run(k.id);
+    Q('DELETE FROM kurtarma WHERE kullanici = ?').run(k.id);
     gunluk('totp-kapandi', k.id, ipOf(req));
     return {};
   });
@@ -1110,6 +1194,69 @@ yol('POST', /^\/api\/totp\/kapat$/, async (req, res, p, b, k) => {
   if (r.kod) return hata(res, r.kod, r.msg);
   json(res, 200, { tamam: true });
 });
+yol('POST', /^\/api\/kurtarma\/yenile$/, async (req, res, p, b, k) => {
+  if (!k.totp) return hata(res, 400, 'Kurtarma kodları yalnız iki adımlı doğrulama açıkken kullanılır.');
+  const r = await sifreVeKodla(req, res, b, k, (k3, tur) => {
+    if (tur === 'kurtarma') kurtarmaBildir(k3, ipOf(req), 'yeni kurtarma kodları');
+    const kodlar = kurtarmaUret(k.id);
+    gunluk('kurtarma-yenilendi', k.id, ipOf(req));
+    return { kodlar };
+  });
+  if (!r) return;
+  if (r.kapali) return hata(res, 400, 'İki adımlı doğrulama kapalı.');
+  if (r.kod) return hata(res, r.kod, r.msg);
+  json(res, 200, { tamam: true, kurtarma: r.kodlar });
+});
+
+/* ---------- Oturumlarım: kişi kendi açık oturumlarını görür, tek tek ya da hepsini kapatır ----------
+   Oturumun kimliği olarak çerezin özeti değil, ondan türetilen kısa bir değer gönderilir. */
+const oturumKimlik = oz => ozet('oturum-kimlik:' + oz).slice(0, 22);
+function acikOturumlar(k) {
+  const s = Date.now();
+  return Q('SELECT ozet, olusturma, bitis, ajan, ip, son, surum FROM oturum WHERE kullanici = ? AND bitis > ? ORDER BY MAX(son, olusturma) DESC LIMIT 100').all(k.id, s)
+    .filter(x => x.surum === k.oturum_surum && s - x.olusturma <= OTURUM_EN_UZUN);
+}
+yol('GET', /^\/api\/oturumlar$/, (req, res, p, b, k) => {
+  json(res, 200, { oturumlar: acikOturumlar(k).map(x => ({ id: oturumKimlik(x.ozet), ajan: x.ajan, ip: x.ip, acilis: x.olusturma,
+    son: Math.max(x.son || 0, x.olusturma), bu: x.ozet === k.ozet })) });
+});
+yol('POST', /^\/api\/oturum\/kapat$/, (req, res, p, b, k) => {
+  const id = String(b.id || '');
+  const o = acikOturumlar(k).find(x => oturumKimlik(x.ozet) === id);
+  if (!o) return hata(res, 404, 'Bu oturum zaten kapanmış.');
+  Q('DELETE FROM oturum WHERE ozet = ?').run(o.ozet);
+  akisKapat(d => d.oz === o.ozet);
+  if (o.ozet === k.ozet) cerezYaz(res, '', 0);
+  gunluk('oturum-kapatildi', k.id, ipOf(req), String(o.ajan || '').slice(0, 120));
+  json(res, 200, { tamam: true, bu: o.ozet === k.ozet });
+});
+yol('POST', /^\/api\/oturumlar\/kapat$/, (req, res, p, b, k) => {   // bu cihaz dışındakiler
+  const n = Q('DELETE FROM oturum WHERE kullanici = ? AND ozet <> ?').run(k.id, k.ozet).changes;
+  akisKapat(d => d.kid === k.id && d.oz !== k.ozet);
+  gunluk('oturumlar-kapandi', k.id, ipOf(req), 'kişi kendisi: ' + n + ' oturum');
+  json(res, 200, { tamam: true, kapanan: n });
+});
+/* "Bu sen değil misin?" bağlantısı (yeni cihaz e-postası): girişsiz çalışır; kişinin bütün oturumları kapanır */
+yol('POST', /^\/api\/acil$/, (req, res, p, b) => {
+  const ip = ipOf(req);
+  const dk = sinirli('acil:' + ip, 10, SAAT);
+  if (dk) return hata(res, 429, 'Çok fazla deneme. ' + dk + ' dakika sonra yeniden dene.');
+  const t = String(b.t || '');
+  const r = /^[A-Za-z0-9_-]{32}$/.test(t) ? Q("SELECT * FROM kod WHERE amac = 'acil' AND ozet = ?").get(ozet('acil:' + t)) : null;
+  if (!r || r.bitis < Date.now()) { basarisiz('acil:' + ip, 10, SAAT); return hata(res, 400, 'Bağlantı geçersiz, kullanılmış ya da süresi dolmuş.'); }
+  const k = Q('SELECT * FROM kullanici WHERE id = ?').get(r.kullanici);
+  tx(() => {
+    Q("DELETE FROM kod WHERE kullanici = ? AND amac = 'acil'").run(r.kullanici);
+    Q('UPDATE kullanici SET oturum_surum = oturum_surum + 1 WHERE id = ?').run(r.kullanici);
+    Q('DELETE FROM oturum WHERE kullanici = ?').run(r.kullanici);
+  })();
+  akisKapat(d => d.kid === r.kullanici);
+  gunluk('acil-oturumlar-kapandi', r.kullanici, ip, 'e-postadaki "Bu sen değil misin?" bağlantısı');
+  if (k) kullaniciyaEposta(k, 'White Note: bütün oturumların kapatıldı', 'Merhaba ' + k.gorunen + ',\n\n"Bu sen değil misin?" bağlantısıyla @' + k.ad +
+    ' hesabındaki bütün oturumlar kapatıldı (' + new Date().toLocaleString('tr-TR') + ', adres ' + ip + ').\n\n' +
+    'Şifren değişmedi: şifreni bilen yeniden girebilir. Hemen White Note\'ta "Şifremi unuttum" ile yeni bir şifre belirle ve bir yöneticiye haber ver.', ip);
+  json(res, 200, { tamam: true, ad: k ? k.ad : '' });
+}, { acik: true });
 
 /* Davet koduna bakış: "X ekibine davet edildin" yazabilmek için (kod geçerliyse ekibin adı ve rol) */
 yol('POST', /^\/api\/davet-bak$/, (req, res, p, b) => {
@@ -1152,7 +1299,7 @@ yol('POST', /^\/api\/kayit$/, async (req, res, p, b) => {
   if (sonuc === 'davet') return hata(res, 400, 'Davet kodu geçersiz ya da süresi dolmuş.');
   if (sonuc === 'ad') return hata(res, 409, 'Bu kullanıcı adı alınmış.');
   const k = Q('SELECT * FROM kullanici WHERE id = ?').get(id);
-  oturumAc(res, k, req.headers['user-agent']);
+  oturumAc(res, k, req.headers['user-agent'], ip);
   gunluk('kayit', id, ip, sonuc.ekip);
   yayinla(sonuc.ekip, 'uyeler', {});
   json(res, 200, { kullanici: kullaniciDisa(k), ekip: sonuc.ekip });
@@ -1418,9 +1565,9 @@ yol('POST', /^\/api\/yonetim\/onay$/, async (req, res, p, b, k) => {
     if (!k3 || k3.id !== k.id) return { kod: 401, msg: 'Oturum kapalı; yeniden giriş yap.' };
     if (!dogru || k3.sifre !== k2.sifre) { basarisiz('ad:' + k3.ad, 10, DK15); gunluk('yonetim-onay-hatali', k3.id, ipOf(req)); return { kod: 401, msg: 'Şifre yanlış.' }; }
     if (k3.totp) {
-      const a = totpDogrula(k3.totp, b.kod, k3.totp_son);
-      if (!a) { basarisiz('ad:' + k3.ad, 10, DK15); gunluk('yonetim-onay-hatali', k3.id, ipOf(req), 'kod'); return { kod: 401, msg: 'Doğrulama kodu yanlış.' }; }
-      Q('UPDATE kullanici SET totp_son = ? WHERE id = ?').run(a, k3.id);
+      const tur = ikinciAdim(k3, b.kod);
+      if (!tur) { basarisiz('ad:' + k3.ad, 10, DK15); gunluk('yonetim-onay-hatali', k3.id, ipOf(req), 'kod'); return { kod: 401, msg: 'Doğrulama kodu yanlış.' }; }
+      if (tur === 'kurtarma') kurtarmaBildir(k3, ipOf(req), 'yönetim onayı');
     }
     onaylar.set(k3.ozet, Date.now() + YONETIM_ONAY);
     gunluk('yonetim-onay', k3.id, ipOf(req));
@@ -1502,6 +1649,7 @@ yol('POST', new RegExp('^/api/yonetim/kullanici/' + KUL + '/islem$'), (req, res,
     case 'totp-kapat':
       if (!h.totp) return hata(res, 400, 'Bu kişide iki adımlı doğrulama zaten kapalı.');
       Q('UPDATE kullanici SET totp = NULL, totp_son = 0 WHERE id = ?').run(h.id);
+      Q('DELETE FROM kurtarma WHERE kullanici = ?').run(h.id);
       yonetimKaydi('totp-kapatildi', h.id, k, req);
       break;
     case 'yonetici-yap':
@@ -1530,9 +1678,10 @@ yol('GET', new RegExp('^/api/yonetim/kullanici/' + KUL + '/oturumlar$'), (req, r
 /* Kayıtlar (yalnız yöneticiler): güvenlik ve sistem olayları; türe, metne (kişi, adres, ayrıntı) ve tarihe göre süzülür.
    ?csv=1 ile süzülen kayıtlar (en çok 10 000) CSV dosyası olarak iner. Son 24 saatin özeti de döner. */
 const OLAY_GRUPLARI = {
-  giris: ['giris', 'giris-hatali', 'totp-hatali', 'kilitlendi'],
+  giris: ['giris', 'giris-hatali', 'totp-hatali', 'kilitlendi', 'kurtarma-kullanildi', 'oturum-kapatildi', 'acil-oturumlar-kapandi'],
   hesap: ['kayit', 'kaydol', 'kaydol-istegi', 'kaydol-hatali', 'kullanici-eklendi', 'sifre-degisti', 'sifre-sifirlandi', 'sifre-sifirlandi-eposta', 'sifirlama-istegi', 'sifirlama-hatali',
-    'totp-acildi', 'totp-kapandi', 'totp-kapatildi', 'kullanici-kapatildi', 'kullanici-acildi', 'eposta-dogrulandi', 'eposta-kaldirildi', 'eposta-yonetici'],
+    'totp-acildi', 'totp-kapandi', 'totp-kapatildi', 'kullanici-kapatildi', 'kullanici-acildi', 'eposta-dogrulandi', 'eposta-kaldirildi', 'eposta-yonetici',
+    'kurtarma-kullanildi', 'kurtarma-yenilendi', 'oturum-kapatildi', 'acil-oturumlar-kapandi'],
   ekip: ['ekip-kuruldu', 'katildi', 'davet', 'davet-iptal', 'uye-degisti'],
   yonetim: ['yonetim-onay', 'yonetim-onay-hatali', 'yonetici-yapildi', 'yoneticilik-alindi', 'oturumlar-kapandi', 'engel-kaldirildi', 'eposta-ayar', 'kayit-indirildi', 'ayar-degisti'],
   eposta: ['eposta-gonderildi', 'eposta-hatasi', 'eposta-test'],
@@ -1918,6 +2067,7 @@ async function komut(argv) {
     console.log('✓ Şifre değişti; açık oturumlar kapandı.');
   } else if (k === 'totp-kapat') {
     const r = Q('UPDATE kullanici SET totp = NULL, totp_son = 0 WHERE ad = ?').run(String(ad || '').toLowerCase());
+    Q('DELETE FROM kurtarma WHERE kullanici IN (SELECT id FROM kullanici WHERE ad = ?)').run(String(ad || '').toLowerCase());
     if (r.changes) gunluk('totp-kapatildi', String(ad || '').toLowerCase(), null, 'komut satırından');
     console.log(r.changes ? '✓ İki adımlı doğrulama kapatıldı.' : 'Böyle bir kullanıcı yok.');
   } else if (k === 'kullanici-kapat' || k === 'kullanici-ac') {

@@ -112,7 +112,10 @@ Artık `https://whitenote.com.tr` açılır. Ayrıntılar:
 3. **Yeni ekip kur**'a ekibin adını yaz.
 4. Ekip açılınca **Ekip** penceresinde rolü, süreyi ve kişi sayısını seçip **Davet oluştur**'a bas.
    Bağlantıyı ekip arkadaşlarına gönder: bağlantıyı açan kişi kendi hesabını açar ve ekibe katılır.
-5. İstersen **Hesap → İki adımlı doğrulamayı aç** ile hesabını telefonuna bağla.
+5. İstersen **Hesap → İki adımlı doğrulamayı aç** ile hesabını telefonuna bağla. Açılınca 10 tek kullanımlık
+   **kurtarma kodu** gösterilir (yalnız o an): telefon kaybolursa girişte telefondaki kodun yerine biri yazılır.
+   Kalan kod sayısı ve "Yeni kurtarma kodları üret" Hesap'ta. **Hesap → Oturumlarım**'da kişi kendi açık
+   oturumlarını (cihaz, son etkinlik, kısaltılmış adres) görür, tek tek ya da hepsini kapatır.
 
 ## Komutlar
 
@@ -124,7 +127,7 @@ sudo -u whitenote env WN_VERI=/var/lib/whitenote node /opt/whitenote/white_not/s
 | --- | --- |
 | `kullanici-ekle AD [--yonetici]` | Yeni kullanıcı ekler (şifre sorulur). Normalde kullanıcılar davet koduyla kendileri hesap açar |
 | `sifre-sifirla AD` | Şifreyi değiştirir, o kişinin açık oturumlarını kapatır |
-| `totp-kapat AD` | İki adımlı doğrulamayı kapatır (telefon kaybolursa) |
+| `totp-kapat AD` | İki adımlı doğrulamayı kapatır (telefon kaybolursa ve kurtarma kodu da kalmadıysa); kurtarma kodları da silinir |
 | `kullanici-kapat AD` | Hesabı kapatır: giriş yapamaz, açık oturumları hemen kapanır |
 | `kullanici-ac AD` | Kapatılan hesabı yeniden açar |
 | `kullanicilar` | Kullanıcıları listeler (yönetici, iki adımlı, kapalı) |
@@ -182,8 +185,12 @@ E-posta gönderimi kurulunca:
   adresine 6 haneli bir kod gider (15 dakika geçerli, 5 yanlış denemede geçersiz, bir kez kullanılır). Kodla
   yeni şifre konur; bütün oturumlar kapanır. Cevap, hesap var olsun olmasın aynıdır (kimin kayıtlı olduğu
   anlaşılamaz). İki adımlı doğrulama açıksa girişte telefon kodu yine sorulur.
-- **Bildirimler:** hesaba yeni bir cihazdan (tarayıcıdan) girilince, şifre değişince ya da sıfırlanınca kişiye;
-  bir adres çok hatalı giriş yüzünden engellenince yöneticilere (saatte en çok bir) e-posta gider.
+- **Bildirimler:** hesaba yeni bir cihazdan (tarayıcıdan) girilince, şifre değişince ya da sıfırlanınca, bir
+  kurtarma kodu kullanılınca kişiye; bir adres çok hatalı giriş yüzünden engellenince yöneticilere (saatte en çok
+  bir) e-posta gider.
+- **"Bu sen değil misin?"** Yeni cihaz e-postasında tek kullanımlık bir bağlantı (7 gün geçerli) olur; açılıp
+  onaylanınca kişinin bütün oturumları kapanır, sonra "Şifremi unuttum" ile şifresini değiştirmesi istenir.
+  Bağlantı için `WN_ADRES` ayarlı olmalı (yoksa e-postada yalnız uyarı yazar).
 - Kötüye kullanıma karşı alıcı başına saatte en çok 6 kod ve ayrıca 6 bildirim, sunucu genelinde saatte 60
   e-posta gönderilir.
 

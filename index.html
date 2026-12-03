@@ -2143,6 +2143,12 @@
   .team-inv-row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.45rem 0.75rem; font-size: 0.8rem; color: var(--ink-2); border-bottom: 1px solid var(--line); }
   .team-inv-row:last-child { border-bottom: 0; }
   .team-inv-row .link-btn { flex-shrink: 0; font-size: 0.8rem; }
+  .team-inv-row small { color: var(--muted); }
+  /* Kurtarma kodları ve Oturumlarım (Hesap) */
+  .kur-liste { columns: 2; column-gap: 1.6rem; margin: 0.55rem 0 0.6rem 1.5rem; padding: 0; font-size: 0.95rem; line-height: 1.7; }
+  .kur-liste code { letter-spacing: 0.04em; user-select: all; }
+  .kur-onay { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0.2rem; font-size: 0.85rem; color: var(--ink-2); cursor: pointer; }
+  .kur-onay input { width: 18px; height: 18px; flex-shrink: 0; }
   .team-qr { display: block; width: 210px; height: 210px; max-width: 100%; margin: 0.4rem auto 0.6rem; border-radius: 6px; }
   .team-secret { text-align: center; margin: 0 0 0.3rem; }
   .team-secret code { font-family: var(--font-mono); font-variation-settings: "MONO" 1; font-size: 0.85rem; letter-spacing: 0.04em; background: var(--paper-2); border: 1px solid var(--line); border-radius: 4px; padding: 0.15rem 0.45rem; overflow-wrap: anywhere; }
@@ -24041,8 +24047,25 @@ service cloud.firestore {
     updateSyncUI();
   }
 
+  /* "Bu sen değil misin?" bağlantısı (sunucunun yeni cihaz e-postası): ...#acil=BELİRTEÇ
+     Onay sorulur; onaylanınca hesabın bütün oturumları (bu cihazdaki dahil) kapanır, sonra şifre değiştirmesi istenir. */
+  function acilOku() {
+    const m = /[#&]acil=([A-Za-z0-9_-]{32})(?![A-Za-z0-9_-])/.exec(location.hash || '');
+    if (!m) return;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    if (!SRV.ok) return;
+    setTimeout(async () => {
+      if (!confirm('Hesabındaki bütün açık oturumlar kapatılsın mı?\n\nBu bağlantı, yeni cihaz e-postasındaki "Bu sen değil misin?" bağlantısı. ' +
+        'Onaylarsan o hesap bütün cihazlardan (bu cihaz dahil) çıkarılır.')) return;
+      try {
+        await srvApi('POST', 'acil', { t: m[1] }, 15000);
+        openTeamPanel({ msg: 'Bütün oturumların kapatıldı. Şifren değişmedi: şimdi "Şifremi unuttum" ile yeni bir şifre belirle.', kind: 'ok' });
+      } catch (e) { openTeamPanel({ msg: (e && e.msg) || 'Oturumlar kapatılamadı.', kind: 'err' }); }
+    }, 600);
+  }
   /* Uygulamanın açılışı: kişisel alan mı, ekip alanı mı? */
   async function startApp() {
+    acilOku();
     await loadTheme();
     await loadA11y();
     setTimeout(() => checkReminders(), 2500);   // veriler yüklendikten sonra bugün / yarın / gecikmiş görevler
@@ -24113,6 +24136,7 @@ service cloud.firestore {
   }
   // Uygulama açıkken aynı sekmede bir davet bağlantısı açılırsa (sayfa yenilenmez) yine işlensin
   window.addEventListener('hashchange', () => {
+    acilOku();
     const inv = readInvite();
     if (inv) openTeamPanel({ invite: inv });
   });
@@ -24266,7 +24290,13 @@ service cloud.firestore {
     el('teamModal').classList.add('open');
     await teamPanelLoad();
   }
-  function closeTeamPanel() { el('teamModal').classList.remove('open'); tp.msg = ''; sp.pending = null; sp.totp = null; }
+  function closeTeamPanel() {
+    // Yeni kurtarma kodları kaydedilmeden pencere kapanmasın: bir daha gösterilmezler
+    if (sp.kurtarma && el('teamModal').classList.contains('open') &&
+        !confirm('Kurtarma kodlarını kaydetmeden kapatılsın mı? Bir daha gösterilmezler (gerekirse Hesap\'tan yenilerini üretebilirsin).')) return;
+    sp.kurtarma = null;
+    el('teamModal').classList.remove('open'); tp.msg = ''; sp.pending = null; sp.totp = null;
+  }
   async function teamPanelLoad() {
     if (SRV.ok) { await srvPanelLoad(); return; }
     const cfg = teamPanelCfg();
@@ -24900,10 +24930,14 @@ service cloud.firestore {
     const l = localJSON('pref:steams', []);
     return (Array.isArray(l) ? l : []).filter(t => t && SRV_ID_RE.test(t.id || '')).map(t => ({ id: t.id, name: String(t.name || 'Ekip').slice(0, 60), rol: srvRole(t.rol), srv: true }));
   }
+  const KURTARMA_RE = /^[a-z0-9]{5}-?[a-z0-9]{5}$/i;   // kurtarma kodu (iki adımlı doğrulamada telefon yerine)
+  const ikinciKodOk = k => /^\d{6}$/.test(k) || KURTARMA_RE.test(k);
   function srvSetMe(r) {   // /api/ben cevabı
     const k = r && r.kullanici;
     if (!k || !SAFE_UID.test(k.id || '')) return null;
     const me = { id: k.id, ad: String(k.ad || '').slice(0, 40), gorunen: String(k.gorunen || k.ad || '').slice(0, 60), totp: !!k.totp, yonetici: !!k.yonetici,
+      // kalan kurtarma kodu (eski sunucu göndermez: -1 = bilinmiyor)
+      kurtarmaKalan: k.kurtarmaKalan == null ? -1 : Math.max(0, Math.min(99, Math.floor(+k.kurtarmaKalan) || 0)),
       eposta: String(k.eposta || '').slice(0, 254), epostaOnay: !!k.epostaOnay,
       epostaKurulu: k.epostaKurulu !== false };   // eski sunucu bunu göndermez: kurulu say, sunucu yine söyler
     localSet('pref:sben', JSON.stringify(me));
@@ -25644,11 +25678,16 @@ service cloud.firestore {
     if (inv) h += srvInviteCard();
     else if (tp.pendingTeam) h += '<div class="team-card"><div><b>' + esc(tp.pendingTeam.name) + '</b> ekibini açmak için giriş yap.</div></div>';
     else h += '<p class="modal-note">Ekip alanı bu sunucuda: projeleri ekibinle birlikte, canlı düzenlersiniz. Giriş için kullanıcı adın ve şifren gerekir. Hesabı olmayan biri, ekipten aldığı <b>davet koduyla</b> hesap açar.</p>';
-    if (sp.pending) {   // şifre doğru, iki adımlı kod bekleniyor
-      return h + '<form class="team-form" data-sform="totp" novalidate><p class="team-hint">Telefonundaki doğrulama uygulamasında <b>White Note</b> için görünen 6 haneli kodu yaz.</p>' +
-        '<input class="modal-tags-input" id="sfCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Doğrulama kodu" aria-label="Doğrulama kodu" data-autofocus>' +
+    if (sp.pending) {   // şifre doğru, iki adımlı kod bekleniyor (telefondaki kod ya da bir kurtarma kodu)
+      const kur = !!sp.pending.kurtarma;
+      return h + '<form class="team-form" data-sform="totp" novalidate><p class="team-hint">' +
+        (kur ? 'İki adımlı doğrulamayı açarken kaydettiğin <b>kurtarma kodlarından</b> birini yaz (ör. <code>abcde-23456</code>). Her kod bir kez kullanılır.'
+             : 'Telefonundaki doğrulama uygulamasında <b>White Note</b> için görünen 6 haneli kodu yaz.') + '</p>' +
+        (kur ? '<input class="modal-tags-input" id="sfCode" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="14" placeholder="Kurtarma kodu" aria-label="Kurtarma kodu" data-autofocus>'
+             : '<input class="modal-tags-input" id="sfCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Doğrulama kodu" aria-label="Doğrulama kodu" data-autofocus>') +
         '<button class="modal-btn primary" type="submit"' + srvDis() + '>Doğrula</button></form>' +
-        '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-cancel-totp">Vazgeç</button></div>';
+        '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-kurtarma-gir">' + (kur ? 'Telefondaki kodu kullan' : 'Telefonum yanımda değil: kurtarma kodu kullan') + '</button>' +
+        '<button class="link-btn" type="button" data-tact="srv-cancel-totp">Vazgeç</button></div>';
     }
     if (!sp.formZaman) sp.formZaman = Date.now();   // bot koruması: formun ekranda kalma süresi
     if (sp.view === 'forgot') {
@@ -25844,12 +25883,29 @@ service cloud.firestore {
       '<button class="modal-btn" type="submit"' + srvDis() + '>Şifreyi değiştir</button></form>' +
       '<p class="team-hint">Şifre değişince diğer cihazlardaki oturumların kapanır.</p>';
     h += '<div class="modal-section-label">İki adımlı doğrulama</div>';
+    if (sp.kurtarma) h += srvKurtarmaHTML();   // yeni üretilen kodlar: "Kaydettim" denene kadar burada durur
     if (me.totp) {
-      h += '<p class="team-hint">Açık: girişte şifreden sonra telefonundaki doğrulama uygulamasının kodu da sorulur. Kapatmak için şifreni ve bir kod yaz.</p>' +
+      h += '<p class="team-hint">Açık: girişte şifreden sonra telefonundaki doğrulama uygulamasının kodu da sorulur.</p>';
+      const n = me.kurtarmaKalan;
+      if (!sp.kurtarma && n >= 0) {   // n < 0: sunucu kurtarma kodlarını bilmiyor (eski sürüm)
+        h += '<p class="team-hint">' + (n ? 'Kalan kurtarma kodu: <b>' + n + '</b>. Telefonun kaybolursa girişte bunlardan birini yazarsın.' + (n <= 3 ? ' <b>Azaldı:</b> yenilerini üret.' : '')
+          : '<b>Kurtarma kodun yok.</b> Telefonun kaybolur ya da bozulursa hesabına giremezsin; kurtarma kodları üretip sakla.') + '</p>';
+        h += sp.kurYeni
+          ? '<form class="team-form" data-sform="kurtarma-yenile" novalidate>' +
+            '<input type="text" autocomplete="username" value="' + escAttr(me.ad) + '" hidden tabindex="-1" aria-hidden="true">' +
+            '<input class="modal-tags-input" id="sfKurPass" type="password" autocomplete="current-password" maxlength="200" placeholder="Şifren" aria-label="Şifre" data-autofocus>' +
+            '<input class="modal-tags-input" id="sfKurCode" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" maxlength="14" placeholder="Doğrulama kodu" aria-label="Doğrulama kodu">' +
+            '<button class="modal-btn primary" type="submit"' + srvDis() + '>Üret</button></form>' +
+            '<p class="team-hint">Yeni kodlar üretilince eskiler (kalan ' + n + ' kod) geçersiz olur.</p>' +
+            '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-kur-yeni">Vazgeç</button></div>'
+          : '<div class="team-row-acts"><button class="modal-btn' + (n <= 3 ? ' primary' : '') + '" type="button" data-tact="srv-kur-yeni"' + srvDis() + '>' +
+            (n ? 'Yeni kurtarma kodları üret' : 'Kurtarma kodları üret') + '</button></div>';
+      }
+      h += '<p class="team-hint">Kapatmak için şifreni ve bir kod (telefondaki ya da bir kurtarma kodu) yaz.</p>' +
         '<form class="team-form" data-sform="totp-off" novalidate>' +
         '<input type="text" autocomplete="username" value="' + escAttr(me.ad) + '" hidden tabindex="-1" aria-hidden="true">' +
         '<input class="modal-tags-input" id="sfOffPass" type="password" autocomplete="current-password" maxlength="200" placeholder="Şifren" aria-label="Şifre">' +
-        '<input class="modal-tags-input" id="sfOffCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Doğrulama kodu" aria-label="Doğrulama kodu">' +
+        '<input class="modal-tags-input" id="sfOffCode" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" maxlength="14" placeholder="Doğrulama kodu" aria-label="Doğrulama kodu">' +
         '<button class="modal-btn danger" type="submit"' + srvDis() + '>Kapat</button></form>';
     } else if (sp.totp) {
       h += '<p class="team-hint"><b>1.</b> Telefonunda bir doğrulama uygulaması aç (Google Authenticator, Microsoft Authenticator, Aegis…) ve bu QR kodunu okut. ' +
@@ -25865,13 +25921,64 @@ service cloud.firestore {
       h += '<p class="team-hint">Şifren başkasının eline geçse bile telefonun olmadan hesabına girilemez.</p>' +
         '<div class="team-row-acts"><button class="modal-btn" type="button" data-tact="srv-totp-start"' + srvDis() + '>İki adımlı doğrulamayı aç</button></div>';
     }
+    // Oturumlarım: hangi cihazlarda girişli; tanınmayan / kaybolan cihazın oturumu buradan kapatılır
+    h += '<div class="modal-section-label">Oturumlarım</div>';
+    const ot = sp.oturumlar;
+    if (!Array.isArray(ot)) {
+      h += '<p class="team-hint">Hesabına hangi cihazlardan girildiğini gör; tanımadığın ya da kaybettiğin bir cihazın oturumunu kapat.</p>' +
+        '<div class="team-row-acts"><button class="modal-btn" type="button" data-tact="srv-oturumlar"' + (ot === 'yukleniyor' ? ' disabled' : srvDis()) + '>' +
+        (ot === 'yukleniyor' ? 'Yükleniyor…' : 'Açık oturumlarımı göster') + '</button></div>';
+    } else {
+      h += '<div class="team-invites" aria-label="Açık oturumlar">' + ot.map(o =>
+        '<div class="team-inv-row"><span><b>' + esc(admAjan(o.ajan)) + '</b>' + (o.bu ? ' · <i>bu cihaz</i>' : '') + '<br><small>' +
+          esc(['son etkinlik ' + admZaman(o.son), 'giriş ' + admZaman(o.acilis), o.ip ? 'adres ' + o.ip : ''].filter(Boolean).join(' · ')) + '</small></span>' +
+          (o.bu ? '' : '<button class="link-btn" type="button" data-tact="srv-oturum-kapat" data-oid="' + escAttr(o.id) + '"' + srvDis() + '>Kapat</button>') +
+        '</div>').join('') + '</div>' +
+        '<div class="team-row-acts">' + (ot.some(o => !o.bu) ? '<button class="modal-btn danger" type="button" data-tact="srv-oturumlar-kapat"' + srvDis() + '>Bu cihaz dışındakilerin hepsini kapat</button>' : '') +
+        '<button class="modal-btn" type="button" data-tact="srv-oturumlar"' + srvDis() + '>Yenile</button></div>' +
+        '<p class="team-hint">Kapatılan cihazda yeniden giriş gerekir. Şifreni bilen biri girdiyse oturumu kapatmak yetmez: şifreni de değiştir.</p>';
+    }
     return h;
+  }
+  /* ---------- Kurtarma kodları: yalnız üretildikleri an gösterilir ---------- */
+  function srvKurtarmaGoster(kodlar) {
+    const l = Array.isArray(kodlar) ? kodlar.filter(x => typeof x === 'string' && KURTARMA_RE.test(x)).slice(0, 20) : [];
+    sp.kurtarma = l.length ? { kodlar: l, t: Date.now() } : null;
+  }
+  function srvKurtarmaHTML() {
+    const k = sp.kurtarma;
+    return '<div class="team-card accent"><div><b>Kurtarma kodların</b> · yalnız şimdi gösteriliyor</div>' +
+      '<small>Telefonun kaybolur ya da bozulursa girişte telefondaki kodun yerine bunlardan birini yazarsın. Her kod bir kez kullanılır. ' +
+      'Şifrenle aynı yerde değil, güvenli bir yerde sakla: yazdır, indir ya da parola yöneticine koy.</small>' +
+      '<ol class="kur-liste">' + k.kodlar.map(x => '<li><code>' + esc(x) + '</code></li>').join('') + '</ol>' +
+      '<div class="team-row-acts"><button class="modal-btn" type="button" data-tact="srv-kur-indir">İndir (.txt)</button>' +
+      '<button class="modal-btn" type="button" data-tact="srv-kur-kopyala">Kopyala</button>' +
+      '<button class="modal-btn" type="button" data-tact="srv-kur-yazdir">Yazdır</button></div>' +
+      '<label class="kur-onay"><input type="checkbox" id="sfKurOk"> Kodları güvenli bir yere kaydettim</label>' +
+      '<div class="team-row-acts"><button class="modal-btn primary" type="button" data-tact="srv-kur-tamam">Tamam</button></div></div>';
+  }
+  function srvKurtarmaMetni() {
+    const k = sp.kurtarma, me = sp.me || {};
+    return 'White Note kurtarma kodları\n\nHesap: @' + (me.ad || '') + '\nSunucu: ' + location.host + '\nOluşturma: ' + admZaman(k.t) + '\n\n' +
+      k.kodlar.map((x, i) => (i + 1 < 10 ? ' ' : '') + (i + 1) + '. ' + x).join('\n') +
+      '\n\nHer kod bir kez kullanılır. Telefonun kaybolursa girişte doğrulama kodu yerine birini yaz.\nYeni kurtarma kodları üretince bunlar geçersiz olur.\n';
+  }
+  async function srvOturumlarYukle() {
+    sp.oturumlar = 'yukleniyor'; renderTeamPanel();
+    try {
+      const r = await srvApi('GET', 'oturumlar', null, 10000);
+      sp.oturumlar = (Array.isArray(r.oturumlar) ? r.oturumlar : []).filter(o => o && typeof o === 'object' && /^[A-Za-z0-9_-]{10,40}$/.test(o.id || ''))
+        .map(o => ({ id: o.id, ajan: String(o.ajan || '').slice(0, 160), ip: String(o.ip || '').slice(0, 60), acilis: +o.acilis || 0, son: +o.son || 0, bu: !!o.bu }));
+      renderTeamPanel();
+    } catch (e) { sp.oturumlar = null; srvFail(e); }
   }
   /* ---------- Yönetim (yalnız yöneticiler): kullanıcılar ve güvenlik olayları ----------
      Değiştiren her işlemden önce sunucu yöneticinin şifresini yeniden ister (10 dakika geçerli). */
   const ADM_OLAY = { 'giris': 'Giriş', 'giris-hatali': 'Hatalı giriş', 'totp-hatali': 'Hatalı doğrulama kodu', 'kayit': 'Davetle hesap açtı',
     'kullanici-eklendi': 'Hesap açıldı', 'sifre-degisti': 'Şifresini değiştirdi', 'sifre-sifirlandi': 'Şifresi sıfırlandı',
     'totp-acildi': 'İki adımlıyı açtı', 'totp-kapandi': 'İki adımlıyı kapattı', 'totp-kapatildi': 'İki adımlısı kapatıldı',
+    'kurtarma-kullanildi': 'Kurtarma kodu kullandı', 'kurtarma-yenilendi': 'Yeni kurtarma kodları üretti', 'oturum-kapatildi': 'Bir oturumunu kapattı',
+    'acil-oturumlar-kapandi': '"Bu sen değil misin?" ile oturumları kapandı',
     'kullanici-kapatildi': 'Hesabı kapatıldı', 'kullanici-acildi': 'Hesabı yeniden açıldı', 'oturumlar-kapandi': 'Oturumları kapatıldı',
     'yonetici-yapildi': 'Yönetici yapıldı', 'yoneticilik-alindi': 'Yöneticiliği alındı', 'yonetim-onay': 'Yönetici onayı',
     'yonetim-onay-hatali': 'Hatalı yönetici onayı', 'ekip-kuruldu': 'Ekip kurdu', 'katildi': 'Ekibe katıldı', 'davet': 'Davet oluşturdu',
@@ -26178,7 +26285,8 @@ service cloud.firestore {
       case 'totp': {
         const kod = val('sfCode').replace(/\s/g, '');
         if (!sp.pending || Date.now() - sp.pending.at > 5 * 60000) { sp.pending = null; srvFail({ msg: 'Süre doldu; yeniden giriş yap.' }); return; }
-        if (need(/^\d{6}$/.test(kod), 'Uygulamadaki 6 haneli kodu yaz.', 'sfCode')) return;
+        if (sp.pending.kurtarma) { if (need(KURTARMA_RE.test(kod), 'Kurtarma kodu 10 harf ve rakamdan oluşur (ör. abcde-23456).', 'sfCode')) return; }
+        else if (need(/^\d{6}$/.test(kod), 'Uygulamadaki 6 haneli kodu yaz.', 'sfCode')) return;
         sp.busy = true; renderTeamPanel();
         try { await srvApiKorumali('giris', { ad: sp.pending.ad, sifre: sp.pending.sifre, kod: kod }, 30000); sp.formZaman = 0; await srvSignedIn(); }
         catch (e) { srvFail(e); }
@@ -26328,15 +26436,35 @@ service cloud.firestore {
         const kod = val('sfOnCode').replace(/\s/g, '');
         if (need(/^\d{6}$/.test(kod), 'Uygulamadaki 6 haneli kodu yaz.', 'sfOnCode')) return;
         sp.busy = true; renderTeamPanel();
-        try { await srvApi('POST', 'totp/ac', { kod: kod }, 10000); sp.totp = null; await srvRefreshMe(); srvOk('İki adımlı doğrulama açıldı. Bundan sonra girişte telefonundaki kod da sorulacak.'); }
+        try {
+          const r = await srvApi('POST', 'totp/ac', { kod: kod }, 10000);
+          sp.totp = null;
+          srvKurtarmaGoster(r.kurtarma);
+          await srvRefreshMe().catch(() => {});
+          srvOk('İki adımlı doğrulama açıldı. Bundan sonra girişte telefonundaki kod da sorulacak.' + (sp.kurtarma ? ' Aşağıdaki kurtarma kodlarını şimdi kaydet.' : ''));
+        }
         catch (e) { srvFail(e); }
         return;
       }
       case 'totp-off': {
         const s = val('sfOffPass'), kod = val('sfOffCode').replace(/\s/g, '');
-        if (need(s && /^\d{6}$/.test(kod), 'Şifreni ve uygulamadaki 6 haneli kodu yaz.', s ? 'sfOffCode' : 'sfOffPass')) return;
+        if (need(s && ikinciKodOk(kod), 'Şifreni ve uygulamadaki 6 haneli kodu (ya da bir kurtarma kodunu) yaz.', s ? 'sfOffCode' : 'sfOffPass')) return;
         sp.busy = true; renderTeamPanel();
-        try { await srvApi('POST', 'totp/kapat', { sifre: s, kod: kod }, 10000); await srvRefreshMe(); srvOk('İki adımlı doğrulama kapatıldı.'); }
+        try { await srvApi('POST', 'totp/kapat', { sifre: s, kod: kod }, 10000); sp.kurtarma = null; sp.kurYeni = false; await srvRefreshMe(); srvOk('İki adımlı doğrulama kapatıldı; kurtarma kodları da geçersiz oldu.'); }
+        catch (e) { srvFail(e); }
+        return;
+      }
+      case 'kurtarma-yenile': {
+        const s = val('sfKurPass'), kod = val('sfKurCode').replace(/\s/g, '');
+        if (need(s && ikinciKodOk(kod), 'Şifreni ve uygulamadaki 6 haneli kodu (ya da bir kurtarma kodunu) yaz.', s ? 'sfKurCode' : 'sfKurPass')) return;
+        sp.busy = true; renderTeamPanel();
+        try {
+          const r = await srvApi('POST', 'kurtarma/yenile', { sifre: s, kod: kod }, 10000);
+          sp.kurYeni = false;
+          srvKurtarmaGoster(r.kurtarma);
+          await srvRefreshMe().catch(() => {});
+          srvOk(sp.kurtarma ? 'Yeni kurtarma kodları üretildi; eskiler artık geçmez. Aşağıdakileri şimdi kaydet.' : 'Sunucudan beklenmeyen cevap geldi.');
+        }
         catch (e) { srvFail(e); }
         return;
       }
@@ -26437,7 +26565,7 @@ service cloud.firestore {
         return;
       }
       case 'srv-cancel-totp': sp.pending = null; tp.msg = ''; renderTeamPanel(); return;
-      case 'srv-account': sp.view = 'account'; tp.msg = ''; renderTeamPanel(); return;
+      case 'srv-account': sp.view = 'account'; sp.oturumlar = null; sp.kurYeni = false; tp.msg = ''; renderTeamPanel(); return;
       case 'srv-admin': sp.view = 'admin'; sp.adm = { tab: 'kisiler' }; tp.msg = ''; renderTeamPanel(); srvAdminLoad('kisiler'); return;
       case 'srv-admin-eposta': if (!sp.me || !sp.me.yonetici) return; sp.view = 'admin'; sp.adm = { tab: 'eposta' }; tp.msg = ''; renderTeamPanel(); srvAdminLoad('eposta'); return;
       case 'srv-adm-tab': {
@@ -26490,6 +26618,7 @@ service cloud.firestore {
         await srvCacheDrop();
         srvForgetMe();
         sp.me = null; sp.busy = false; sp.view = 'home'; sp.davetler = null; sp.yeniDavet = null; sp.totp = null; sp.ep = null; sp.unut = null; sp.adm = null;
+        sp.kurtarma = null; sp.kurYeni = false; sp.oturumlar = null;
         if (tid) { localSet('pref:ws', null); location.reload(); return; }
         SRV.ended = false;
         tp.msg = 'Çıkış yapıldı. Bu cihazdaki ekip kopyaları silindi.'; tp.msgKind = 'ok'; renderTeamPanel();
@@ -26577,6 +26706,52 @@ service cloud.firestore {
         return;
       }
       case 'srv-totp-cancel': sp.totp = null; tp.msg = ''; renderTeamPanel(); return;
+      case 'srv-kurtarma-gir': if (sp.pending) { sp.pending.kurtarma = !sp.pending.kurtarma; tp.msg = ''; renderTeamPanel(); } return;
+      case 'srv-kur-yeni': sp.kurYeni = !sp.kurYeni; tp.msg = ''; renderTeamPanel(); return;
+      case 'srv-kur-indir':
+        if (sp.kurtarma) download(srvKurtarmaMetni(), 'white-note-kurtarma-kodlari-' + String((sp.me && sp.me.ad) || 'hesap').replace(/[^a-z0-9._-]/gi, '') + '.txt', 'text/plain;charset=utf-8');
+        return;
+      case 'srv-kur-kopyala': {
+        if (!sp.kurtarma) return;
+        try { await navigator.clipboard.writeText(srvKurtarmaMetni()); node.textContent = 'Kopyalandı ✓'; } catch (e) { node.textContent = 'Kopyalanamadı'; }
+        setTimeout(() => { node.textContent = 'Kopyala'; }, 1600);
+        return;
+      }
+      case 'srv-kur-yazdir': {
+        if (!sp.kurtarma) return;
+        const w = window.open('', '_blank');
+        if (!w) { alert('Yazdırmak için açılır pencereye izin ver.'); return; }
+        w.document.write('<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><title>White Note kurtarma kodları</title><style>' + PRINT_FONTS +
+          'body{font-family:"Recursive WN",system-ui,sans-serif;color:#172036;margin:2rem;}pre{font:inherit;font-size:1rem;line-height:1.7;white-space:pre-wrap;}' +
+          '@media print{body{margin:0;}}</style></head><body><pre>' + esc(srvKurtarmaMetni()) + '</pre></body></html>');
+        w.document.close(); w.focus();
+        setTimeout(() => w.print(), 350);
+        return;
+      }
+      case 'srv-kur-tamam': {
+        const c = el('sfKurOk');
+        if (c && !c.checked) { tp.msg = 'Önce kodları kaydet ve "kaydettim" kutusunu işaretle: bu kodlar bir daha gösterilmez.'; tp.msgKind = 'err'; renderTeamPanel(); return; }
+        sp.kurtarma = null; tp.msg = ''; renderTeamPanel();
+        return;
+      }
+      case 'srv-oturumlar': srvOturumlarYukle(); return;
+      case 'srv-oturum-kapat': {
+        const id = node.dataset.oid || '';
+        if (!/^[A-Za-z0-9_-]{10,40}$/.test(id)) return;
+        sp.busy = true; renderTeamPanel();
+        try { await srvApi('POST', 'oturum/kapat', { id: id }, 10000); sp.busy = false; tp.msg = 'Oturum kapatıldı; o cihazda yeniden giriş gerekir.'; tp.msgKind = 'ok'; }
+        catch (e) { srvFail(e); }
+        srvOturumlarYukle();
+        return;
+      }
+      case 'srv-oturumlar-kapat': {
+        if (!confirm('Bu cihaz dışındaki bütün oturumların kapatılsın mı? O cihazlarda yeniden giriş gerekir.')) return;
+        sp.busy = true; renderTeamPanel();
+        try { const r = await srvApi('POST', 'oturumlar/kapat', {}, 10000); sp.busy = false; tp.msg = (Math.floor(+r.kapanan) || 0) + ' oturum kapatıldı.'; tp.msgKind = 'ok'; }
+        catch (e) { srvFail(e); }
+        srvOturumlarYukle();
+        return;
+      }
     }
   }
   async function srvMemberRole(uid, rol, sel) {
