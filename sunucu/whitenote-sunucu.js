@@ -9,6 +9,7 @@
      • Ekip alanı: kullanıcı adı + şifre (+ isteğe bağlı iki adımlı doğrulama / TOTP) ile giriş,
        ekipler, davet kodları, roller (sahip / yönetici / üye / okur)
      • Ekibin kayıtları SQLite'ta durur; değişiklikler herkesin ekranına anında gider (Server-Sent Events)
+     • Ekip başına sesli oda: ses tarayıcıdan tarayıcıya doğrudan gider (WebRTC); sunucu yalnız tanıştırır
      • Her gece denetlenen yedek (son 14 gün + 8 hafta + 12 ay), giriş denemesi sınırı, ekip başına
        depolama sınırı, güvenlik başlıkları (CSP, HSTS …), https'te __Host- çerezi
      • Sayfa, betik ve büyük cevaplar sıkıştırılır (brotli / gzip)
@@ -532,6 +533,7 @@ function akisKapat(kosul) {
     set.delete(d);
     try { d.res.end(); } catch (x) {}
     kimDusur(e, d.kid);
+    sesDus(e, d);
   }
 }
 function kimDusur(ekip, kid) {   // kişinin o ekipte açık sekmesi kalmadıysa çevrimiçi listesinden çıkar
@@ -540,13 +542,39 @@ function kimDusur(ekip, kid) {   // kişinin o ekipte açık sekmesi kalmadıysa
   const m = kimler.get(ekip);
   if (m && m.delete(kid)) yayinla(ekip, 'kimler', kimlerPaket(ekip));
 }
+/* ---------- sesli sohbet (WebRTC) ----------
+   Ses kişiler arasında doğrudan gider (tarayıcıdan tarayıcıya, şifreli); sunucudan geçmez, kaydedilmez. Sunucu yalnız
+   tanıştırır: odada hangi sekmeler var, ve iki sekme arasındaki bağlantı teklifini / cevabını (SDP) iletir.
+   Ekip başına tek oda, en fazla SES_MAX sekme. Oda bellekte durur: sekmenin canlı bağlantısı kapanınca odadan çıkar.
+   Sekme kimliği canlı bağlantı açılırken verilir (?sekme=); istekler yalnız aynı kişinin açık bağlantısındaki sekme adına yapılabilir. */
+const SES_MAX = 6;
+const SEKME_RE = /^[A-Za-z0-9_-]{8,40}$/;
+const sesOdalari = new Map();   // ekip -> Map<sekme, { kid, gorunen, sustu, at }>
+function sesPaket(ekip) {
+  const oda = sesOdalari.get(ekip), out = [];
+  if (oda) for (const [sekme, x] of oda) out.push({ sekme, kid: x.kid, gorunen: x.gorunen, sustu: x.sustu, at: x.at });
+  return { oda: out };
+}
+function sekmeAkisi(ekip, sekme, kid) {   // bu sekmenin bu ekipteki açık canlı bağlantısı (kid verilirse o kişinin olmalı)
+  for (const d of dinleyiciler.get(ekip) || []) if (d.sekme === sekme && (!kid || d.kid === kid)) return d;
+  return null;
+}
+function sesCik(ekip, sekme) {
+  const oda = sesOdalari.get(ekip);
+  if (!oda || !oda.delete(sekme)) return;
+  if (!oda.size) sesOdalari.delete(ekip);
+  yayinla(ekip, 'ses', sesPaket(ekip));
+}
+function sesDus(ekip, d) {   // kapanan bağlantının sekmesinin başka açık bağlantısı yoksa odadan çıkar
+  if (d.sekme && !sekmeAkisi(ekip, d.sekme)) sesCik(ekip, d.sekme);
+}
 /* Her 25 sn: bağlantı canlı kalsın diye nabız; oturumu kapanan / ekipten çıkarılan kişinin bağlantısı kesilir */
 setInterval(() => {
   for (const [e, set] of dinleyiciler) {
     for (const d of [...set]) {
       let gecerli = true;
       try { gecerli = oturumGecerli(d.oz) && !!rolOf(e, d.kid); } catch (x) {}
-      if (!gecerli) { set.delete(d); try { d.res.end(); } catch (x) {} kimDusur(e, d.kid); continue; }
+      if (!gecerli) { set.delete(d); try { d.res.end(); } catch (x) {} kimDusur(e, d.kid); sesDus(e, d); continue; }
       try { d.res.write('event: nabiz\ndata: 1\n\n'); } catch (x) {}   // istemci bunu görür: uzun süre gelmezse yeniden bağlanır
     }
     if (!set.size) dinleyiciler.delete(e);
@@ -1629,18 +1657,19 @@ yol('GET', new RegExp('^/api/ekip/' + EKIP + '/surumler$'), (req, res, p, b, k, 
   json(res, 200, { surumler: L });
 }, { ekip: true });
 
-yol('GET', new RegExp('^/api/ekip/' + EKIP + '/akis$'), (req, res, p, b, k) => {
+yol('GET', new RegExp('^/api/ekip/' + EKIP + '/akis$'), (req, res, p, b, k, rol, url) => {
   if (!dinleyiciler.has(p[1])) dinleyiciler.set(p[1], new Set());
   const set = dinleyiciler.get(p[1]);
   if ([...set].filter(x => x.kid === k.id).length >= 8) return hata(res, 429, 'Bu ekipte çok fazla açık sekmen var.');   // bir kişi en fazla 8 sekme
   guvenlikBasliklari(res);
   res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store, no-transform', 'Connection': 'keep-alive', 'X-Accel-Buffering': 'no' });
   res.write('retry: 3000\n\n');
-  const d = { res, kid: k.id, oz: k.ozet };
+  const sekme = url.searchParams.get('sekme') || '';
+  const d = { res, kid: k.id, oz: k.ozet, sekme: SEKME_RE.test(sekme) ? sekme : '' };
   set.add(d);
   const e = Q('SELECT sira FROM ekip WHERE id = ?').get(p[1]);
-  res.write('event: merhaba\ndata: ' + JSON.stringify(Object.assign({ sira: e.sira, donem: DONEM }, kimlerPaket(p[1]))) + '\n\n');
-  req.on('close', () => { if (set.delete(d)) kimDusur(p[1], k.id); });
+  res.write('event: merhaba\ndata: ' + JSON.stringify(Object.assign({ sira: e.sira, donem: DONEM, sesOda: sesPaket(p[1]).oda }, kimlerPaket(p[1]))) + '\n\n');
+  req.on('close', () => { if (set.delete(d)) { kimDusur(p[1], k.id); sesDus(p[1], d); } });
 }, { ekip: true });
 
 yol('POST', new RegExp('^/api/ekip/' + EKIP + '/kim$'), (req, res, p, b, k) => {
@@ -1649,6 +1678,38 @@ yol('POST', new RegExp('^/api/ekip/' + EKIP + '/kim$'), (req, res, p, b, k) => {
               view: ['list', 'board', 'schema', 'flow', 'calendar'].includes(b.view) ? b.view : '', away: !!b.away };
   if (b.ayrildi) kimler.get(p[1]).delete(k.id); else kimler.get(p[1]).set(k.id, x);
   yayinla(p[1], 'kimler', kimlerPaket(p[1]));
+  json(res, 200, { tamam: true });
+}, { ekip: true });
+
+/* Sesli oda: katıl / ayrıl / sustur. Sekme bu kişinin bu ekipteki açık canlı bağlantısına ait olmalı
+   (ayrılan sekme olmayan bir bağlantı adına odaya giremez; bağlantısı kapanınca odadan kendiliğinden çıkar). */
+yol('POST', new RegExp('^/api/ekip/' + EKIP + '/ses$'), (req, res, p, b, k) => {
+  const sekme = String(b.sekme || '');
+  if (!SEKME_RE.test(sekme) || !sekmeAkisi(p[1], sekme, k.id)) return hata(res, 409, 'Sunucuyla canlı bağlantı yok; sayfa yeniden bağlanınca tekrar dene.');
+  let oda = sesOdalari.get(p[1]);
+  if (b.eylem === 'ayril') { sesCik(p[1], sekme); return json(res, 200, sesPaket(p[1])); }
+  if (b.eylem === 'katil') {
+    if (!oda) sesOdalari.set(p[1], oda = new Map());
+    if (!oda.has(sekme) && oda.size >= SES_MAX) return hata(res, 409, 'Sesli oda dolu (en fazla ' + SES_MAX + ' kişi).');
+    oda.set(sekme, { kid: k.id, gorunen: String(k.gorunen || k.ad || '').slice(0, 60), sustu: !!b.sustu, at: Date.now() });
+  } else if (b.eylem === 'durum') {
+    const x = oda && oda.get(sekme);
+    if (!x || x.kid !== k.id) return hata(res, 409, 'Sesli odada değilsin.');
+    x.sustu = !!b.sustu;
+  } else return hata(res, 400, 'Geçersiz istek.');
+  yayinla(p[1], 'ses', sesPaket(p[1]));
+  json(res, 200, sesPaket(p[1]));
+}, { ekip: true });
+
+/* Sinyal: odadaki iki sekme arasında bağlantı teklifi ya da cevabı (SDP) yalnız hedef sekmeye iletilir. */
+yol('POST', new RegExp('^/api/ekip/' + EKIP + '/ses/sinyal$'), (req, res, p, b, k) => {
+  const sekme = String(b.sekme || ''), hedef = String(b.hedef || ''), oda = sesOdalari.get(p[1]);
+  const ben = oda && SEKME_RE.test(sekme) ? oda.get(sekme) : null;
+  if (!ben || ben.kid !== k.id || !sekmeAkisi(p[1], sekme, k.id)) return hata(res, 409, 'Sesli odada değilsin.');
+  if (!SEKME_RE.test(hedef) || hedef === sekme || !oda.has(hedef)) return hata(res, 404, 'Bu kişi artık sesli odada değil.');
+  if ((b.tur !== 'teklif' && b.tur !== 'cevap') || typeof b.sdp !== 'string' || !b.sdp || b.sdp.length > 30000) return hata(res, 400, 'Geçersiz sinyal.');
+  const s = 'event: sinyal\ndata: ' + JSON.stringify({ kimden: sekme, kid: k.id, tur: b.tur, sdp: b.sdp }) + '\n\n';
+  for (const d of dinleyiciler.get(p[1]) || []) if (d.sekme === hedef) { try { d.res.write(s); } catch (e) {} }
   json(res, 200, { tamam: true });
 }, { ekip: true });
 
