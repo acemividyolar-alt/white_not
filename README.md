@@ -502,6 +502,12 @@ Sayfa White Note sunucusundan açıldığında Ekip penceresi kendiliğinden sun
   silebilir; eklenen kişiler okur, yazar, kendi mesajını düzenler / siler, alandan ayrılabilir. Alan ekipten
   ayrıdır: eklenen kişi ekibin projelerini görmez. Mesajlar canlı gelir; okunmamış kanalın ve düğmenin yanında
   nokta çıkar. Mesajlar sunucuda (gece yedeğinde de) durur; bir alanda en çok 50 kişi ve 30 kanal olur.
+  **Sesli kanallar:** alanın yöneticisi **+ Sesli kanal** ile sesli kanal açar (`🔊 toplantı`); kanala basan
+  girer (mikrofon izni ister), içindekiler kanalın altında görünür, konuşanın resmi yeşil yanar. Yazma kutusunun
+  üstündeki çubuktan **Sustur** / **Ayrıl**. Pencere kapansa da başka alana bakılsa da konuşma sürer (Sohbet
+  düğmesi yeşil kalır). Bir kanalda en çok 6 kişi; bir sekme aynı anda tek sesli odadadır (ekibin sesli odasına
+  girilirse sesli kanaldan çıkılır, tersi de). Ses ekibin sesli sohbetindeki gibi doğrudan ve şifreli gider,
+  sunucudan geçmez, kaydedilmez.
 - **Etkinlik geçmişi:** Ekip penceresindeki **Etkinlik geçmişi** kimin neyi ne zaman eklediğini,
   değiştirdiğini ya da sildiğini gösterir (son 180 gün). Aynı kişinin aynı karttaki 10 dakika içindeki
   değişiklikleri tek satırdır. Satıra basınca o kart, tablo ya da akış adımı açılır.

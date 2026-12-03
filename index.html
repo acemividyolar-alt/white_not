@@ -2385,6 +2385,32 @@
   .sh-bos { color: var(--muted); text-align: center; padding: 2.5rem 1rem; font-size: 0.9rem; line-height: 1.5; }
   .sh-kur { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
   .sh-kur input { flex: 1; min-width: 0; }
+  /* Sesli kanallar: kanal satırı, içindekiler, alttaki "sesli bağlı" çubuğu */
+  .sh-sesli { display: flex; align-items: center; min-width: 0; }
+  .sh-sesli .sh-kanal { flex: 1; }
+  .sh-kanal .kare .ico { width: 15px; height: 15px; vertical-align: -3px; }
+  .sh-sesli.benim .sh-kanal { color: var(--green); font-weight: 650; }
+  .sh-sesli-say { margin-left: auto; font-size: 0.72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .sh-sesli-yon { display: none; flex: none; }
+  .sh-sesli:hover .sh-sesli-yon, .sh-sesli:focus-within .sh-sesli-yon { display: flex; }
+  .sh-sesli-yon .sh-x { font-size: 0.85rem; padding: 0.2rem 0.3rem; }
+  .sh-ses-liste { list-style: none; margin: 0 0 0.35rem; padding: 0 0 0 1.55rem; display: grid; gap: 0.15rem; }
+  .sh-ses-liste .ses-kisi { min-height: 24px; font-size: 0.82rem; gap: 0.4rem; }
+  .sh-ses-liste .av, .sh-ses-av .av { width: 22px; height: 22px; font-size: 0.6rem; }
+  .sh-ses-liste .ses-durum .ico { width: 13px; height: 13px; }
+  .sh-ses-not { color: var(--muted); font-size: 0.72rem; line-height: 1.45; margin: 0.4rem 0.5rem 0; }
+  .sh-ses-cubuk { flex: none; display: flex; align-items: center; gap: 0.5rem 0.65rem; flex-wrap: wrap; padding: 0.5rem 0.9rem; border-top: 1px solid var(--line); background: var(--green-soft); }
+  .sh-ses-cubuk[hidden] { display: none; }
+  .sh-ses-ico { color: var(--green); display: inline-flex; }
+  .sh-ses-ico .ico { width: 18px; height: 18px; }
+  .sh-ses-bilgi { display: flex; flex-direction: column; min-width: 0; flex: 1 1 8rem; }
+  .sh-ses-bilgi b { font-size: 0.85rem; color: var(--green); }
+  .sh-ses-bilgi small { font-size: 0.74rem; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sh-ses-kisiler { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+  .sh-ses-av { min-height: 0; }
+  .sh-ses-cubuk .modal-btn { padding-top: 0.3rem; padding-bottom: 0.3rem; }
+  .sh-btn.sesli .team-ico { color: var(--green); }
+  @media (hover: none) { .sh-sesli-yon { display: flex; } }
   @media (max-width: 760px) {
     /* Telefon: tek sütun; alan seçimi ve kanallar üstte yana kayan şerit, üyeler başlıktaki düğmeyle */
     .modal.sohbet-modal { height: calc(94dvh - var(--klavye, 0px)); max-height: none; overflow: hidden; }
@@ -2401,6 +2427,9 @@
     .sh-mesajlar { padding: 0.4rem 0.5rem 0.6rem; }
     .sh-yaz { padding: 0.5rem 0.6rem calc(0.6rem + env(safe-area-inset-bottom, 0px)); }
     .sh-m-eylem { top: auto; bottom: -0.9rem; }
+    .sh-sesli { flex: none; }
+    .sh-ses-liste, .sh-ses-not { display: none; }
+    .sh-ses-cubuk { padding: 0.45rem 0.6rem; }
   }
 
   @media (max-width: 900px) {
@@ -26441,6 +26470,7 @@ service cloud.firestore {
   /* Odaya gir: önce mikrofon izni, sonra sunucuda oda, sonra içerideki herkese teklif */
   async function sesKatil() {
     if (SES.icinde || SES.katiliyor || !sesKullanilir()) return;
+    if (typeof SHS !== 'undefined' && SHS && (SHS.icinde || SHS.katiliyor)) { shsAyril(false); showSnack('Sohbet alanındaki sesli kanaldan çıktın.'); }   // bir sekme tek sesli odada
     if (!SRV.connected) { SES.hata = 'Sunucuyla bağlantı yok; bağlantı gelince yeniden dene.'; sesCiz(); return; }
     if (SES.oda.length >= SES_MAX) { SES.hata = 'Sesli oda dolu (en fazla ' + SES_MAX + ' kişi).'; sesCiz(); return; }
     SES.katiliyor = true; SES.hata = ''; SES.yeniden = [];
@@ -26894,6 +26924,7 @@ service cloud.firestore {
      Canlı güncelleme alanın kendi akışından (api/alan/<id>/akis). Hangi mesaja kadar okunduğu bu cihazda tutulur.
      =================================================================== */
   var SH = null;   // var: oturum değişince (srvSetMe / srvForgetMe) bu bölüm henüz kurulmadıysa yok sayılır
+  var SHS = null;  // sesli kanallar (aşağıda, "Sesli kanallar")
   const SH_ID = /^[A-Za-z0-9]{6,20}$/;
   const shAcikMi = () => el('sohbetModal').classList.contains('open');
   const shDokunmatik = matchMedia('(pointer: coarse)');
@@ -26934,23 +26965,27 @@ service cloud.firestore {
     return {
       ben: { id: ben.id, yonetici: !!ben.yonetici },
       alan: { id: r.alan.id, ad: String(r.alan.ad || 'Sohbet').slice(0, 60), kurucu: String(r.alan.kurucu || ''), yonetebilir: !!r.alan.yonetebilir },
-      kanallar: (Array.isArray(r.kanallar) ? r.kanallar : []).filter(k => k && SH_ID.test(k.id || '')).map(k => ({ id: k.id, ad: String(k.ad || 'kanal').slice(0, 40), son: +k.son || 0 })),
+      kanallar: (Array.isArray(r.kanallar) ? r.kanallar : []).filter(k => k && SH_ID.test(k.id || '')).map(k => ({ id: k.id, ad: String(k.ad || 'kanal').slice(0, 40), tur: k.tur === 'ses' ? 'ses' : 'yazi', son: +k.son || 0 })),
       uyeler: (Array.isArray(r.uyeler) ? r.uyeler : []).filter(u => u && SAFE_UID.test(u.id || '')).map(u => ({ id: u.id, ad: String(u.ad || '').slice(0, 40),
         gorunen: String(u.gorunen || u.ad || '?').slice(0, 60), yonetici: !!u.yonetici, kurucu: !!u.kurucu })),
-      cevrimici: (Array.isArray(r.cevrimici) ? r.cevrimici : []).filter(x => typeof x === 'string')
+      cevrimici: (Array.isArray(r.cevrimici) ? r.cevrimici : []).filter(x => typeof x === 'string'),
+      ses: shsTemizSes(r.ses)
     };
   }
+  const shYazili = a => a.kanallar.filter(k => k.tur !== 'ses');
   function shHata(e, varsayilan) { showSnack((e && e.msg) || varsayilan || 'Olmadı; yeniden dene.'); }
 
   /* Düğme: giriş yapmışken bir alanın varsa ya da kurabiliyorsan görünür; nokta = açmadığın yeni mesaj */
   function shDugme() {
     const b = el('shBtn');
-    const gorunur = !!(SH && SRV.ok && srvMe() && SH.liste && (SH.liste.length || SH.kurabilir));
+    const sesli = !!(SHS && (SHS.icinde || SHS.katiliyor));
+    const gorunur = !!(SH && SRV.ok && srvMe() && ((SH.liste && (SH.liste.length || SH.kurabilir)) || sesli));
     b.hidden = !gorunur;
+    b.classList.toggle('sesli', sesli);
     if (!gorunur) return;
-    const o = shOkunan(), yeni = SH.liste.some(a => a.son > (+o['a:' + a.id] || 0));
+    const o = shOkunan(), yeni = !!SH.liste && SH.liste.some(a => a.son > (+o['a:' + a.id] || 0));
     el('shNokta').hidden = !yeni;
-    b.title = yeni ? 'Sohbet: yeni mesaj var' : 'Sohbet';
+    b.title = (yeni ? 'Sohbet: yeni mesaj var' : 'Sohbet') + (sesli ? ' · sesli kanaldasın (' + SHS.kanalAd + ')' : '');
     b.setAttribute('aria-label', b.title);
   }
   async function shListeYukle() {
@@ -26967,8 +27002,8 @@ service cloud.firestore {
   function shOturumDegisti() {
     if (!SH) return;
     clearTimeout(SH.zamanlayici);
-    if (!SRV.ok || !srvMe()) { SH.liste = null; SH.kurabilir = false; SH.ben = ''; SH.acik = null; SH.mesajlar = []; if (shAcikMi()) shKapat(); shDugme(); return; }
-    if (SH.ben && srvMe().id !== SH.ben) { shAkisKapat(); SH.ben = ''; SH.acik = null; SH.mesajlar = []; SH.liste = null; if (shAcikMi()) shKapat(); }   // başka biri giriş yaptı
+    if (!SRV.ok || !srvMe()) { shsAyril(true); SH.liste = null; SH.kurabilir = false; SH.ben = ''; SH.acik = null; SH.mesajlar = []; if (shAcikMi()) shKapat(); shDugme(); return; }
+    if (SH.ben && srvMe().id !== SH.ben) { shsAyril(true); shAkisKapat(); SH.ben = ''; SH.acik = null; SH.mesajlar = []; SH.liste = null; if (shAcikMi()) shKapat(); }   // başka biri giriş yaptı
     SH.zamanlayici = setTimeout(shListeYukle, 400);
   }
 
@@ -27018,7 +27053,7 @@ service cloud.firestore {
     if (!x) L.push({ id, ad: p.alan.ad, yonetebilir: p.alan.yonetebilir, son: 0 });
     shOkundu('a:' + id, Math.max(0, ...p.kanallar.map(k => k.son), x ? x.son : 0));
     const kSon = (localJSON('pref:sh-kanal', {}) || {})[id];
-    SH.kanal = (p.kanallar.find(k => k.id === kSon) || p.kanallar[0] || {}).id || '';
+    SH.kanal = (shYazili(p).find(k => k.id === kSon) || shYazili(p)[0] || {}).id || '';
     SH.yukleniyor = !!SH.kanal;
     shCiz();
     shAkisAc(id);
@@ -27030,12 +27065,13 @@ service cloud.firestore {
     g.innerHTML = '<nav class="sh-sol" id="shSol" aria-label="Alan ve kanallar"></nav>' +
       '<section class="sh-orta" aria-label="Mesajlar"><div class="sh-ust" id="shUst"></div>' +
       '<div class="sh-mesajlar" id="shMesajlar" role="log" aria-live="polite" aria-relevant="additions"></div>' +
+      '<div class="sh-ses-cubuk" id="shSesCubuk" role="group" aria-label="Sesli bağlantı" hidden></div>' +
       '<form class="sh-yaz" data-shform="yaz" novalidate><textarea class="modal-tags-input" id="shYazi" rows="1" maxlength="4000" aria-label="Mesaj" placeholder="Mesaj yaz"></textarea>' +
       '<button class="modal-btn primary" type="submit">Gönder</button></form></section>' +
       '<aside class="sh-sag" id="shSag" aria-label="Üyeler"></aside>';
     el('shBaslik').textContent = a.alan.ad;
     el('shUyeAc').hidden = false;
-    shCizSol(); shCizUst(); shCizSag(); shCizMesajlar(true);
+    shCizSol(); shCizUst(); shCizSag(); shCizMesajlar(true); shsCubukCiz();
   }
   function shCizSol() {
     const a = SH.acik, n = el('shSol');
@@ -27047,16 +27083,39 @@ service cloud.firestore {
         esc(x.ad) + (x.id !== a.alan.id && x.son > (+o['a:' + x.id] || 0) ? ' •' : '') + '</option>').join('') +
         (SH.kurabilir ? '<option value="+">+ Yeni alan kur…</option>' : '') + '</select>';
     } else h += '<div class="sh-alan-ad">' + esc(a.alan.ad) + '</div>';
-    h += '<div class="sh-bolum">Kanallar</div>' + a.kanallar.map(k => '<button class="sh-kanal' + (k.id === SH.kanal ? ' sel' : k.son > (+o[k.id] || 0) ? ' yeni' : '') +
+    h += '<div class="sh-bolum">Yazılı kanallar</div>' + shYazili(a).map(k => '<button class="sh-kanal' + (k.id === SH.kanal ? ' sel' : k.son > (+o[k.id] || 0) ? ' yeni' : '') +
       '" type="button" data-sh="kanal" data-id="' + k.id + '"' + (k.id === SH.kanal ? ' aria-current="true"' : '') + '><span class="kare" aria-hidden="true">#</span>' + esc(k.ad) + '</button>').join('');
-    if (a.alan.yonetebilir) h += '<button class="sh-kanal sh-kanal-ekle" type="button" data-sh="kanal-ekle">+ Kanal aç</button>';
+    if (a.alan.yonetebilir) h += '<button class="sh-kanal sh-kanal-ekle" type="button" data-sh="kanal-ekle">+ Yazılı kanal</button>';
+    h += shSesliHTML(a);
     n.innerHTML = h;
+  }
+  /* Sesli kanallar: tıklayınca girilir; içindekiler altında (konuşan yeşil halkalı), benim bağlantı durumum yanlarında */
+  function shSesliHTML(a) {
+    const L = a.kanallar.filter(k => k.tur === 'ses'), yon = a.alan.yonetebilir;
+    if (!L.length && !yon) return '';
+    let h = '<div class="sh-bolum">Sesli kanallar</div>';
+    h += L.map(k => {
+      const oda = a.ses[k.id] || [], benim = SHS.alan === a.alan.id && SHS.kanal === k.id && (SHS.icinde || SHS.katiliyor);
+      const dolu = !benim && oda.length >= SES_MAX;
+      let x = '<div class="sh-sesli' + (benim ? ' benim' : '') + '"><button class="sh-kanal" type="button" data-sh="sesli" data-id="' + k.id + '"' +
+        ' title="' + escAttr(benim ? 'Bu sesli kanaldasın' : dolu ? 'Sesli kanal dolu (en fazla ' + SES_MAX + ' kişi)' : 'Sesli kanala gir') + '"' + (benim ? ' aria-current="true"' : '') +
+        ' aria-label="' + escAttr(k.ad + ' sesli kanalı' + (oda.length ? ', ' + oda.length + ' kişi' : ', boş') + (benim ? ', buradasın' : dolu ? ', dolu' : '')) + '">' +
+        '<span class="kare" aria-hidden="true">' + ICO_HOPARLOR + '</span>' + esc(k.ad) + (oda.length ? '<small class="sh-sesli-say">' + oda.length + '/' + SES_MAX + '</small>' : '') + '</button>';
+      if (yon) x += '<span class="sh-sesli-yon"><button class="sh-x" type="button" data-sh="sesli-ad" data-id="' + k.id + '" title="Adını değiştir" aria-label="' + escAttr(k.ad) + ' kanalının adını değiştir">&#9998;</button>' +
+        '<button class="sh-x" type="button" data-sh="sesli-sil" data-id="' + k.id + '" title="Kanalı sil" aria-label="' + escAttr(k.ad) + ' sesli kanalını sil">&times;</button></span>';
+      x += '</div>';
+      if (oda.length) x += '<ul class="sh-ses-liste" aria-label="' + escAttr(k.ad) + ' kanalındakiler">' + oda.map(p => shsKisiHTML(p, benim, 'li')).join('') + '</ul>';
+      return x;
+    }).join('');
+    if (yon) h += '<button class="sh-kanal sh-kanal-ekle" type="button" data-sh="sesli-ekle">+ Sesli kanal</button>';
+    if (L.length) h += '<p class="sh-ses-not">Ses kişiler arasında doğrudan ve şifreli gider; sunucudan geçmez, kaydedilmez. Kanaldakiler birbirinin internet adresini (IP) görebilir.</p>';
+    return h;
   }
   function shCizUst() {
     const a = SH.acik, n = el('shUst'), k = a && a.kanallar.find(x => x.id === SH.kanal);
     if (!n) return;
     n.innerHTML = '<b># ' + esc(k ? k.ad : '') + '</b>' + (k && a.alan.yonetebilir
-      ? '<button class="link-btn" type="button" data-sh="kanal-ad">Adını değiştir</button>' + (a.kanallar.length > 1 ? '<button class="link-btn sh-tehlike" type="button" data-sh="kanal-sil">Kanalı sil</button>' : '') : '');
+      ? '<button class="link-btn" type="button" data-sh="kanal-ad">Adını değiştir</button>' + (shYazili(a).length > 1 ? '<button class="link-btn sh-tehlike" type="button" data-sh="kanal-sil">Kanalı sil</button>' : '') : '');
     const y = el('shYazi');
     if (y) y.placeholder = k ? '#' + k.ad + ' kanalına yaz' : 'Mesaj yaz';
   }
@@ -27193,8 +27252,8 @@ service cloud.firestore {
     const L = SH.liste && SH.liste.find(a => a.id === alan);
     if (L) { L.ad = p.alan.ad; L.yonetebilir = p.alan.yonetebilir; }
     el('shBaslik').textContent = p.alan.ad;
-    if (!p.kanallar.some(k => k.id === SH.kanal)) { if (p.kanallar[0]) return shKanalAc(p.kanallar[0].id); }
-    shCizSol(); shCizUst(); shCizSag();
+    if (!shYazili(p).some(k => k.id === SH.kanal)) { const ilk = shYazili(p)[0]; if (ilk) return shKanalAc(ilk.id); }
+    shCizSol(); shCizUst(); shCizSag(); shsCubukCiz();
     if (mesajlarDa && SH.kanal) {   // kopukken gelenler: en yeni sayfa birleştirilir
       try {
         const r = await srvApi('GET', 'alan/' + alan + '/kanal/' + SH.kanal + '/mesaj', null, 10000);
@@ -27207,6 +27266,7 @@ service cloud.firestore {
   }
   function shAlanGitti(mesaj) {
     const id = SH.acik ? SH.acik.alan.id : '';
+    if (id && SHS.alan === id) shsAyril(true);
     shAkisKapat();
     SH.acik = null; SH.mesajlar = [];
     if (SH.liste) SH.liste = SH.liste.filter(a => a.id !== id);
@@ -27246,6 +27306,7 @@ service cloud.firestore {
       if (x && Array.isArray(x.kimler) && bu()) { SH.acik.cevrimici = x.kimler.filter(k => typeof k === 'string'); shCizSag(); }
     });
     es.addEventListener('alan-silindi', () => { if (bu()) shAlanGitti('Bu sohbet alanı silindi.'); });
+    es.addEventListener('ses', ev => { if (bu()) { SH.acik.ses = shsTemizSes(srvJSON(ev.data)); shCizSol(); } });
     es.onerror = () => {   // kapandıysa (sunucu reddetti): alandan çıkarıldık mı, oturum mu kapandı, yoksa bağlantı mı gitti?
       if (es.readyState !== 2 || SH.es !== es) return;
       SH.es = null;
@@ -27299,9 +27360,38 @@ service cloud.firestore {
           const k = a.kanallar.find(x => x.id === SH.kanal);
           if (!k || !confirm('#' + k.ad + ' kanalı ve bütün mesajları silinsin mi? Bu geri alınamaz.')) return;
           const p = shPaketTemiz(await srvApi('POST', 'alan/' + alan + '/kanal/' + k.id, { sil: true }, 10000));
-          if (p && SH.acik && SH.acik.alan.id === alan) { SH.acik = p; shKanalAc(p.kanallar[0].id); }
+          if (p && SH.acik && SH.acik.alan.id === alan) { SH.acik = p; shKanalAc(shYazili(p)[0].id); }
           return;
         }
+        case 'sesli': return shsKatil(alan, b.dataset.id);
+        case 'sesli-ekle': {
+          const ad = await soruSor('Yeni sesli kanalın adı:\nÖrnek: toplantı, ders çalışma, oyun', '', { uzunluk: 40 });
+          if (!ad || !ad.trim()) return;
+          const p = shPaketTemiz(await srvApi('POST', 'alan/' + alan + '/kanal', { ad: ad.trim(), tur: 'ses' }, 10000));
+          if (p && SH.acik && SH.acik.alan.id === alan) { SH.acik = p; shCizSol(); }
+          return;
+        }
+        case 'sesli-ad': {
+          const k = a.kanallar.find(x => x.id === b.dataset.id);
+          const ad = k && await soruSor('Sesli kanalın yeni adı:', k.ad, { uzunluk: 40 });
+          if (!ad || !ad.trim() || ad.trim() === k.ad) return;
+          const p = shPaketTemiz(await srvApi('POST', 'alan/' + alan + '/kanal/' + k.id, { ad: ad.trim() }, 10000));
+          if (p && SH.acik && SH.acik.alan.id === alan) { SH.acik = p; shCizSol(); shsCubukCiz(); }
+          return;
+        }
+        case 'sesli-sil': {
+          const k = a.kanallar.find(x => x.id === b.dataset.id);
+          if (!k || !confirm('"' + k.ad + '" sesli kanalı silinsin mi? İçindekilerin bağlantısı kesilir.')) return;
+          if (SHS.alan === alan && SHS.kanal === k.id) shsAyril(false);
+          const p = shPaketTemiz(await srvApi('POST', 'alan/' + alan + '/kanal/' + k.id, { sil: true }, 10000));
+          if (p && SH.acik && SH.acik.alan.id === alan) { SH.acik = p; shCizSol(); }
+          return;
+        }
+        case 'ses-sustur': return shsSusturDegis();
+        case 'ses-ayril': return shsAyril(false);
+        case 'ses-dene':
+          for (const [s, es] of SHS.esler) if (es.durum === 'kurulamadi' || es.durum === 'koptu') shsTeklifEt(s);
+          return;
         case 'cikar': {
           const u = a.uyeler.find(x => x.id === b.dataset.id);
           if (!u || !confirm(u.gorunen + ' (@' + u.ad + ') alandan çıkarılsın mı? Mesajları kalır; alanı artık göremez.')) return;
@@ -27422,6 +27512,336 @@ service cloud.firestore {
   // Pencere kapalıyken yeni mesaj noktası için arada bir bakılır (sekme öndeyken, 90 sn'de bir; çok hafif bir istek)
   setInterval(() => { if (SRV.ok && srvMe() && !document.hidden && !shAcikMi()) shListeYukle(); }, 90000);
   if (SRV.ok && srvMe()) shListeYukle();
+
+  /* ---- Sesli kanallar (fikir 146, 2. aşama) ----
+     Ekibin sesli odasıyla aynı yol: ses tarayıcıdan tarayıcıya doğrudan gider (WebRTC, şifreli); sunucu yalnız kanalda kimin
+     olduğunu tutar ve iki sekme arasındaki teklif / cevabı iletir. Kanala yeni giren içerideki herkese teklif gönderir,
+     içeridekiler yalnız cevap verir. Sesli kanaldayken o alanın ayrı bir canlı bağlantısı (bu sekmenin kimliğiyle) açık kalır:
+     sohbet penceresi kapansa da başka alana bakılsa da konuşma sürer. Bir sekme aynı anda tek sesli odada olur: ekibin
+     sesli odasına girilirse buradan, burada bir kanala girilirse ekibin odasından çıkılır.
+     Canlı bağlantı kopup yeniden kurulunca sunucu sekmeyi kanaldan çıkarmış olur: dakikada en fazla 3 kez yeniden girilir. */
+  const ICO_HOPARLOR = '<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.2h2.4L8.3 3.4v9.2L4.9 9.8H2.5z"/><path d="M10.6 5.6a3.4 3.4 0 0 1 0 4.8M12.4 3.9a5.8 5.8 0 0 1 0 8.2"/></svg>';
+  function shsTemizOda(L) {
+    return (Array.isArray(L) ? L : []).filter(x => x && SES_SEKME_RE.test(x.sekme || '') && SAFE_UID.test(x.kid || '')).slice(0, 20)
+      .map(x => ({ sekme: x.sekme, kid: x.kid, gorunen: String(x.gorunen || '').slice(0, 60), sustu: !!x.sustu, at: +x.at || 0 }))
+      .sort((a, b) => a.at - b.at);
+  }
+  function shsTemizSes(s) {   // { kanal: [kişi] }
+    const out = {};
+    if (s && typeof s === 'object' && !Array.isArray(s)) for (const k of Object.keys(s).slice(0, 60)) if (SH_ID.test(k)) out[k] = shsTemizOda(s[k]);
+    return out;
+  }
+  const shsOda = () => (SHS.kanal && SHS.odalar[SHS.kanal]) || [];
+  const shsYol = kanal => 'alan/' + SHS.alan + '/kanal/' + (kanal || SHS.kanal) + '/ses';
+  function shsMikHata(e) {
+    const ad = e && e.name;
+    return ad === 'NotAllowedError' || ad === 'SecurityError' ? 'Mikrofon izni verilmedi. Adres çubuğundaki simgeden bu siteye mikrofon izni verip yeniden dene.'
+      : ad === 'NotFoundError' ? 'Bu cihazda mikrofon bulunamadı.'
+      : ad === 'NotReadableError' ? 'Mikrofon açılamadı: başka bir uygulama kullanıyor olabilir.'
+      : 'Mikrofon açılamadı' + (e && e.message ? ': ' + e.message : '.');
+  }
+  /* Bir kişi satırı: kanal listesinde (li) ya da bağlantı çubuğunda yalnız yuvarlak (av) */
+  function shsKisiHTML(p, benim, bicim) {
+    const benId = SH.ben || (srvMe() || {}).id || '';
+    const ad = p.sekme === SHS.sekme ? 'Sen' : p.kid === benId ? 'Sen (başka sekme)' : p.gorunen || '?';
+    const av = '<span class="av" style="background:' + uidColor(p.kid) + '" aria-hidden="true">' + esc(initials(p.gorunen || '?')) + '</span>';
+    const kon = SHS.konusan.has(p.sekme) ? ' konusuyor' : '';
+    if (bicim === 'av') return '<span class="ses-kisi sh-ses-av' + kon + '" data-sessekme="' + escAttr(p.sekme) + '" title="' + escAttr(ad + (p.sustu ? ' (sessiz)' : '')) + '">' + av + '</span>';
+    let durum = p.sustu ? '<span class="ses-durum" title="Mikrofonu kapalı">' + ICO_MIC_KAPALI + '</span>' : '';
+    if (benim && SHS.icinde && p.sekme !== SHS.sekme) {
+      const es = SHS.esler.get(p.sekme), d = es ? es.durum : 'baglaniyor';
+      if (d === 'kurulamadi' || d === 'koptu') durum = '<span class="ses-durum kotu" title="' + escAttr(d === 'koptu' ? 'Bağlantı koptu; ağ geri gelirse kendiliğinden düzelebilir.' : 'Doğrudan bağlantı kurulamadı. Bazı mobil veri ağları ya da sıkı güvenlik duvarları buna izin vermez; Wi-Fi ile denemek çoğu zaman çözer.') + '">' + (d === 'koptu' ? 'koptu' : 'kurulamadı') + '</span>';
+      else if (d !== 'bagli') durum = '<span class="ses-durum">bağlanıyor…</span>';
+    }
+    return '<li class="ses-kisi' + kon + '" data-sessekme="' + escAttr(p.sekme) + '">' + av + '<span class="ses-ad">' + esc(ad) + '</span>' + durum + '</li>';
+  }
+  /* Yazma kutusunun üstündeki çubuk: hangi kanaldayım, kimler var, sustur / ayrıl */
+  function shsCubukCiz() {
+    const n = el('shSesCubuk');
+    if (!n) return;
+    const var_ = !!(SHS && (SHS.icinde || SHS.katiliyor));
+    n.hidden = !var_;
+    if (!var_) { if (n.firstChild) n.innerHTML = ''; return; }
+    if (SH.acik && SH.acik.alan.id === SHS.alan) {   // adlar değişmiş olabilir
+      SHS.alanAd = SH.acik.alan.ad;
+      const k = SH.acik.kanallar.find(x => x.id === SHS.kanal);
+      if (k) SHS.kanalAd = k.ad;
+    }
+    const odak = document.activeElement && n.contains(document.activeElement) ? document.activeElement.dataset.sh : null;
+    const kotu = [...SHS.esler.values()].filter(e => e.durum === 'kurulamadi' || e.durum === 'koptu').length;
+    n.innerHTML = '<span class="sh-ses-ico">' + ICO_HOPARLOR + '</span>' +
+      '<div class="sh-ses-bilgi"><b>' + (SHS.katiliyor ? 'Bağlanıyor…' : 'Sesli bağlı') + '</b><small>' + esc(SHS.kanalAd) + ' · ' + esc(SHS.alanAd) + '</small></div>' +
+      '<div class="sh-ses-kisiler" aria-label="Kanaldakiler">' + shsOda().map(p => shsKisiHTML(p, true, 'av')).join('') + '</div>' +
+      (kotu ? '<span class="ses-durum kotu">' + kotu + ' kişiyle bağlantı kurulamadı · <button class="link-btn" type="button" data-sh="ses-dene">yeniden dene</button></span>' : '') +
+      '<button class="modal-btn" type="button" data-sh="ses-sustur" aria-pressed="' + SHS.sustu + '"' + (SHS.katiliyor ? ' disabled' : '') + '>' + (SHS.sustu ? ICO_MIC + 'Mikrofonu aç' : ICO_MIC_KAPALI + 'Sustur') + '</button>' +
+      '<button class="modal-btn danger" type="button" data-sh="ses-ayril">Ayrıl</button>';
+    if (odak) { const b = n.querySelector('[data-sh="' + odak + '"]'); if (b) b.focus(); }
+  }
+  function shsCiz() {
+    if (shAcikMi() && SH.acik) { shCizSol(); shsCubukCiz(); }
+    shDugme();
+  }
+  function shsKonusanGoster() {
+    const g = el('shGovde');
+    if (g && shAcikMi()) g.querySelectorAll('[data-sessekme]').forEach(x => x.classList.toggle('konusuyor', SHS.konusan.has(x.dataset.sessekme)));
+  }
+
+  /* Gir: mikrofon izni → alanın sesli bağlantısı (bu sekmenin kimliğiyle) → sunucuda kanal → içerideki herkese teklif */
+  async function shsKatil(alan, kanal) {
+    if (!SH_ID.test(alan || '') || !SH_ID.test(kanal || '')) return;
+    if (!sesDestek()) return showSnack('Bu tarayıcı sesli konuşmayı desteklemiyor (ya da sayfa güvenli bağlantıyla açılmadı).');
+    if (SHS.katiliyor) return;
+    if (SHS.icinde && SHS.alan === alan) { if (SHS.kanal !== kanal) shsGec(kanal); return; }
+    const oda = (SH.acik && SH.acik.alan.id === alan && SH.acik.ses[kanal]) || [];
+    if (oda.length >= SES_MAX) return showSnack('Sesli kanal dolu (en fazla ' + SES_MAX + ' kişi).');
+    if (SHS.icinde) shsAyril(false);
+    if (SES && (SES.icinde || SES.katiliyor)) { sesAyril(false); showSnack('Ekibin sesli odasından çıktın.'); }
+    const k = SH.acik && SH.acik.kanallar.find(x => x.id === kanal);
+    Object.assign(SHS, { alan, kanal, alanAd: SH.acik ? SH.acik.alan.ad : '', kanalAd: k ? k.ad : '', katiliyor: true, icinde: false, odalar: SH.acik ? SH.acik.ses : {}, yeniden: [] });
+    shsCiz();
+    try {
+      SHS.akis = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
+    } catch (e) {
+      if (SHS.katiliyor && SHS.alan === alan) { shsAyril(true); showSnack(shsMikHata(e)); }
+      return;
+    }
+    if (!SHS.katiliyor || SHS.alan !== alan) { if (SHS.akis && !SHS.icinde && !SHS.katiliyor) shsBirak(); return; }   // bu arada vazgeçildi
+    SHS.akis.getAudioTracks().forEach(tr => { tr.enabled = !SHS.sustu; });
+    shsOlcuEkle(SHS.sekme, SHS.akis);
+    try { await shsAkisAc(alan); }
+    catch (e) { if (SHS.katiliyor && SHS.alan === alan) { shsAyril(true); showSnack('Sunucuyla canlı bağlantı kurulamadı; yeniden dene.'); } return; }
+    await shsSunucuyaGir();
+  }
+  async function shsSunucuyaGir() {
+    const alan = SHS.alan, kanal = SHS.kanal;
+    let r;
+    try { r = await srvApi('POST', shsYol(), { sekme: SHS.sekme, eylem: 'katil', sustu: SHS.sustu }, 10000); }
+    catch (e) {
+      if (SHS.alan === alan && SHS.kanal === kanal && (SHS.katiliyor || SHS.icinde)) {
+        const vardi = SHS.yeniden.length > 0;   // içerideyken (yeniden girerken) kanal silindiyse
+        shsAyril(true);
+        if (e && e.status === 404 && vardi) showSnack('Bulunduğun sesli kanal silindi.'); else shHata(e, 'Sesli kanala girilemedi.');
+      }
+      return;
+    }
+    if (!SHS.katiliyor || SHS.alan !== alan || SHS.kanal !== kanal) return;   // beklerken ayrıldı ya da başka kanala geçti
+    SHS.katiliyor = false; SHS.icinde = true;
+    shsOdalarGeldi(r.ses);
+    if (!SHS.icinde) return;
+    shsOda().forEach(x => { if (x.sekme !== SHS.sekme) shsTeklifEt(x.sekme); });
+    shsCiz();
+  }
+  /* Aynı alanda başka sesli kanala geç: bağlantılar kapanır, yeni kanaldakilere teklif gider (mikrofon açık kalır) */
+  function shsGec(kanal) {
+    for (const s of [...SHS.esler.keys()]) shsEsKapat(s);
+    const k = SH.acik && SH.acik.kanallar.find(x => x.id === kanal);
+    SHS.kanal = kanal; SHS.kanalAd = k ? k.ad : ''; SHS.icinde = false; SHS.katiliyor = true;
+    shsCiz();
+    shsSunucuyaGir();
+  }
+  function shsYenidenGir() {
+    const s = Date.now();
+    SHS.yeniden = SHS.yeniden.filter(x => s - x < 60000);
+    if (SHS.yeniden.length >= 3 || !SHS.akis) { shsAyril(true); showSnack('Sunucuyla bağlantı kesildiği için sesli kanaldan çıktın. Yeniden girebilirsin.'); return; }
+    SHS.yeniden.push(s);
+    for (const k of [...SHS.esler.keys()]) shsEsKapat(k);
+    SHS.icinde = false; SHS.katiliyor = true;
+    shsCiz();
+    shsSunucuyaGir();
+  }
+  /* Çık. sessiz: sunucuya ayrıca söylenmez (canlı bağlantı kapanınca sunucu kendisi çıkarır) */
+  function shsAyril(sessiz) {
+    if (!SHS) return;
+    const vardi = SHS.icinde || SHS.katiliyor, yol = SHS.alan && SHS.kanal ? shsYol() : '', es = SHS.es;
+    SHS.icinde = false; SHS.katiliyor = false; SHS.es = null;
+    shsBirak();
+    if (vardi && !sessiz && yol && es) srvApi('POST', yol, { sekme: SHS.sekme, eylem: 'ayril' }, 8000).catch(() => {}).then(() => { try { es.close(); } catch (e) {} });
+    else if (es) { try { es.close(); } catch (e) {} }
+    SHS.alan = ''; SHS.kanal = ''; SHS.odalar = {};
+    shsCiz();
+  }
+  function shsBirak() {   // bağlantılar, mikrofon ve ses ölçümü kapanır
+    for (const s of [...SHS.esler.keys()]) shsEsKapat(s);
+    if (SHS.akis) { SHS.akis.getTracks().forEach(tr => tr.stop()); SHS.akis = null; }
+    for (const s of [...SHS.olcum.keys()]) shsOlcuSil(s);
+    clearInterval(SHS.olcer); SHS.olcer = null;
+    if (SHS.actx) { SHS.actx.close().catch(() => {}); SHS.actx = null; }
+    SHS.konusan.clear();
+  }
+  function shsSusturDegis() {
+    if (!SHS.icinde) return;
+    SHS.sustu = !SHS.sustu;
+    if (SHS.akis) SHS.akis.getAudioTracks().forEach(tr => { tr.enabled = !SHS.sustu; });
+    const ben = shsOda().find(x => x.sekme === SHS.sekme);
+    if (ben) ben.sustu = SHS.sustu;
+    srvApi('POST', shsYol(), { sekme: SHS.sekme, eylem: 'durum', sustu: SHS.sustu }, 8000).catch(() => {});
+    shsCiz();
+  }
+  /* Sunucudan: alanın sesli kanallarında kimler var. Kanaldan çıkanlarla bağlantı kapanır; beni çıkarmışsa yeniden girilir */
+  function shsOdalarGeldi(ses) {
+    SHS.odalar = shsTemizSes(ses);
+    if (SH.acik && SH.acik.alan.id === SHS.alan) SH.acik.ses = SHS.odalar;
+    const icinde = new Set(shsOda().map(x => x.sekme));
+    for (const s of [...SHS.esler.keys()]) if (!icinde.has(s)) shsEsKapat(s);
+    if (SHS.icinde && !SHS.katiliyor && !icinde.has(SHS.sekme)) { shsYenidenGir(); return; }
+    shsCiz();
+  }
+
+  /* Sesli bağlantının canlı akışı: yalnız sesli kanallar ve sinyaller dinlenir. İlk açılınca çözülür. */
+  function shsAkisKapat() { if (SHS.es) { try { SHS.es.close(); } catch (e) {} SHS.es = null; } }
+  function shsAkisAc(alan) {
+    shsAkisKapat();
+    return new Promise((ok, red) => {
+      if (typeof EventSource !== 'function') return red(new Error('EventSource yok'));
+      const es = new EventSource('api/alan/' + alan + '/akis?sekme=' + SHS.sekme);
+      SHS.es = es;
+      let acildi = false;
+      const bu = () => SHS.es === es && SHS.alan === alan;
+      const sure = setTimeout(() => { if (acildi) return; acildi = true; if (SHS.es === es) SHS.es = null; try { es.close(); } catch (e) {} red(new Error('zaman aşımı')); }, 12000);
+      es.addEventListener('open', () => {
+        if (!acildi) { acildi = true; clearTimeout(sure); ok(); return; }
+        if (bu() && (SHS.icinde || SHS.katiliyor)) shsYenidenGir();   // yeniden bağlandı: sunucu beni kanaldan çıkarmıştır
+      });
+      es.addEventListener('ses', ev => { if (bu() && (SHS.icinde || SHS.katiliyor)) shsOdalarGeldi(srvJSON(ev.data)); });
+      es.addEventListener('sinyal', ev => { if (bu()) shsSinyalGeldi(srvJSON(ev.data)); });
+      es.addEventListener('alan-silindi', () => { if (bu()) { shsAyril(true); showSnack('Sesli kanalın olduğu alan silindi.'); } });
+      es.onerror = () => {
+        if (!acildi) { acildi = true; clearTimeout(sure); if (SHS.es === es) SHS.es = null; try { es.close(); } catch (e) {} red(new Error('bağlantı')); return; }
+        if (es.readyState !== 2 || !bu()) return;   // tarayıcı kendisi yeniden bağlanıyor
+        SHS.es = null;
+        setTimeout(() => shsKopunca(alan), 4000);
+      };
+    });
+  }
+  async function shsKopunca(alan) {   // sunucu bağlantıyı reddetti: alandan mı çıkarıldım, oturum mu kapandı, ağ mı gitti?
+    if (!(SHS.icinde || SHS.katiliyor) || SHS.alan !== alan || SHS.es) return;
+    try { await srvApi('GET', 'alan/' + alan, null, 8000); }
+    catch (e) {
+      if (SHS.alan !== alan) return;
+      if (e && e.status === 404) { shsAyril(true); return showSnack('Sesli kanaldan çıktın: bu alandan çıkarıldın ya da alan silindi.'); }
+      if (e && e.status === 401) { shsAyril(true); return; }
+      return setTimeout(() => shsKopunca(alan), 15000);
+    }
+    if (SHS.alan !== alan || SHS.es || !(SHS.icinde || SHS.katiliyor)) return;
+    try { await shsAkisAc(alan); if (SHS.alan === alan) shsYenidenGir(); }
+    catch (e) { setTimeout(() => shsKopunca(alan), 15000); }
+  }
+
+  /* Bir sekmeyle bağlantı (karşıdan gelen ses gizli bir <audio>'da çalar) */
+  function shsEsKur(sekme) {
+    shsEsKapat(sekme);
+    const pc = new RTCPeerConnection({ iceServers: SES_ICE });
+    const ses = document.createElement('audio');
+    ses.autoplay = true; ses.hidden = true; ses.setAttribute('playsinline', '');
+    document.body.appendChild(ses);
+    const es = { pc: pc, ses: ses, durum: 'baglaniyor', sure: 0 };
+    if (SHS.akis) SHS.akis.getTracks().forEach(tr => pc.addTrack(tr, SHS.akis));
+    pc.ontrack = ev => {
+      const akis = ev.streams && ev.streams[0] ? ev.streams[0] : new MediaStream([ev.track]);
+      if (ses.srcObject === akis) return;
+      ses.srcObject = akis;
+      ses.play().catch(() => {});
+      shsOlcuSil(sekme);
+      shsOlcuEkle(sekme, akis);
+    };
+    const bak = () => {
+      if (SHS.esler.get(sekme) !== es) return;
+      const d = pc.connectionState || pc.iceConnectionState;
+      const yeni = d === 'connected' || d === 'completed' ? 'bagli' : d === 'failed' ? 'kurulamadi' : d === 'disconnected' || d === 'closed' ? 'koptu' : es.durum === 'kurulamadi' ? es.durum : 'baglaniyor';
+      if (yeni === es.durum) return;
+      es.durum = yeni;
+      if (yeni === 'bagli') clearTimeout(es.sure);
+      shsCiz();
+    };
+    pc.addEventListener('connectionstatechange', bak);
+    pc.addEventListener('iceconnectionstatechange', bak);
+    es.sure = setTimeout(() => { if (SHS.esler.get(sekme) === es && es.durum === 'baglaniyor') { es.durum = 'kurulamadi'; shsCiz(); } }, 25000);
+    SHS.esler.set(sekme, es);
+    return es;
+  }
+  function shsEsKapat(sekme) {
+    const es = SHS.esler.get(sekme);
+    if (!es) return;
+    SHS.esler.delete(sekme);
+    clearTimeout(es.sure);
+    try { es.pc.close(); } catch (e) {}
+    try { es.ses.srcObject = null; es.ses.remove(); } catch (e) {}
+    shsOlcuSil(sekme);
+    SHS.konusan.delete(sekme);
+  }
+  const shsSinyal = (hedef, tur, sdp) => srvApi('POST', 'alan/' + SHS.alan + '/ses/sinyal', { sekme: SHS.sekme, hedef: hedef, tur: tur, sdp: sdp }, 10000);
+  async function shsTeklifEt(hedef) {
+    if (!SHS.icinde || !SHS.akis || !SES_SEKME_RE.test(hedef || '') || hedef === SHS.sekme) return;
+    const es = shsEsKur(hedef);
+    shsCiz();
+    try {
+      await es.pc.setLocalDescription(await es.pc.createOffer());
+      await sesAdaylar(es.pc);
+      if (SHS.esler.get(hedef) !== es) return;
+      await shsSinyal(hedef, 'teklif', es.pc.localDescription.sdp);
+    } catch (e) {
+      if (SHS.esler.get(hedef) === es) { es.durum = 'kurulamadi'; shsCiz(); }
+    }
+  }
+  async function shsSinyalGeldi(x) {
+    if (!SHS.icinde || !SHS.akis || !x || !SES_SEKME_RE.test(x.kimden || '') || x.kimden === SHS.sekme || typeof x.sdp !== 'string') return;
+    if (x.tur === 'teklif') {   // kanala yeni giren (ya da yeniden deneyen) bağlanmak istiyor: cevap verilir
+      const es = shsEsKur(x.kimden);
+      shsCiz();
+      try {
+        await es.pc.setRemoteDescription({ type: 'offer', sdp: x.sdp });
+        await es.pc.setLocalDescription(await es.pc.createAnswer());
+        await sesAdaylar(es.pc);
+        if (SHS.esler.get(x.kimden) !== es) return;
+        await shsSinyal(x.kimden, 'cevap', es.pc.localDescription.sdp);
+      } catch (e) {
+        if (SHS.esler.get(x.kimden) === es) { es.durum = 'kurulamadi'; shsCiz(); }
+      }
+    } else if (x.tur === 'cevap') {
+      const es = SHS.esler.get(x.kimden);
+      if (!es || es.pc.signalingState !== 'have-local-offer') return;
+      try { await es.pc.setRemoteDescription({ type: 'answer', sdp: x.sdp }); }
+      catch (e) { es.durum = 'kurulamadi'; shsCiz(); }
+    }
+  }
+  /* Kim konuşuyor: her sesin düzeyi 150 ms'de bir ölçülür; sessize alınan konuşuyor sayılmaz */
+  function shsOlcuEkle(sekme, akis) {
+    try {
+      if (!SHS.actx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; SHS.actx = new AC(); }
+      if (SHS.actx.state === 'suspended') SHS.actx.resume().catch(() => {});
+      const kaynak = SHS.actx.createMediaStreamSource(akis), an = SHS.actx.createAnalyser();
+      an.fftSize = 512;
+      kaynak.connect(an);
+      SHS.olcum.set(sekme, { kaynak: kaynak, an: an, buf: new Uint8Array(an.fftSize), son: 0 });
+      if (!SHS.olcer) SHS.olcer = setInterval(shsOlc, 150);
+    } catch (e) {}
+  }
+  function shsOlcuSil(sekme) {
+    const o = SHS.olcum.get(sekme);
+    if (!o) return;
+    try { o.kaynak.disconnect(); } catch (e) {}
+    SHS.olcum.delete(sekme);
+  }
+  function shsOlc() {
+    const s = Date.now();
+    let degisti = false;
+    for (const [sekme, o] of SHS.olcum) {
+      o.an.getByteTimeDomainData(o.buf);
+      let top = 0;
+      for (let i = 0; i < o.buf.length; i++) { const v = (o.buf[i] - 128) / 128; top += v * v; }
+      const sus = sekme === SHS.sekme ? SHS.sustu : !!(shsOda().find(x => x.sekme === sekme) || {}).sustu;
+      if (!sus && Math.sqrt(top / o.buf.length) > 0.02) o.son = s;
+      const konusuyor = s - o.son < 400;
+      if (konusuyor !== SHS.konusan.has(sekme)) { degisti = true; if (konusuyor) SHS.konusan.add(sekme); else SHS.konusan.delete(sekme); }
+    }
+    if (degisti) shsKonusanGoster();
+  }
+  SHS = {
+    sekme: Array.from(crypto.getRandomValues(new Uint8Array(16)), b => 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'[b & 63]).join(''),
+    alan: '', kanal: '', alanAd: '', kanalAd: '', odalar: {},
+    icinde: false, katiliyor: false, sustu: false,
+    akis: null, es: null, esler: new Map(), actx: null, olcer: null, olcum: new Map(), konusan: new Set(), yeniden: []
+  };
 
   /* ===================================================================
      EKİP PENCERESİ (sunucu): giriş, davetle hesap açma, iki adımlı doğrulama, ekipler, davetler, üyeler

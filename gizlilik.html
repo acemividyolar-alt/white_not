@@ -81,6 +81,9 @@ meşru menfaati (m. 5/2-f). E-posta adresini eklemek isteğe bağlıdır.</p>
     Bu sırada IP adresin ve istek bilgileri Cloudflare'in sunucularından geçer.</li>
   <li>Sunucunun gece yedekleri sunucuda ve <b>Google Drive</b>'da (Google LLC) saklanır.</li>
   <li>E-postalar, sunucuda ayarlı e-posta sağlayıcısı (SMTP) üzerinden gönderilir.</li>
+  <li>Sesli sohbette (ekibin sesli odası ve sohbet alanlarının sesli kanalları) ses kişiler arasında doğrudan ve şifreli gider (WebRTC);
+    sunucudan geçmez, kaydedilmez. Bağlantıyı kurmak için tarayıcın <b>Cloudflare</b>'in STUN sunucusuna kendi IP adresini sorar;
+    bağlantı doğrudan olduğu için aynı odadakiler birbirinin IP adresini görebilir.</li>
   <li>Şema konsolu ve .db dışa aktarma için SQLite motoru ilk kullanımda <b>cdnjs</b> ya da <b>jsDelivr</b>'den indirilir; bu indirmede IP adresin o sağlayıcıya gider.</li>
   <li>Veriler satılmaz, reklam ya da profil çıkarma için kullanılmaz. Sitede reklam, izleme ya da analitik aracı yoktur.</li>
 </ul>

@@ -528,7 +528,7 @@ function davetBul(kod) {
 
 /* ---------- canlı yayın (Server-Sent Events) ---------- */
 const dinleyiciler = new Map();   // ekip -> Set<{ res, kid, oz }>
-const alanAkislari = new Map();   // sohbet alanı -> Set<{ res, kid, oz }> (aşağıda, "sohbet alanları")
+const alanAkislari = new Map();   // sohbet alanı -> Set<{ res, kid, oz, sekme }> (aşağıda, "sohbet alanları")
 const kimler = new Map();         // ekip -> Map<kid, { at, pid, view, away, gorunen }>
 function yayinla(ekip, olay, veri) {
   const set = dinleyiciler.get(ekip);
@@ -1743,7 +1743,8 @@ yol('POST', new RegExp('^/api/ekip/' + EKIP + '/ses/sinyal$'), (req, res, p, b, 
    herkese açar (ayar: alan_kurma = 'yonetici' | 'herkes'). Alanı kuran kişi ve alandaki sunucu yöneticileri alanı yönetir:
    kişi ekler / çıkarır, kanal açar / adlandırır / siler, herhangi bir mesajı siler. Eklenen kişi yalnız üyedir: okur, yazar,
    kendi mesajını düzenler / siler, alandan ayrılır. Ekipten ayrıdır: alana eklenen kişi ekibin projelerini görmez.
-   Üye olmayan kişi alanın varlığını bile öğrenmez (404). Canlı güncelleme alanın kendi akışından (SSE) gelir. */
+   Üye olmayan kişi alanın varlığını bile öğrenmez (404). Canlı güncelleme alanın kendi akışından (SSE) gelir.
+   Kanallar yazılı ('yazi') ya da sesli ('ses'). Sesli kanal, ekibin sesli odasıyla aynı yoldan çalışır (aşağıda). */
 const ALAN = '([A-Za-z0-9]{6,20})';
 const ALAN_UYE_MAX = 50, ALAN_KANAL_MAX = 30, KURDUGU_ALAN_MAX = 20, MESAJ_MAX = 4000, MESAJ_SAYFA = 50, MESAJ_DK = 30;
 const alanKurmaHerkes = () => (Q("SELECT v FROM ayar WHERE k = 'alan_kurma'").get() || { v: 'yonetici' }).v === 'herkes';
@@ -1771,7 +1772,8 @@ function alanPaket(a, k) {
     alan: { id: a.id, ad: a.ad, kurucu: a.olusturan, yonetebilir: alanYonetir(a, k) },
     kanallar: kanallar.map(x => ({ id: x.id, ad: x.ad, tur: x.tur, son: x.son || 0 })),
     uyeler: uyeler.map(x => ({ id: x.id, ad: x.ad, gorunen: x.gorunen, yonetici: !!x.yonetici || x.id === a.olusturan, kurucu: x.id === a.olusturan })),
-    cevrimici: alanCevrimici(a.id)
+    cevrimici: alanCevrimici(a.id),
+    ses: alanSesPaket(a.id)
   };
 }
 function alanYayinla(alan, olay, veri) {
@@ -1789,8 +1791,39 @@ function alanAkisKapat(kosul) {
       try { d.res.end(); } catch (x) {}
     }
     if (!set.size) alanAkislari.delete(a);
-    if (degisti) alanYayinla(a, 'cevrimici', { kimler: alanCevrimici(a) });
+    if (degisti) { alanYayinla(a, 'cevrimici', { kimler: alanCevrimici(a) }); alanSesTemizle(a); }
   }
+}
+/* Sesli kanallar: ses kişiler arasında doğrudan gider (WebRTC); sunucu yalnız kanalda kimlerin olduğunu tutar ve iki sekme
+   arasındaki bağlantı teklifini / cevabını iletir (ekibin sesli odası gibi). Oda bellekte durur, kanal başına en fazla SES_MAX
+   sekme. Bir sekme aynı anda tek sesli kanalda olur. Sekme, kişinin o alandaki açık canlı bağlantısına (akis?sekme=) ait
+   olmalı; bağlantı kapanınca (sekme kapandı, alandan çıkarıldı, oturum kapandı) kanaldan kendiliğinden çıkar. */
+const alanSesOdalari = new Map();   // kanal -> { alan, oda: Map<sekme, { kid, gorunen, sustu, at }> }
+function alanSesPaket(alan) {   // { kanal: [{ sekme, kid, gorunen, sustu, at }] }
+  const out = {};
+  for (const [kn, x] of alanSesOdalari) if (x.alan === alan) out[kn] = [...x.oda].map(([sekme, y]) => ({ sekme, kid: y.kid, gorunen: y.gorunen, sustu: y.sustu, at: y.at }));
+  return out;
+}
+function alanSekmeAkisi(alan, sekme, kid) {   // bu sekmenin bu alandaki açık canlı bağlantısı (kid verilirse o kişinin olmalı)
+  for (const d of alanAkislari.get(alan) || []) if (d.sekme === sekme && (!kid || d.kid === kid)) return d;
+  return null;
+}
+function alanSesCik(sekme) {   // sekme bulunduğu sesli kanaldan çıkar (hangi alanda olursa olsun)
+  for (const [kn, x] of alanSesOdalari) {
+    if (!x.oda.delete(sekme)) continue;
+    if (!x.oda.size) alanSesOdalari.delete(kn);
+    alanYayinla(x.alan, 'ses', alanSesPaket(x.alan));
+    return;
+  }
+}
+function alanSesTemizle(alan) {   // canlı bağlantısı kalmayan sekmeler alanın sesli kanallarından çıkar
+  let degisti = false;
+  for (const [kn, x] of alanSesOdalari) {
+    if (x.alan !== alan) continue;
+    for (const [sekme, y] of [...x.oda]) if (!alanSekmeAkisi(alan, sekme, y.kid)) { x.oda.delete(sekme); degisti = true; }
+    if (!x.oda.size) alanSesOdalari.delete(kn);
+  }
+  if (degisti) alanYayinla(alan, 'ses', alanSesPaket(alan));
 }
 // Her 25 sn: nabız; oturumu kapanan ya da alandan çıkarılan kişinin akışı kesilir
 setInterval(() => {
@@ -1878,7 +1911,7 @@ yol('POST', new RegExp('^/api/alan/' + ALAN + '/uye/' + ALAN + '/cikar$'), (req,
   alanYayinla(a.id, 'uyeler', {});
   json(res, 200, kendi ? { tamam: true } : alanPaket(a, k));
 });
-/* Kanal aç (yönetici) */
+/* Kanal aç (yönetici): yazılı ya da sesli (tur: 'ses') */
 yol('POST', new RegExp('^/api/alan/' + ALAN + '/kanal$'), (req, res, p, b, k) => {
   const a = alanBul(res, p[1], k, true);
   if (!a) return;
@@ -1887,20 +1920,21 @@ yol('POST', new RegExp('^/api/alan/' + ALAN + '/kanal$'), (req, res, p, b, k) =>
   const n = Q('SELECT COUNT(*) AS n, MAX(sira) AS m FROM kanal WHERE alan = ?').get(a.id);
   if (n.n >= ALAN_KANAL_MAX) return hata(res, 400, 'Bir alanda en fazla ' + ALAN_KANAL_MAX + ' kanal olabilir.');
   const id = yeniId();
-  Q("INSERT INTO kanal VALUES (?, ?, ?, 'yazi', ?, ?)").run(id, a.id, ad, (n.m || 0) + 1, Date.now());
+  Q('INSERT INTO kanal VALUES (?, ?, ?, ?, ?, ?)').run(id, a.id, ad, b.tur === 'ses' ? 'ses' : 'yazi', (n.m || 0) + 1, Date.now());
   alanYayinla(a.id, 'kanallar', {});
   json(res, 200, Object.assign(alanPaket(a, k), { yeni: id }));
 });
-/* Kanalın adı ya da kanalı silme (yönetici); son kanal silinemez */
+/* Kanalın adı ya da kanalı silme (yönetici); son yazılı kanal silinemez */
 yol('POST', new RegExp('^/api/alan/' + ALAN + '/kanal/' + ALAN + '$'), (req, res, p, b, k) => {
   const a = alanBul(res, p[1], k, true);
   if (!a) return;
   const kn = Q('SELECT * FROM kanal WHERE id = ? AND alan = ?').get(p[2], a.id);
   if (!kn) return hata(res, 404, 'Bu kanal artık yok.');
   if (b.sil === true) {
-    if (Q('SELECT COUNT(*) AS n FROM kanal WHERE alan = ?').get(a.id).n <= 1) return hata(res, 400, 'Alanın son kanalı silinemez.');
+    if (kn.tur !== 'ses' && Q("SELECT COUNT(*) AS n FROM kanal WHERE alan = ? AND tur <> 'ses'").get(a.id).n <= 1) return hata(res, 400, 'Alanın son yazılı kanalı silinemez.');
     Q('DELETE FROM kanal WHERE id = ?').run(kn.id);   // mesajları da silinir
-    gunluk('alan-kanal-silindi', k.id, ipOf(req), a.ad + ' · #' + kn.ad);
+    if (alanSesOdalari.delete(kn.id)) alanYayinla(a.id, 'ses', alanSesPaket(a.id));   // içindekiler sesten düşer
+    gunluk('alan-kanal-silindi', k.id, ipOf(req), a.ad + ' · ' + (kn.tur === 'ses' ? 'sesli ' : '#') + kn.ad);
   } else {
     const ad = metin(b.ad, 40).replace(/^#+\s*/, '');
     if (!ad) return hata(res, 400, 'Kanalın adı boş olamaz.');
@@ -1922,7 +1956,9 @@ yol('GET', new RegExp('^/api/alan/' + ALAN + '/kanal/' + ALAN + '/mesaj$'), (req
 yol('POST', new RegExp('^/api/alan/' + ALAN + '/kanal/' + ALAN + '/mesaj$'), (req, res, p, b, k) => {
   const a = alanBul(res, p[1], k);
   if (!a) return;
-  if (!Q('SELECT 1 FROM kanal WHERE id = ? AND alan = ?').get(p[2], a.id)) return hata(res, 404, 'Bu kanal artık yok.');
+  const kn = Q('SELECT tur FROM kanal WHERE id = ? AND alan = ?').get(p[2], a.id);
+  if (!kn) return hata(res, 404, 'Bu kanal artık yok.');
+  if (kn.tur === 'ses') return hata(res, 400, 'Sesli kanala yazılmaz; yazılı bir kanal seç.');
   const m = mesajMetni(b.metin);
   if (!m) return hata(res, 400, 'Mesaj boş.');
   if (m.length > MESAJ_MAX) return hata(res, 400, 'Mesaj en fazla ' + MESAJ_MAX + ' karakter olabilir.');
@@ -1954,8 +1990,9 @@ yol('POST', new RegExp('^/api/alan/' + ALAN + '/mesaj/(\\d{1,15})$'), (req, res,
   alanYayinla(a.id, 'mesaj-degisti', x);
   json(res, 200, { mesaj: x });
 });
-/* Alanın canlı akışı: yeni / değişen / silinen mesaj, kanal ve üye değişikliği, kim çevrimiçi */
-yol('GET', new RegExp('^/api/alan/' + ALAN + '/akis$'), (req, res, p, b, k) => {
+/* Alanın canlı akışı: yeni / değişen / silinen mesaj, kanal ve üye değişikliği, kim çevrimiçi, sesli kanallar.
+   ?sekme= verilirse bu bağlantı o sekme adına sesli kanala girebilir ve ona gelen sinyaller buradan iletilir. */
+yol('GET', new RegExp('^/api/alan/' + ALAN + '/akis$'), (req, res, p, b, k, rol, url) => {
   const a = alanBul(res, p[1], k);
   if (!a) return;
   if (!alanAkislari.has(a.id)) alanAkislari.set(a.id, new Set());
@@ -1964,14 +2001,60 @@ yol('GET', new RegExp('^/api/alan/' + ALAN + '/akis$'), (req, res, p, b, k) => {
   guvenlikBasliklari(res);
   res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store, no-transform', 'Connection': 'keep-alive', 'X-Accel-Buffering': 'no' });
   res.write('retry: 3000\n\n');
-  const d = { res, kid: k.id, oz: k.ozet };
+  const sekme = String(url.searchParams.get('sekme') || '');
+  const d = { res, kid: k.id, oz: k.ozet, sekme: SEKME_RE.test(sekme) ? sekme : '' };
   set.add(d);
   alanYayinla(a.id, 'cevrimici', { kimler: alanCevrimici(a.id) });
   req.on('close', () => {
     if (!set.delete(d)) return;
     if (!set.size) alanAkislari.delete(a.id);
     alanYayinla(a.id, 'cevrimici', { kimler: alanCevrimici(a.id) });
+    if (d.sekme) alanSesTemizle(a.id);
   });
+});
+
+/* Sesli kanal: katıl / ayrıl / sustur. Başka bir sesli kanaldaysa oradan çıkıp buna geçer. */
+yol('POST', new RegExp('^/api/alan/' + ALAN + '/kanal/' + ALAN + '/ses$'), (req, res, p, b, k) => {
+  const a = alanBul(res, p[1], k);
+  if (!a) return;
+  const sekme = String(b.sekme || '');
+  if (!SEKME_RE.test(sekme) || !alanSekmeAkisi(a.id, sekme, k.id)) return hata(res, 409, 'Sunucuyla canlı bağlantı yok; bağlantı gelince yeniden dene.');
+  if (b.eylem === 'ayril') { alanSesCik(sekme); return json(res, 200, { ses: alanSesPaket(a.id) }); }
+  const kn = Q('SELECT * FROM kanal WHERE id = ? AND alan = ?').get(p[2], a.id);
+  if (!kn) return hata(res, 404, 'Bu kanal artık yok.');
+  if (kn.tur !== 'ses') return hata(res, 400, 'Bu kanal sesli değil.');
+  let x = alanSesOdalari.get(kn.id);
+  if (b.eylem === 'katil') {
+    if (!x || !x.oda.has(sekme)) {
+      if (x && x.oda.size >= SES_MAX) return hata(res, 409, 'Sesli kanal dolu (en fazla ' + SES_MAX + ' kişi).');
+      alanSesCik(sekme);
+      x = alanSesOdalari.get(kn.id);
+      if (!x) alanSesOdalari.set(kn.id, x = { alan: a.id, oda: new Map() });
+    }
+    const once = x.oda.get(sekme);
+    x.oda.set(sekme, { kid: k.id, gorunen: String(k.gorunen || k.ad || '').slice(0, 60), sustu: !!b.sustu, at: once ? once.at : Date.now() });
+  } else if (b.eylem === 'durum') {
+    const y = x && x.oda.get(sekme);
+    if (!y || y.kid !== k.id) return hata(res, 409, 'Bu sesli kanalda değilsin.');
+    y.sustu = !!b.sustu;
+  } else return hata(res, 400, 'Geçersiz istek.');
+  alanYayinla(a.id, 'ses', alanSesPaket(a.id));
+  json(res, 200, { ses: alanSesPaket(a.id) });
+});
+/* Sinyal: aynı sesli kanaldaki iki sekme arasında bağlantı teklifi ya da cevabı (SDP) yalnız hedef sekmeye iletilir. */
+yol('POST', new RegExp('^/api/alan/' + ALAN + '/ses/sinyal$'), (req, res, p, b, k) => {
+  const a = alanBul(res, p[1], k);
+  if (!a) return;
+  const sekme = String(b.sekme || ''), hedef = String(b.hedef || '');
+  let oda = null;
+  if (SEKME_RE.test(sekme)) for (const x of alanSesOdalari.values()) if (x.alan === a.id && x.oda.has(sekme)) { oda = x.oda; break; }
+  const ben = oda ? oda.get(sekme) : null;
+  if (!ben || ben.kid !== k.id || !alanSekmeAkisi(a.id, sekme, k.id)) return hata(res, 409, 'Sesli kanalda değilsin.');
+  if (!SEKME_RE.test(hedef) || hedef === sekme || !oda.has(hedef)) return hata(res, 404, 'Bu kişi artık sesli kanalda değil.');
+  if ((b.tur !== 'teklif' && b.tur !== 'cevap') || typeof b.sdp !== 'string' || !b.sdp || b.sdp.length > 30000) return hata(res, 400, 'Geçersiz sinyal.');
+  const s = 'event: sinyal\ndata: ' + JSON.stringify({ kimden: sekme, kid: k.id, tur: b.tur, sdp: b.sdp }) + '\n\n';
+  for (const d of alanAkislari.get(a.id) || []) if (d.sekme === hedef) { try { d.res.write(s); } catch (e) {} }
+  json(res, 200, { tamam: true });
 });
 
 /* ---------- uygulamanın dosyaları ---------- */
