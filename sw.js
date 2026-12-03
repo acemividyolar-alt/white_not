@@ -1,7 +1,10 @@
 /* ==========================================================================
    White Note — çevrimdışı çalışma (service worker)
-   - Sayfa (index.html): önce internetten alınır, böylece güncel sürüm gelir;
-     internet yoksa ya da site hata veriyorsa son kaydedilen kopya açılır.
+   - Sayfa (index.html): önce internetten istenir, böylece güncel sürüm gelir. İnternet 2,5 saniyede
+     cevap vermezse (zayıf sinyal), internet yoksa ya da site hata veriyorsa son kaydedilen kopya açılır;
+     geç gelen cevap yine kaydedilir, bir sonraki açılışta o gelir. "Yeni sürüme geç" yenilemesi (?wnyeni)
+     internetin cevabını bekler: eski kopya yeniden açılıp yenileme döngüsü olmasın.
+     Gezinme ön yüklemesi açıktır: service worker uyanırken sayfa isteği de yola çıkmış olur.
    - Simgeler ve yazı tipleri: önce cihazdaki kopya, arkada tazelenir.
    - SQLite motoru (sql.js, internetten bir kez iner): indikten sonra cihazda saklanır,
      böylece şema konsolu ve .db dışa aktarma internetsiz de çalışır.
@@ -26,6 +29,8 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
       .then(keys => Promise.all(keys.filter(k => k.startsWith('white-note-') && k !== CACHE).map(k => caches.delete(k))))
+      // Gezinme ön yüklemesi: tarayıcı sayfa isteğini service worker'ın uyanmasını beklemeden başlatır
+      .then(() => self.registration.navigationPreload ? self.registration.navigationPreload.enable().catch(() => {}) : null)
       .then(() => self.clients.claim())
   );
 });
@@ -55,21 +60,32 @@ self.addEventListener('fetch', event => {
   // White Note sunucusunun API'si (giriş, ekip kayıtları, canlı yayın) hiç önbelleğe girmez
   if (url.origin === self.location.origin && url.pathname.indexOf('/api/') !== -1) return;
 
-  // Sayfanın kendisi: önce internet; internet yoksa ya da site hata veriyorsa kayıtlı kopya.
+  // Sayfanın kendisi: önce internet; 2,5 saniyede gelmezse, internet yoksa ya da site hata veriyorsa kayıtlı kopya.
   // Yalnız uygulamanın sayfası (kapsamın kökü ya da index.html) böyle karşılanır: kapsamdaki başka bir dosya
   // (ör. manifest ya da bir simge) sekmede açılırsa kayıtlı sayfanın üstüne yazılmaz, olduğu gibi gösterilir.
   if (req.mode === 'navigate') {
     const kok = new URL(self.registration.scope).pathname;
     if (url.origin !== self.location.origin || (url.pathname !== kok && url.pathname !== kok + 'index.html')) return;
     const sayfa = () => kayitli('./index.html').then(hit => hit || kayitli('./'));
-    event.respondWith(
-      fetch(req).then(res => {
-        if (res.ok) return put('./index.html', res);
-        // Site hata veriyorsa (404, 5xx …) kayıtlı kopya açılır: notlar bu cihazda durur, erişilebilir kalsın.
-        // Yönlendirmeler (status 0) olduğu gibi tarayıcıya bırakılır.
-        return res.status >= 400 ? sayfa().then(hit => hit || res) : res;
-      }).catch(sayfa)
-    );
+    let yazildi = Promise.resolve();
+    // İnternetten gelen sayfa (ön yükleme açıksa onun isteği); iyi cevap, sayfa kayıtlı kopyadan açılmış olsa da kaydedilir
+    const ag = Promise.resolve(event.preloadResponse).catch(() => null).then(on => on || fetch(req)).then(res => {
+      if (res && res.ok) { const kopya = res.clone(); yazildi = caches.open(CACHE).then(c => c.put('./index.html', kopya)); }
+      return res;
+    });
+    event.waitUntil(ag.then(() => yazildi, () => {}));
+    // Site hata veriyorsa (404, 5xx …) kayıtlı kopya açılır: notlar bu cihazda durur, erişilebilir kalsın.
+    // Yönlendirmeler (status 0) olduğu gibi tarayıcıya bırakılır.
+    const agCevap = ag.then(res => res.status >= 400 ? sayfa().then(hit => hit || res) : res);
+    if (url.searchParams.has('wnyeni')) { event.respondWith(agCevap.catch(sayfa)); return; }
+    event.respondWith(new Promise(cevapla => {
+      let bitti = false;
+      const ver = r => { if (!bitti && r) { bitti = true; cevapla(r); } };
+      // İnternet yavaşsa beklemeden kayıtlı kopya; kayıtlı kopya yoksa (ilk açılış) internet beklenir
+      const sure = setTimeout(() => { sayfa().then(ver, () => {}); }, 2500);
+      agCevap.then(r => { clearTimeout(sure); ver(r); },
+        () => { clearTimeout(sure); sayfa().then(hit => ver(hit || Response.error()), () => ver(Response.error())); });
+    }));
     return;
   }
 

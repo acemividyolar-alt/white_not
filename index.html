@@ -3423,7 +3423,7 @@
       <p class="modal-note">Yükleyince White Note ana ekranda kendi simgesiyle, tarayıcı çubukları olmadan açılır ve internet olmadan da çalışır. Notların yine bu cihazda kalır.</p>
       <p class="modal-note install-file" id="installFile">Bu sayfa bir dosyadan açılmış; dosyadan açılan sayfa yüklenemez. Önce internetteki adresini aç: <a href="https://acemividyolar-alt.github.io/white_not/" target="_blank" rel="noopener">acemividyolar-alt.github.io/white_not</a></p>
       <div class="install-steps">
-        <section data-os="ios"><h4>iPhone / iPad (Safari)</h4><ol><li>Alttaki <b>Paylaş</b> düğmesine dokun (kutudan çıkan ok).</li><li><b>Ana Ekrana Ekle</b>’yi seç, sonra <b>Ekle</b>.</li></ol></section>
+        <section data-os="ios"><h4>iPhone / iPad (Safari)</h4><ol><li>Alttaki <b>Paylaş</b> düğmesine dokun (kutudan çıkan ok).</li><li><b>Ana Ekrana Ekle</b>’yi seç, sonra <b>Ekle</b>.</li></ol><p class="modal-note">Safari’deki notlar ana ekrandaki uygulamaya kendiliğinden geçmez. Önce burada <b>Dışa / İçe aktar → JSON yedeği indir</b>, uygulamayı açınca aynı menüden <b>JSON yedeği yükle</b>. Ana ekrandan açılan uygulamanın verisini iPhone 7 gün kuralıyla silmez.</p></section>
         <section data-os="android"><h4>Android (Chrome)</h4><ol><li>Sağ üstteki <b>⋮</b> menüsünü aç.</li><li><b>Uygulamayı yükle</b> ya da <b>Ana ekrana ekle</b>’yi seç.</li></ol></section>
         <section data-os="desktop"><h4>Bilgisayar (Chrome / Edge)</h4><ol><li>Adres çubuğunun sağındaki <b>yükle</b> simgesine tıkla.</li><li>Yoksa menüden <b>Uygulamayı yükle</b> / <b>Uygulamalar → Bu siteyi yükle</b>.</li></ol></section>
       </div>
@@ -22105,6 +22105,7 @@
   };
   async function oyBasla() {   // açılışta: son kopyadan beri değişiklik varsa (ve en az 10 dakika geçtiyse) hemen bir kopya
     setTimeout(disYedekBak, 4000);   // dış yedek hatırlatması (otomatik yedek saklanamayan tarayıcıda da); öteki açılış bildirimlerinden sonra
+    setTimeout(iosVeriUyari, 12000);   // iPhone Safari: ana ekrana ekleme önerisi (dış yedek bildiriminden sonra)
     if (!oyOk() || cloud.on) return;
     try {
       const l = await oyListe();
@@ -22129,9 +22130,11 @@
   }
   function disYedekDurum() {   // Otomatik yedekler penceresindeki satır
     const son = +localGet('pref:disYedek') || 0;
-    if (!son) return 'Bu cihazın dışına hiç yedek dosyası indirilmedi.';
+    // iPhone Safari'de (ana ekrana eklenmemişse) 7 gün açılmayan sitenin verisi silinebilir: otomatik kopyalar da gider
+    const ios = iosMu() && !isInstalled() ? ' iPhone’da Safari’den açıldı: 7 gün açılmazsa veriler silinebilir, ana ekrana eklemen önerilir.' : '';
+    if (!son) return 'Bu cihazın dışına hiç yedek dosyası indirilmedi.' + ios;
     const g = Math.floor((Date.now() - son) / GUN_MS);
-    return 'Son yedek dosyası: ' + (g < 1 ? 'bugün' : g === 1 ? 'dün' : g + ' gün önce') + '.';
+    return 'Son yedek dosyası: ' + (g < 1 ? 'bugün' : g === 1 ? 'dün' : g + ' gün önce') + '.' + ios;
   }
   function disYedekBak() {
     if (cloud.on || !storageOK) return;
@@ -22147,6 +22150,23 @@
     const g = son ? Math.floor((s - son) / GUN_MS) : 0;
     // telefonda bildirim en çok üç satır: kısa tutulur
     showSnack('Notların yalnız bu cihazda; ' + (son ? g + ' gündür yedek dosyası alınmadı.' : 'hiç yedek dosyası alınmadı.'), () => exportJSON(), 'Yedek indir');
+  }
+
+  /* iPHONE VERİ UYARISI
+     iPhone/iPad'de Safari, 7 gün açılmayan sitenin yerel verisini (kişisel alanın tamamı) silebilir; ana ekrana
+     eklenmiş uygulamada bu kural yoktur. Safari'den açılmış, ekip alanında olmayan ve içeriği olan bir kişisel alanda
+     ayda en çok bir kez "Nasıl?" düğmeli bildirim çıkar; düğme ana ekrana ekleme adımlarını gösterir.
+     Saklanan: pref:iosUyari (son uyarının zamanı). */
+  function iosMu() { const ua = navigator.userAgent; return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); }
+  async function iosVeriUyari() {
+    if (!iosMu() || isInstalled() || cloud.on || !storageOK || location.protocol === 'file:') return;
+    if (items.length + dbTables.length + flowNodes.length < 3) return;
+    const s = Date.now();
+    if (s - (+localGet('pref:iosUyari') || 0) < 30 * GUN_MS) return;
+    try { if (navigator.storage && navigator.storage.persisted && await navigator.storage.persisted()) return; } catch (e) {}
+    if (document.querySelector('.modal-overlay.open') || el('snack').classList.contains('show')) { setTimeout(iosVeriUyari, 60000); return; }
+    localSet('pref:iosUyari', String(s));
+    showSnack('iPhone, 7 gün açılmayan sitenin notlarını silebilir. Ana ekrana ekle.', () => installApp(), 'Nasıl?');
   }
   document.addEventListener('visibilitychange', () => {   // sekme arka plana geçerken: oturumun son hâli de saklansın
     if (document.hidden && oy.kirli && !cloud.on && Date.now() - oy.son >= 10 * 60000) oyAl('');
@@ -25335,6 +25355,14 @@ service cloud.firestore {
   const wnGuncel = { yeni: false, son: Date.now(), bakildi: 0, gizli: false, zamanlayici: null, tarih: 0 };
   const WN_STATIK = !SRV.ok && /^https?:$/.test(location.protocol);
   const WN_BELGE_T = (() => { try { const t = Date.parse(document.lastModified); return isFinite(t) ? t : 0; } catch (e) { return 0; } })();
+  // Yeni sürüme geçerken sayfa ?wnyeni ile açılır (sw.js o zaman kayıtlı kopyayı değil internetin cevabını bekler);
+  // işaret adres çubuğunda kalmasın
+  try {
+    if (/[?&]wnyeni=/.test(location.search)) {
+      const u = new URL(location.href); u.searchParams.delete('wnyeni');
+      history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+    }
+  } catch (e) {}
   async function wnStatikBak(zorla) {
     if (!WN_STATIK || !WN_BELGE_T || wnGuncel.yeni || navigator.onLine === false || (!zorla && Date.now() - wnGuncel.bakildi < 15 * 60000)) return;
     wnGuncel.bakildi = Date.now();
@@ -25378,7 +25406,9 @@ service cloud.firestore {
     if (mod !== 'simdi' && (wnMesgul() || (mod !== 'donus' && Date.now() - wnGuncel.son < 60000))) return;
     try { if (cloud.team && cloud.prov === 'srv') await srvDrain(3000); } catch (e) {}
     try { if (wnGuncel.tarih) sessionStorage.setItem('wn:yeniSurum', String(wnGuncel.tarih)); } catch (e) {}
-    location.reload();
+    // Zayıf internette sw.js sayfayı kayıtlı kopyadan açar; yeni sürüme geçişte eski kopya yeniden gelmesin diye işaretli adres
+    try { const u = new URL(location.href); u.searchParams.set('wnyeni', '1'); location.replace(u.href); }
+    catch (e) { location.reload(); }
   }
   if ((SRV.ok && WN_SURUM) || (WN_STATIK && WN_BELGE_T)) {
     ['pointerdown', 'keydown', 'input', 'wheel'].forEach(k => document.addEventListener(k, () => { wnGuncel.son = Date.now(); }, { capture: true, passive: true }));
