@@ -10497,6 +10497,9 @@
       return out;
     }
     const skipR = (a, b) => { for (let i = a; i <= b && i < N; i++) S[i].skip = true; };
+    // Bir aralık bütünüyle yeni metne yazıldıysa (ör. TO_CHAR(x::date, …) → strftime(…, date(x))): içteki dönüşümlerin
+    // önüne / arkasına eklediği parçalar o metne zaten girdi, bir daha yazılmasınlar
+    const yutR = (a, b) => { for (let i = a; i <= b && i < N; i++) { S[i].skip = true; S[i].before = S[i].after = ''; } };
     const result = (extra) => ({ sql: render(0, N) + (extra || ''), notes: notes });
     const skipMsg = m => ({ skip: true, notes: [m] });
     const err = m => ({ err: m });
@@ -10753,6 +10756,16 @@
           continue;
         }
         if (u === 'LIMIT' && U(i + 1) === 'ALL') { S[i].skip = S[i + 1].skip = true; continue; }
+        // sorgu ipuçları (komutun sonunda): OPTION (MAXRECURSION 0), OPTION (RECOMPILE), OPTION (MAXDOP 1) …
+        if (op(i, '(') && U(i - 1) === 'OPTION' && d === 'mssql' && i > 1) {
+          const c = closeOf(i);
+          if (c < N - 1 && !op(c + 1, ';')) continue;
+          const mr = U(i + 1) === 'MAXRECURSION';
+          skipR(i - 1, c);
+          note(mr ? 'OPTION (MAXRECURSION …) atıldı: SQLite\'ta özyineleme sınırı yok. Durma koşulu olmayan sorguyu konsol 10 saniyede durdurur.'
+            : 'Sorgu ipuçları (OPTION ( … )) atıldı: SQLite\'ta karşılığı yok.');
+          continue;
+        }
         // tablo ipuçları: WITH (NOLOCK)
         if (op(i, '(') && /^(?:NOLOCK|READUNCOMMITTED|ROWLOCK|UPDLOCK|HOLDLOCK|TABLOCK|TABLOCKX|NOWAIT|READPAST|XLOCK|PAGLOCK)$/.test(U(i + 1)) && d === 'mssql') {
           const c = closeOf(i);
@@ -10844,7 +10857,7 @@
         };
         if (F[fu] && d !== 'sqlite') {
           const r = F[fu]();
-          if (r != null) { t.rep = r; skipR(o, c); continue; }
+          if (r != null) { t.rep = r; yutR(o, c); continue; }
         }
       }
       if (fu === 'EXTRACT') {
@@ -10858,21 +10871,21 @@
         else if (unit === 'quarter') rep = '((CAST(strftime(\'%m\', ' + x + ') AS INTEGER) + 2) / 3)';
         else if (F[unit]) rep = 'CAST(strftime(' + sqlQl(F[unit]) + ', ' + x + ') AS INTEGER)';
         else continue;
-        t.rep = rep; skipR(o, c);
+        t.rep = rep; yutR(o, c);
         note('EXTRACT(… FROM …) → strftime( )');
         continue;
       }
       if (fu === 'POSITION') {
         const k = findTop(o + 1, c, 'IN');
         if (k < 0) continue;
-        t.rep = 'instr(' + render(k + 1, c) + ', ' + render(o + 1, k) + ')'; skipR(o, c);
+        t.rep = 'instr(' + render(k + 1, c) + ', ' + render(o + 1, k) + ')'; yutR(o, c);
         continue;
       }
       if (fu === 'SUBSTRING' || fu === 'SUBSTR') {
         const k = findTop(o + 1, c, 'FROM');
         if (k < 0) continue;
         const f = findTop(k + 1, c, 'FOR');
-        t.rep = 'substr(' + render(o + 1, k) + ', ' + render(k + 1, f < 0 ? c : f) + (f < 0 ? '' : ', ' + render(f + 1, c)) + ')'; skipR(o, c);
+        t.rep = 'substr(' + render(o + 1, k) + ', ' + render(k + 1, f < 0 ? c : f) + (f < 0 ? '' : ', ' + render(f + 1, c)) + ')'; yutR(o, c);
         continue;
       }
       if (fu === 'TRIM') {
@@ -10881,7 +10894,7 @@
         let a = o + 1, fn = 'trim';
         if (/^(?:LEADING|TRAILING|BOTH)$/.test(U(a))) { fn = U(a) === 'LEADING' ? 'ltrim' : U(a) === 'TRAILING' ? 'rtrim' : 'trim'; a++; }
         const chars = a < k ? render(a, k).trim() : '';
-        t.rep = fn + '(' + render(k + 1, c) + (chars ? ', ' + chars : '') + ')'; skipR(o, c);
+        t.rep = fn + '(' + render(k + 1, c) + (chars ? ', ' + chars : '') + ')'; yutR(o, c);
         continue;
       }
       if (fu === 'CAST') {
@@ -10905,7 +10918,7 @@
         const sty = d === 'mssql' && P[2] ? +render(P[2][0], P[2][1]).trim() : NaN;
         if (STY[sty] && /CHAR|TEXT/.test(ty)) t.rep = 'strftime(' + sqlQl(STY[sty]) + ', ' + x + ')';
         else t.rep = f ? f + '(' + x + ')' : 'CAST(' + x + ' AS ' + (/^(?:SIGNED|UNSIGNED)/.test(ty) ? 'INTEGER' : render(tyR[0], tyR[1]).trim()) + ')';
-        skipR(o, c);
+        yutR(o, c);
         note('CONVERT( ) → CAST( )');
         continue;
       }
@@ -10916,7 +10929,7 @@
         const nTxt = iv ? iv.n : render(P[1][0], P[1][1]);
         const unit = iv ? iv.unit : 'day';
         t.rep = 'dateadd(' + sqlQl(unit) + ', ' + (fu === 'DATE_SUB' ? '-(' + nTxt + ')' : nTxt) + ', ' + render(P[0][0], P[0][1]) + ')';
-        skipR(o, c);
+        yutR(o, c);
         note(u + '( ) → dateadd( ) (konsolun tarih fonksiyonu)');
         continue;
       }
@@ -10930,13 +10943,13 @@
         if (sep > 0 && !distinct) s += ', ' + render(sep + 1, ob > sep ? ob : c);
         if (sep > 0 && distinct) note('GROUP_CONCAT(DISTINCT … SEPARATOR …): SQLite\'ta DISTINCT ile ayraç birlikte olmaz; virgül kullanıldı.');
         if (ob > 0) s += ' ' + render(ob, sep > ob ? sep : c);
-        t.rep = s + ')'; skipR(o, c);
+        t.rep = s + ')'; yutR(o, c);
         continue;
       }
       if (fu === 'STRING_AGG' && U(c + 1) === 'WITHIN' && U(c + 2) === 'GROUP' && op(c + 3, '(')) {
         const c2 = closeOf(c + 3);
         t.rep = 'string_agg(' + render(o + 1, c) + ' ' + render(c + 4, c2) + ')';
-        skipR(o, c2);
+        yutR(o, c2);
         continue;
       }
     }
