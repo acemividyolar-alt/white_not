@@ -494,19 +494,6 @@ Sayfa White Note sunucusundan açıldığında Ekip penceresi kendiliğinden sun
 
   Okur bir şeyi değiştirmeye çalışırsa kaydedilmez, ekran ekibin hâline döner.
 - **Canlı:** değişiklikler ve kimin çevrimiçi olduğu sunucudan anında gelir (Firebase'deki gibi).
-- **Sesli sohbet:** üst çubuktaki **Sesli** düğmesi ekibin sesli odasını açar (en fazla 6 kişi); düğmedeki
-  sayı odada kaç kişi olduğunu gösterir. **Katıl** mikrofon izni ister; **Sustur** mikrofonu kapatır,
-  konuşanın resminin çevresi yeşil yanar. Ses kişiler arasında doğrudan ve şifreli gider (WebRTC); sunucudan
-  geçmez, kaydedilmez, sunucu yalnız tanıştırır. Bağlantı doğrudan olduğu için odadakiler birbirinin
-  internet adresini görebilir. Çoğu ev / okul ağında çalışır; bazı mobil veri ağlarında doğrudan bağlantı
-  kurulamaz, o kişinin yanında "bağlantı kurulamadı" yazar (Wi-Fi ile denemek çoğu zaman çözer).
-  **Hoparlör** düğmesi kimseyi duymamanı sağlar (mikrofonun da kapanır; odadakiler simgesini görür).
-  **Ses ayarları** (ayar düğmesi; ekibin odası ile sohbet alanlarının sesli kanalları ortak): mikrofon ve hoparlör
-  seçimi, mikrofon sesi ve canlı düzey çubuğu (**Mikrofonu dene**), tarayıcının gürültü / yankı engellemesi ve otomatik
-  ses düzeyi, kalın uğultuları kesen süzgeç, **ses kapısı** (eşiğin altındaki sesler hiç gitmez: konuşmadığında klavye ve
-  oda sesi duyulmaz), **bas-konuş** (seçilen tuşa ya da telefonda **Konuş** düğmesine basılı tutarken ses gider) ve ses
-  efektleri (telsiz, robot, oda, kalın ses). Odadaki birinin adına basınca **ses düzeyi** (%0–100) ve **Benim için
-  sustur** çıkar. Bu ayarlar yalnız o cihazda saklanır.
 - **Sohbet alanları (Discord benzeri):** üst çubuktaki **Sohbet** düğmesi yazılı sohbet alanlarını açar:
   solda alan ve kanalları (`# genel`, `# duyurular` …), ortada mesajlar, sağda üyeler (telefonda başlıktaki
   **Üyeler** düğmesiyle). Alanı **yalnız sunucunun yöneticileri kurar** ve içine kullanıcı adıyla kişi ekler;
@@ -521,14 +508,22 @@ Sayfa White Note sunucusundan açıldığında Ekip penceresi kendiliğinden sun
   çıkar, anılanın ekranında mesaj vurgulanır. Biçim: `**kalın**`, `*italik*` ya da `_italik_`, `~~çizik~~`,
   `` `kod` `` ve üç ters tırnaklı kod bloğu. Yazanın adı kutunun altında "yazıyor…" diye görünür; gün ayraçları ve
   kanalı açınca okumadığın ilk mesajın üstünde **Yeni mesajlar** çizgisi çıkar; boş kutuda ↑ son mesajını düzenler.
-  **Sesli kanallar:** alanın yöneticisi **+ Sesli kanal** ile sesli kanal açar (`🔊 toplantı`); kanala basan
-  girer (mikrofon izni ister), içindekiler kanalın altında görünür, konuşanın resmi yeşil yanar. Yazma kutusunun
-  üstündeki çubuktan **Sustur**, **Hoparlör**, **Ses ayarları**, **Ayrıl**. Alanın yöneticisi kanaldaki birine basıp
-  **Herkes için sustur** (kişi kanaldan çıkıp girse de sürer, yönetici kaldırana kadar) ya da **Sesli kanaldan çıkar**
-  (o kişi 2 dakika o kanala giremez) diyebilir; bunlar güvenlik kayıtlarına yazılır. Pencere kapansa da başka alana bakılsa da konuşma sürer (Sohbet
-  düğmesi yeşil kalır). Bir kanalda en çok 6 kişi; bir sekme aynı anda tek sesli odadadır (ekibin sesli odasına
-  girilirse sesli kanaldan çıkılır, tersi de). Ses ekibin sesli sohbetindeki gibi doğrudan ve şifreli gider,
-  sunucudan geçmez, kaydedilmez.
+  **Sesli kanallar** (sesli konuşma yalnız buradadır): alanın yöneticisi **+ Sesli kanal** ile sesli kanal açar
+  (`🔊 toplantı`); kanala basan girer (mikrofon izni ister), içindekiler kanalın altında görünür, konuşanın resmi
+  yeşil yanar. Yazma kutusunun üstündeki çubuktan **Sustur**, **Hoparlör** (kimseyi duymazsın, mikrofonun da
+  kapanır; kanaldakiler simgesini görür), **Ses ayarları**, **Ayrıl**. Pencere kapansa da başka alana bakılsa da
+  konuşma sürer (Sohbet düğmesi yeşil kalır). Bir kanalda en çok 6 kişi; bir sekme aynı anda tek sesli kanaldadır.
+  Kanaldaki birinin adına basınca **ses düzeyi** (%0–100) ve **Benim için sustur** çıkar; alanın yöneticisine ayrıca
+  **Herkes için sustur** (kişi kanaldan çıkıp girse de sürer, yönetici kaldırana kadar) ve **Sesli kanaldan çıkar**
+  (o kişi 2 dakika o kanala giremez); bunlar güvenlik kayıtlarına yazılır.
+  **Ses ayarları:** mikrofon ve hoparlör seçimi, mikrofon sesi ve canlı düzey çubuğu (**Mikrofonu dene**), tarayıcının
+  gürültü / yankı engellemesi ve otomatik ses düzeyi, kalın uğultuları kesen süzgeç, **ses kapısı** (eşiğin altındaki
+  sesler hiç gitmez: konuşmadığında klavye ve oda sesi duyulmaz), **bas-konuş** (seçilen tuşa ya da telefonda **Konuş**
+  düğmesine basılı tutarken ses gider) ve ses efektleri (telsiz, robot, oda, kalın ses). Bu ayarlar yalnız o cihazda saklanır.
+  Ses kişiler arasında doğrudan ve şifreli gider (WebRTC); sunucudan geçmez, kaydedilmez, sunucu yalnız tanıştırır.
+  Bağlantı doğrudan olduğu için kanaldakiler birbirinin internet adresini görebilir. Çoğu ev / okul ağında çalışır;
+  bazı mobil veri ağlarında doğrudan bağlantı kurulamaz, o kişinin yanında "kurulamadı" yazar (Wi-Fi ile denemek
+  çoğu zaman çözer). Ekiplerin ayrı bir sesli odası yoktur.
 - **Etkinlik geçmişi:** Ekip penceresindeki **Etkinlik geçmişi** kimin neyi ne zaman eklediğini,
   değiştirdiğini ya da sildiğini gösterir (son 180 gün). Aynı kişinin aynı karttaki 10 dakika içindeki
   değişiklikleri tek satırdır. Satıra basınca o kart, tablo ya da akış adımı açılır.

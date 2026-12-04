@@ -9,7 +9,7 @@
      • Ekip alanı: kullanıcı adı + şifre (+ isteğe bağlı iki adımlı doğrulama / TOTP) ile giriş,
        ekipler, davet kodları, roller (sahip / yönetici / üye / okur)
      • Ekibin kayıtları SQLite'ta durur; değişiklikler herkesin ekranına anında gider (Server-Sent Events)
-     • Ekip başına sesli oda: ses tarayıcıdan tarayıcıya doğrudan gider (WebRTC); sunucu yalnız tanıştırır
+     • Sohbet alanları (yazılı ve sesli kanallar): ses tarayıcıdan tarayıcıya doğrudan gider (WebRTC); sunucu yalnız tanıştırır
      • Her gece denetlenen yedek (son 14 gün + 8 hafta + 12 ay), giriş denemesi sınırı, ekip başına
        depolama sınırı, güvenlik başlıkları (CSP, HSTS …), https'te __Host- çerezi
      • Sayfa, betik ve büyük cevaplar sıkıştırılır (brotli / gzip)
@@ -557,7 +557,6 @@ function akisKapat(kosul) {
     set.delete(d);
     try { d.res.end(); } catch (x) {}
     kimDusur(e, d.kid);
-    sesDus(e, d);
   }
   alanAkisKapat(kosul);   // sohbet alanlarının akışları da (koşullar kişiye / oturuma bakar)
 }
@@ -567,39 +566,18 @@ function kimDusur(ekip, kid) {   // kişinin o ekipte açık sekmesi kalmadıysa
   const m = kimler.get(ekip);
   if (m && m.delete(kid)) yayinla(ekip, 'kimler', kimlerPaket(ekip));
 }
-/* ---------- sesli sohbet (WebRTC) ----------
+/* ---------- sesli konuşma (sohbet alanlarının sesli kanalları; aşağıda) ----------
    Ses kişiler arasında doğrudan gider (tarayıcıdan tarayıcıya, şifreli); sunucudan geçmez, kaydedilmez. Sunucu yalnız
-   tanıştırır: odada hangi sekmeler var, ve iki sekme arasındaki bağlantı teklifini / cevabını (SDP) iletir.
-   Ekip başına tek oda, en fazla SES_MAX sekme. Oda bellekte durur: sekmenin canlı bağlantısı kapanınca odadan çıkar.
-   Sekme kimliği canlı bağlantı açılırken verilir (?sekme=); istekler yalnız aynı kişinin açık bağlantısındaki sekme adına yapılabilir. */
-const SES_MAX = 6;
+   tanıştırır: kanalda hangi sekmeler var, ve iki sekme arasındaki bağlantı teklifini / cevabını (SDP) iletir. */
+const SES_MAX = 6;   // bir sesli kanalda en fazla sekme
 const SEKME_RE = /^[A-Za-z0-9_-]{8,40}$/;
-const sesOdalari = new Map();   // ekip -> Map<sekme, { kid, gorunen, sustu, at }>
-function sesPaket(ekip) {
-  const oda = sesOdalari.get(ekip), out = [];
-  if (oda) for (const [sekme, x] of oda) out.push({ sekme, kid: x.kid, gorunen: x.gorunen, sustu: x.sustu, sagir: !!x.sagir, at: x.at });
-  return { oda: out };
-}
-function sekmeAkisi(ekip, sekme, kid) {   // bu sekmenin bu ekipteki açık canlı bağlantısı (kid verilirse o kişinin olmalı)
-  for (const d of dinleyiciler.get(ekip) || []) if (d.sekme === sekme && (!kid || d.kid === kid)) return d;
-  return null;
-}
-function sesCik(ekip, sekme) {
-  const oda = sesOdalari.get(ekip);
-  if (!oda || !oda.delete(sekme)) return;
-  if (!oda.size) sesOdalari.delete(ekip);
-  yayinla(ekip, 'ses', sesPaket(ekip));
-}
-function sesDus(ekip, d) {   // kapanan bağlantının sekmesinin başka açık bağlantısı yoksa odadan çıkar
-  if (d.sekme && !sekmeAkisi(ekip, d.sekme)) sesCik(ekip, d.sekme);
-}
 /* Her 25 sn: bağlantı canlı kalsın diye nabız; oturumu kapanan / ekipten çıkarılan kişinin bağlantısı kesilir */
 setInterval(() => {
   for (const [e, set] of dinleyiciler) {
     for (const d of [...set]) {
       let gecerli = true;
       try { gecerli = oturumGecerli(d.oz) && !!rolOf(e, d.kid); } catch (x) {}
-      if (!gecerli) { set.delete(d); try { d.res.end(); } catch (x) {} kimDusur(e, d.kid); sesDus(e, d); continue; }
+      if (!gecerli) { set.delete(d); try { d.res.end(); } catch (x) {} kimDusur(e, d.kid); continue; }
       try { d.res.write('event: nabiz\ndata: 1\n\n'); } catch (x) {}   // istemci bunu görür: uzun süre gelmezse yeniden bağlanır
     }
     if (!set.size) dinleyiciler.delete(e);
@@ -1771,12 +1749,11 @@ yol('GET', new RegExp('^/api/ekip/' + EKIP + '/akis$'), (req, res, p, b, k, rol,
   guvenlikBasliklari(res);
   res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store, no-transform', 'Connection': 'keep-alive', 'X-Accel-Buffering': 'no' });
   res.write('retry: 3000\n\n');
-  const sekme = url.searchParams.get('sekme') || '';
-  const d = { res, kid: k.id, oz: k.ozet, sekme: SEKME_RE.test(sekme) ? sekme : '' };
+  const d = { res, kid: k.id, oz: k.ozet };
   set.add(d);
   const e = Q('SELECT sira FROM ekip WHERE id = ?').get(p[1]);
-  res.write('event: merhaba\ndata: ' + JSON.stringify(Object.assign({ sira: e.sira, donem: DONEM, sesOda: sesPaket(p[1]).oda }, kimlerPaket(p[1]))) + '\n\n');
-  req.on('close', () => { if (set.delete(d)) { kimDusur(p[1], k.id); sesDus(p[1], d); } });
+  res.write('event: merhaba\ndata: ' + JSON.stringify(Object.assign({ sira: e.sira, donem: DONEM }, kimlerPaket(p[1]))) + '\n\n');
+  req.on('close', () => { if (set.delete(d)) kimDusur(p[1], k.id); });
 }, { ekip: true });
 
 yol('POST', new RegExp('^/api/ekip/' + EKIP + '/kim$'), (req, res, p, b, k) => {
@@ -1788,46 +1765,13 @@ yol('POST', new RegExp('^/api/ekip/' + EKIP + '/kim$'), (req, res, p, b, k) => {
   json(res, 200, { tamam: true });
 }, { ekip: true });
 
-/* Sesli oda: katıl / ayrıl / sustur. Sekme bu kişinin bu ekipteki açık canlı bağlantısına ait olmalı
-   (ayrılan sekme olmayan bir bağlantı adına odaya giremez; bağlantısı kapanınca odadan kendiliğinden çıkar). */
-yol('POST', new RegExp('^/api/ekip/' + EKIP + '/ses$'), (req, res, p, b, k) => {
-  const sekme = String(b.sekme || '');
-  if (!SEKME_RE.test(sekme) || !sekmeAkisi(p[1], sekme, k.id)) return hata(res, 409, 'Sunucuyla canlı bağlantı yok; sayfa yeniden bağlanınca tekrar dene.');
-  let oda = sesOdalari.get(p[1]);
-  if (b.eylem === 'ayril') { sesCik(p[1], sekme); return json(res, 200, sesPaket(p[1])); }
-  if (b.eylem === 'katil') {
-    if (!oda) sesOdalari.set(p[1], oda = new Map());
-    if (!oda.has(sekme) && oda.size >= SES_MAX) return hata(res, 409, 'Sesli oda dolu (en fazla ' + SES_MAX + ' kişi).');
-    oda.set(sekme, { kid: k.id, gorunen: String(k.gorunen || k.ad || '').slice(0, 60), sustu: !!b.sustu, sagir: !!b.sagir, at: Date.now() });
-  } else if (b.eylem === 'durum') {
-    const x = oda && oda.get(sekme);
-    if (!x || x.kid !== k.id) return hata(res, 409, 'Sesli odada değilsin.');
-    x.sustu = !!b.sustu;
-    x.sagir = !!b.sagir;
-  } else return hata(res, 400, 'Geçersiz istek.');
-  yayinla(p[1], 'ses', sesPaket(p[1]));
-  json(res, 200, sesPaket(p[1]));
-}, { ekip: true });
-
-/* Sinyal: odadaki iki sekme arasında bağlantı teklifi ya da cevabı (SDP) yalnız hedef sekmeye iletilir. */
-yol('POST', new RegExp('^/api/ekip/' + EKIP + '/ses/sinyal$'), (req, res, p, b, k) => {
-  const sekme = String(b.sekme || ''), hedef = String(b.hedef || ''), oda = sesOdalari.get(p[1]);
-  const ben = oda && SEKME_RE.test(sekme) ? oda.get(sekme) : null;
-  if (!ben || ben.kid !== k.id || !sekmeAkisi(p[1], sekme, k.id)) return hata(res, 409, 'Sesli odada değilsin.');
-  if (!SEKME_RE.test(hedef) || hedef === sekme || !oda.has(hedef)) return hata(res, 404, 'Bu kişi artık sesli odada değil.');
-  if ((b.tur !== 'teklif' && b.tur !== 'cevap') || typeof b.sdp !== 'string' || !b.sdp || b.sdp.length > 30000) return hata(res, 400, 'Geçersiz sinyal.');
-  const s = 'event: sinyal\ndata: ' + JSON.stringify({ kimden: sekme, kid: k.id, tur: b.tur, sdp: b.sdp }) + '\n\n';
-  for (const d of dinleyiciler.get(p[1]) || []) if (d.sekme === hedef) { try { d.res.write(s); } catch (e) {} }
-  json(res, 200, { tamam: true });
-}, { ekip: true });
-
 /* ---------- sohbet alanları (Discord benzeri) ----------
    Alanı yalnız sunucunun yöneticileri kurar; yönetici isterse Yönetim → Kullanıcılar → "Sohbet alanları" anahtarıyla
    herkese açar (ayar: alan_kurma = 'yonetici' | 'herkes'). Alanı kuran kişi ve alandaki sunucu yöneticileri alanı yönetir:
    kişi ekler / çıkarır, kanal açar / adlandırır / siler, herhangi bir mesajı siler. Eklenen kişi yalnız üyedir: okur, yazar,
    kendi mesajını düzenler / siler, alandan ayrılır. Ekipten ayrıdır: alana eklenen kişi ekibin projelerini görmez.
    Üye olmayan kişi alanın varlığını bile öğrenmez (404). Canlı güncelleme alanın kendi akışından (SSE) gelir.
-   Kanallar yazılı ('yazi') ya da sesli ('ses'). Sesli kanal, ekibin sesli odasıyla aynı yoldan çalışır (aşağıda). */
+   Kanallar yazılı ('yazi') ya da sesli ('ses'). Sesli konuşma yalnız sohbet alanlarının sesli kanallarındadır. */
 const ALAN = '([A-Za-z0-9]{6,20})';
 const ALAN_UYE_MAX = 50, ALAN_KANAL_MAX = 30, KURDUGU_ALAN_MAX = 20, MESAJ_MAX = 4000, MESAJ_SAYFA = 50, MESAJ_DK = 30;
 const alanKurmaHerkes = () => (Q("SELECT v FROM ayar WHERE k = 'alan_kurma'").get() || { v: 'yonetici' }).v === 'herkes';
@@ -1896,7 +1840,7 @@ function alanAkisKapat(kosul) {
   }
 }
 /* Sesli kanallar: ses kişiler arasında doğrudan gider (WebRTC); sunucu yalnız kanalda kimlerin olduğunu tutar ve iki sekme
-   arasındaki bağlantı teklifini / cevabını iletir (ekibin sesli odası gibi). Oda bellekte durur, kanal başına en fazla SES_MAX
+   arasındaki bağlantı teklifini / cevabını iletir. Oda bellekte durur, kanal başına en fazla SES_MAX
    sekme. Bir sekme aynı anda tek sesli kanalda olur. Sekme, kişinin o alandaki açık canlı bağlantısına (akis?sekme=) ait
    olmalı; bağlantı kapanınca (sekme kapandı, alandan çıkarıldı, oturum kapandı) kanaldan kendiliğinden çıkar. */
 const alanSesOdalari = new Map();   // kanal -> { alan, oda: Map<sekme, { kid, gorunen, sustu, sagir, yonSustu, at }> }
@@ -2587,7 +2531,6 @@ yol('GET', /^\/api\/yonetim\/ozet$/, (req, res, p, b, k) => {
   const cevrimici = new Set(), sesli = new Set();
   for (const set of dinleyiciler.values()) for (const d of set) cevrimici.add(d.kid);
   for (const set of alanAkislari.values()) for (const d of set) cevrimici.add(d.kid);
-  for (const oda of sesOdalari.values()) for (const y of oda.values()) sesli.add(y.kid);
   for (const x of alanSesOdalari.values()) for (const y of x.oda.values()) sesli.add(y.kid);
   const dk = diskDurumu(), dr = durumDosyasi(UYARI_DOSYA.drive), g = guncellemeDurumu(), sy = sayfa();
   const say = (...o) => olaySay(o, GUN);
