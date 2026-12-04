@@ -251,6 +251,7 @@ için ~0,1 saniyedir ve fark edilmez; aynı adresten hatalı deneme ya da bot be
 - **Bal küpü:** formlarda insanın görmediği bir alan var; dolu gelirse istek reddedilir.
 - **Süre:** hesap açma ve şifremi unuttum formu 2 saniyeden hızlı gönderilemez.
 - **Hız sınırı:** bir adresten dakikada en çok 60 herkese açık istek ve 1200 API isteği (`WN_HIZ_ACIK`, `WN_HIZ_API`).
+  Sohbet alanlarında ayrıca kişi başına dakikada en çok 30 mesaj ve 60 tepki / düzenleme (her biri alandaki herkese gider).
 - **Deneme sınırı:** 15 dakikada bir adresten 20, bir kullanıcı adına 10 hatalı giriş; sonra 15 dakika bekleme.
 
 Engellenen istekler **Kayıtlar**'a ("Bot engellendi", "Hız sınırı aşıldı", "Adres engellendi") ve sistem

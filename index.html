@@ -28127,7 +28127,8 @@ service cloud.firestore {
         }
         case 'ayril': {
           const me = a.ben;
-          if (!me.id || !confirm('"' + a.alan.ad + '" alanından ayrılınca mesajlarını göremezsin; geri dönmek için bir yöneticinin seni yeniden eklemesi gerekir. Ayrılsın mı?')) return;
+          const devir = a.alan.kurucu === me.id && a.uyeler.length > 1 ? ' Alanın kurucusu sensin; yönetimi alana en önce eklenen üyeye geçer.' : '';
+          if (!me.id || !confirm('"' + a.alan.ad + '" alanından ayrılınca mesajlarını göremezsin; geri dönmek için bir yöneticinin seni yeniden eklemesi gerekir.' + devir + ' Ayrılsın mı?')) return;
           await srvApi('POST', 'alan/' + alan + '/uye/' + me.id + '/cikar', {}, 10000);
           shAlanGitti('"' + a.alan.ad + '" alanından ayrıldın.');
           return;

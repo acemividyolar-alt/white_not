@@ -499,7 +499,8 @@ Sayfa White Note sunucusundan açıldığında Ekip penceresi kendiliğinden sun
   **Üyeler** düğmesiyle). Alanı **yalnız sunucunun yöneticileri kurar** ve içine kullanıcı adıyla kişi ekler;
   yönetici isterse **Yönetim → Kullanıcılar → Sohbet alanları → Herkes kurabilsin** ile herkese açar (kapatınca
   kurulmuş alanlar kalır). Alanı kuran ve alandaki yöneticiler kanal açar / siler, kişi çıkarır, her mesajı
-  silebilir; eklenen kişiler okur, yazar, kendi mesajını düzenler / siler, alandan ayrılabilir. Alan ekipten
+  silebilir; eklenen kişiler okur, yazar, kendi mesajını düzenler / siler, alandan ayrılabilir. Kuran kişi ayrılır
+  ya da hesabını silerse alan yöneticisiz kalmaz, alana en önce eklenen üyeye geçer. Alan ekipten
   ayrıdır: eklenen kişi ekibin projelerini görmez. Mesajlar canlı gelir; okunmamış kanalın ve düğmenin yanında
   nokta çıkar. Mesajlar sunucuda (gece yedeğinde de) durur; bir alanda en çok 50 kişi ve 30 kanal olur.
   Mesajın üzerine gelince (telefonda dokununca): **tepki** (8 emoji; üzerine gelince kimlerin verdiği görünür),
