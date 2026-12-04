@@ -163,10 +163,16 @@ function veritabaniAc() {
       metin TEXT NOT NULL, zaman INTEGER NOT NULL, duzenlendi INTEGER NOT NULL DEFAULT 0);
     CREATE INDEX IF NOT EXISTS mesaj_kanal ON mesaj (kanal, id);
     CREATE INDEX IF NOT EXISTS mesaj_kul ON mesaj (kullanici);
+    CREATE TABLE IF NOT EXISTS tepki (
+      mesaj INTEGER NOT NULL REFERENCES mesaj(id) ON DELETE CASCADE, kullanici TEXT NOT NULL, emoji TEXT NOT NULL, zaman INTEGER NOT NULL,
+      PRIMARY KEY (mesaj, kullanici, emoji));
   `);
   // eski sürümün veritabanında olmayan sütunlar
   const kolonlar = t => db.prepare('PRAGMA table_info(' + t + ')').all().map(x => x.name);
   const ek = kolonlar('ekip');
+  const ms = kolonlar('mesaj');
+  if (!ms.includes('yanit')) db.exec('ALTER TABLE mesaj ADD COLUMN yanit INTEGER');   // yanıtlanan mesajın numarası
+  if (!ms.includes('sabit')) db.exec('ALTER TABLE mesaj ADD COLUMN sabit INTEGER NOT NULL DEFAULT 0');   // sabitlenme zamanı
   if (!ek.includes('temiz')) db.exec('ALTER TABLE ekip ADD COLUMN temiz INTEGER NOT NULL DEFAULT 0');
   if (!ek.includes('boyut')) db.exec('ALTER TABLE ekip ADD COLUMN boyut INTEGER NOT NULL DEFAULT 0');
   if (!ek.includes('adet')) db.exec('ALTER TABLE ekip ADD COLUMN adet INTEGER NOT NULL DEFAULT 0');
@@ -571,7 +577,7 @@ const SEKME_RE = /^[A-Za-z0-9_-]{8,40}$/;
 const sesOdalari = new Map();   // ekip -> Map<sekme, { kid, gorunen, sustu, at }>
 function sesPaket(ekip) {
   const oda = sesOdalari.get(ekip), out = [];
-  if (oda) for (const [sekme, x] of oda) out.push({ sekme, kid: x.kid, gorunen: x.gorunen, sustu: x.sustu, at: x.at });
+  if (oda) for (const [sekme, x] of oda) out.push({ sekme, kid: x.kid, gorunen: x.gorunen, sustu: x.sustu, sagir: !!x.sagir, at: x.at });
   return { oda: out };
 }
 function sekmeAkisi(ekip, sekme, kid) {   // bu sekmenin bu ekipteki açık canlı bağlantısı (kid verilirse o kişinin olmalı)
@@ -1414,6 +1420,7 @@ function hesapSil(kid) {
     for (const t of ['kayit', 'onceki', 'olay']) Q('UPDATE ' + t + ' SET u = ? WHERE u = ?').run(SILINEN, kid);
     Q('UPDATE davet SET olusturan = ? WHERE olusturan = ?').run(SILINEN, kid);
     Q('UPDATE mesaj SET kullanici = ? WHERE kullanici = ?').run(SILINEN, kid);
+    Q('DELETE FROM tepki WHERE kullanici = ?').run(kid);
     Q('UPDATE alan SET olusturan = ? WHERE olusturan = ?').run(SILINEN, kid);
     Q('UPDATE alan_uye SET ekleyen = ? WHERE ekleyen = ?').run(SILINEN, kid);
     Q('UPDATE gunluk SET kim = ? WHERE kim = ? OR kim = ?').run('silinen-hesap', kid, k.ad);
@@ -1459,7 +1466,9 @@ yol('GET', /^\/api\/hesap\/indir$/, (req, res, p, b, k) => {
     sohbetAlanlari: Q('SELECT a.id, a.ad, u.zaman FROM alan_uye u JOIN alan a ON a.id = u.alan WHERE u.kullanici = ? ORDER BY a.ad').all(k.id)
       .map(x => ({ id: x.id, ad: x.ad, eklenme: new Date(x.zaman).toISOString() })),
     sohbetMesajlari: Q('SELECT a.ad AS alan, kn.ad AS kanal, m.metin, m.zaman, m.duzenlendi FROM mesaj m JOIN kanal kn ON kn.id = m.kanal JOIN alan a ON a.id = kn.alan WHERE m.kullanici = ? ORDER BY m.id DESC LIMIT 50000').all(k.id)
-      .map(x => ({ alan: x.alan, kanal: x.kanal, metin: x.metin, zaman: new Date(x.zaman).toISOString(), duzenlendi: x.duzenlendi ? new Date(x.duzenlendi).toISOString() : null }))
+      .map(x => ({ alan: x.alan, kanal: x.kanal, metin: x.metin, zaman: new Date(x.zaman).toISOString(), duzenlendi: x.duzenlendi ? new Date(x.duzenlendi).toISOString() : null })),
+    sohbetTepkileri: Q('SELECT a.ad AS alan, kn.ad AS kanal, t.mesaj, t.emoji, t.zaman FROM tepki t JOIN mesaj m ON m.id = t.mesaj JOIN kanal kn ON kn.id = m.kanal JOIN alan a ON a.id = kn.alan WHERE t.kullanici = ? ORDER BY t.zaman DESC LIMIT 50000').all(k.id)
+      .map(x => ({ alan: x.alan, kanal: x.kanal, mesaj: x.mesaj, tepki: x.emoji, zaman: new Date(x.zaman).toISOString() }))
   };
   gunluk('veri-indirildi', k.id, ipOf(req));
   json(res, 200, veri, { 'Content-Disposition': 'attachment; filename="white-note-verilerim.json"' });
@@ -1789,11 +1798,12 @@ yol('POST', new RegExp('^/api/ekip/' + EKIP + '/ses$'), (req, res, p, b, k) => {
   if (b.eylem === 'katil') {
     if (!oda) sesOdalari.set(p[1], oda = new Map());
     if (!oda.has(sekme) && oda.size >= SES_MAX) return hata(res, 409, 'Sesli oda dolu (en fazla ' + SES_MAX + ' kişi).');
-    oda.set(sekme, { kid: k.id, gorunen: String(k.gorunen || k.ad || '').slice(0, 60), sustu: !!b.sustu, at: Date.now() });
+    oda.set(sekme, { kid: k.id, gorunen: String(k.gorunen || k.ad || '').slice(0, 60), sustu: !!b.sustu, sagir: !!b.sagir, at: Date.now() });
   } else if (b.eylem === 'durum') {
     const x = oda && oda.get(sekme);
     if (!x || x.kid !== k.id) return hata(res, 409, 'Sesli odada değilsin.');
     x.sustu = !!b.sustu;
+    x.sagir = !!b.sagir;
   } else return hata(res, 400, 'Geçersiz istek.');
   yayinla(p[1], 'ses', sesPaket(p[1]));
   json(res, 200, sesPaket(p[1]));
@@ -1833,9 +1843,27 @@ function alanBul(res, alan, k, yonetim) {   // üye değilse 404; yönetim isten
 const mesajMetni = s => String(s == null ? '' : s).replace(/\r\n?/g, '\n')
   .replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g, ' ')
   .replace(/[ \t]+\n/g, '\n').replace(/\n{4,}/g, '\n\n\n').trim();
-const mesajDisa = m => ({ id: m.id, kanal: m.kanal, kid: m.kullanici, ad: m.ad || '', gorunen: m.gorunen || (m.kullanici === SILINEN ? 'Silinmiş hesap' : 'Ayrılan kişi'),
-  metin: m.metin, zaman: m.zaman, duzenlendi: m.duzenlendi || 0 });
-const MESAJ_SEC = 'SELECT m.*, k.ad, k.gorunen FROM mesaj m LEFT JOIN kullanici k ON k.id = m.kullanici';
+const kisiAdi = (kid, gorunen) => gorunen || (kid === SILINEN ? 'Silinmiş hesap' : 'Ayrılan kişi');
+const mesajDisa = m => ({ id: m.id, kanal: m.kanal, kid: m.kullanici, ad: m.ad || '', gorunen: kisiAdi(m.kullanici, m.gorunen),
+  metin: m.metin, zaman: m.zaman, duzenlendi: m.duzenlendi || 0, sabit: m.sabit || 0, tepkiler: m.tepkiler || {},
+  yanit: m.yanit ? (m.y_kid ? { id: m.yanit, kid: m.y_kid, gorunen: kisiAdi(m.y_kid, m.y_gorunen), metin: String(m.y_metin || '').slice(0, 160) } : { id: m.yanit, silindi: true }) : null });
+const MESAJ_SEC = 'SELECT m.*, k.ad, k.gorunen, y.kullanici AS y_kid, y.metin AS y_metin, yk.gorunen AS y_gorunen FROM mesaj m ' +
+  'LEFT JOIN kullanici k ON k.id = m.kullanici LEFT JOIN mesaj y ON y.id = m.yanit LEFT JOIN kullanici yk ON yk.id = y.kullanici';
+/* Tepkiler: sabit bir emoji listesinden; mesaj başına { emoji: [kişi, …] } */
+const TEPKILER = ['👍', '❤️', '😂', '😮', '😢', '🎉', '✅', '👀'];
+function tepkiEkle(L) {
+  if (!L.length) return L;
+  const ids = L.map(m => m.id), by = new Map();
+  for (const t of Q('SELECT mesaj, kullanici, emoji FROM tepki WHERE mesaj IN (' + ids.map(() => '?').join(',') + ') ORDER BY zaman').all(...ids)) {
+    let o = by.get(t.mesaj);
+    if (!o) by.set(t.mesaj, o = {});
+    (o[t.emoji] || (o[t.emoji] = [])).push(t.kullanici);
+  }
+  for (const m of L) m.tepkiler = by.get(m.id) || {};
+  return L;
+}
+const mesajTek = id => { const r = Q(MESAJ_SEC + ' WHERE m.id = ?').get(id); return r ? mesajDisa(tepkiEkle([r])[0]) : null; };
+const SABIT_MAX = 50;
 function alanCevrimici(alan) { const set = alanAkislari.get(alan); return set ? [...new Set([...set].map(d => d.kid))] : []; }
 function alanPaket(a, k) {
   const kanallar = Q('SELECT kn.id, kn.ad, kn.tur, (SELECT MAX(m.id) FROM mesaj m WHERE m.kanal = kn.id) AS son FROM kanal kn WHERE kn.alan = ? ORDER BY kn.sira, kn.olusturma').all(a.id);
@@ -1871,10 +1899,14 @@ function alanAkisKapat(kosul) {
    arasındaki bağlantı teklifini / cevabını iletir (ekibin sesli odası gibi). Oda bellekte durur, kanal başına en fazla SES_MAX
    sekme. Bir sekme aynı anda tek sesli kanalda olur. Sekme, kişinin o alandaki açık canlı bağlantısına (akis?sekme=) ait
    olmalı; bağlantı kapanınca (sekme kapandı, alandan çıkarıldı, oturum kapandı) kanaldan kendiliğinden çıkar. */
-const alanSesOdalari = new Map();   // kanal -> { alan, oda: Map<sekme, { kid, gorunen, sustu, at }> }
-function alanSesPaket(alan) {   // { kanal: [{ sekme, kid, gorunen, sustu, at }] }
+const alanSesOdalari = new Map();   // kanal -> { alan, oda: Map<sekme, { kid, gorunen, sustu, sagir, yonSustu, at }> }
+const alanSesSusturulan = new Map();   // kanal -> Set<kişi>: alanın yöneticisi herkes için susturdu (kanaldan çıkıp girse de sürer)
+const alanSesAtilan = new Map();   // 'kanal:kişi' -> bu zamana kadar o kanala giremez (yönetici çıkardı)
+setInterval(() => { const s = Date.now(); for (const [x, t] of alanSesAtilan) if (t < s) alanSesAtilan.delete(x); }, 600000).unref();
+const ATILMA_SURE = 2 * 60000;
+function alanSesPaket(alan) {   // { kanal: [{ sekme, kid, gorunen, sustu, sagir, yonSustu, at }] }
   const out = {};
-  for (const [kn, x] of alanSesOdalari) if (x.alan === alan) out[kn] = [...x.oda].map(([sekme, y]) => ({ sekme, kid: y.kid, gorunen: y.gorunen, sustu: y.sustu, at: y.at }));
+  for (const [kn, x] of alanSesOdalari) if (x.alan === alan) out[kn] = [...x.oda].map(([sekme, y]) => ({ sekme, kid: y.kid, gorunen: y.gorunen, sustu: y.sustu, sagir: !!y.sagir, yonSustu: !!y.yonSustu, at: y.at }));
   return out;
 }
 function alanSekmeAkisi(alan, sekme, kid) {   // bu sekmenin bu alandaki açık canlı bağlantısı (kid verilirse o kişinin olmalı)
@@ -2006,6 +2038,7 @@ yol('POST', new RegExp('^/api/alan/' + ALAN + '/kanal/' + ALAN + '$'), (req, res
   if (b.sil === true) {
     if (kn.tur !== 'ses' && Q("SELECT COUNT(*) AS n FROM kanal WHERE alan = ? AND tur <> 'ses'").get(a.id).n <= 1) return hata(res, 400, 'Alanın son yazılı kanalı silinemez.');
     Q('DELETE FROM kanal WHERE id = ?').run(kn.id);   // mesajları da silinir
+    alanSesSusturulan.delete(kn.id);
     if (alanSesOdalari.delete(kn.id)) alanYayinla(a.id, 'ses', alanSesPaket(a.id));   // içindekiler sesten düşer
     gunluk('alan-kanal-silindi', k.id, ipOf(req), a.ad + ' · ' + (kn.tur === 'ses' ? 'sesli ' : '#') + kn.ad);
   } else {
@@ -2024,7 +2057,30 @@ yol('GET', new RegExp('^/api/alan/' + ALAN + '/kanal/' + ALAN + '/mesaj$'), (req
   const once = Math.floor(+url.searchParams.get('once')) || 0;
   const L = Q(MESAJ_SEC + ' WHERE m.kanal = ?' + (once > 0 ? ' AND m.id < ?' : '') + ' ORDER BY m.id DESC LIMIT ' + (MESAJ_SAYFA + 1))
     .all(...(once > 0 ? [p[2], once] : [p[2]]));
-  json(res, 200, { mesajlar: L.slice(0, MESAJ_SAYFA).map(mesajDisa).reverse(), dahaVar: L.length > MESAJ_SAYFA });
+  json(res, 200, { mesajlar: tepkiEkle(L.slice(0, MESAJ_SAYFA)).map(mesajDisa).reverse(), dahaVar: L.length > MESAJ_SAYFA });
+});
+/* Kanalın sabitlenmiş mesajları (en son sabitlenen üstte) */
+yol('GET', new RegExp('^/api/alan/' + ALAN + '/kanal/' + ALAN + '/sabit$'), (req, res, p, b, k) => {
+  const a = alanBul(res, p[1], k);
+  if (!a) return;
+  if (!Q('SELECT 1 FROM kanal WHERE id = ? AND alan = ?').get(p[2], a.id)) return hata(res, 404, 'Bu kanal artık yok.');
+  const L = Q(MESAJ_SEC + ' WHERE m.kanal = ? AND m.sabit > 0 ORDER BY m.sabit DESC LIMIT ' + SABIT_MAX).all(p[2]);
+  json(res, 200, { mesajlar: tepkiEkle(L).map(mesajDisa) });
+});
+/* "Yazıyor": alanın akışına kısa bir haber (kişi başı 2,5 sn'de bir). Hiçbir yere kaydedilmez. */
+const yaziyorSon = new Map();   // 'kişi:kanal' -> son haber zamanı
+setInterval(() => { const s = Date.now(); for (const [x, t] of yaziyorSon) if (s - t > 60000) yaziyorSon.delete(x); }, 300000).unref();
+yol('POST', new RegExp('^/api/alan/' + ALAN + '/kanal/' + ALAN + '/yaziyor$'), (req, res, p, b, k) => {
+  const a = alanBul(res, p[1], k);
+  if (!a) return;
+  const kn = Q('SELECT tur FROM kanal WHERE id = ? AND alan = ?').get(p[2], a.id);
+  if (!kn || kn.tur === 'ses') return hata(res, 404, 'Bu kanal artık yok.');
+  const anahtar = k.id + ':' + p[2], s = Date.now();
+  if (s - (yaziyorSon.get(anahtar) || 0) >= 2500) {
+    yaziyorSon.set(anahtar, s);
+    alanYayinla(a.id, 'yaziyor', { kanal: p[2], kid: k.id, gorunen: String(k.gorunen || k.ad || '').slice(0, 60) });
+  }
+  json(res, 200, { tamam: true });
 });
 yol('POST', new RegExp('^/api/alan/' + ALAN + '/kanal/' + ALAN + '/mesaj$'), (req, res, p, b, k) => {
   const a = alanBul(res, p[1], k);
@@ -2036,8 +2092,10 @@ yol('POST', new RegExp('^/api/alan/' + ALAN + '/kanal/' + ALAN + '/mesaj$'), (re
   if (!m) return hata(res, 400, 'Mesaj boş.');
   if (m.length > MESAJ_MAX) return hata(res, 400, 'Mesaj en fazla ' + MESAJ_MAX + ' karakter olabilir.');
   if (mesajSiniri(k.id)) return hata(res, 429, 'Çok hızlı yazıyorsun; biraz bekleyip yeniden gönder.');
-  const r = Q('INSERT INTO mesaj (kanal, kullanici, metin, zaman) VALUES (?, ?, ?, ?)').run(p[2], k.id, m, Date.now());
-  const x = mesajDisa(Q(MESAJ_SEC + ' WHERE m.id = ?').get(Number(r.lastInsertRowid)));
+  const yanit = Number.isSafeInteger(+b.yanit) && +b.yanit > 0 && Q('SELECT 1 FROM mesaj WHERE id = ? AND kanal = ?').get(+b.yanit, p[2]) ? +b.yanit : null;
+  const r = Q('INSERT INTO mesaj (kanal, kullanici, metin, zaman, yanit) VALUES (?, ?, ?, ?, ?)').run(p[2], k.id, m, Date.now(), yanit);
+  const x = mesajTek(Number(r.lastInsertRowid));
+  yaziyorSon.delete(k.id + ':' + p[2]);
   alanYayinla(a.id, 'mesaj', x);
   json(res, 200, { mesaj: x });
 });
@@ -2054,12 +2112,29 @@ yol('POST', new RegExp('^/api/alan/' + ALAN + '/mesaj/(\\d{1,15})$'), (req, res,
     alanYayinla(a.id, 'mesaj-silindi', { id: m.id, kanal: m.kanal });
     return json(res, 200, { tamam: true });
   }
+  if (typeof b.tepki === 'string') {   // tepki ver / geri al
+    if (!TEPKILER.includes(b.tepki)) return hata(res, 400, 'Bu tepki kullanılamaz.');
+    const var_ = Q('SELECT 1 FROM tepki WHERE mesaj = ? AND kullanici = ? AND emoji = ?').get(m.id, k.id, b.tepki);
+    if (var_) Q('DELETE FROM tepki WHERE mesaj = ? AND kullanici = ? AND emoji = ?').run(m.id, k.id, b.tepki);
+    else Q('INSERT INTO tepki VALUES (?, ?, ?, ?)').run(m.id, k.id, b.tepki, Date.now());
+    const x = mesajTek(m.id);
+    alanYayinla(a.id, 'mesaj-degisti', x);
+    return json(res, 200, { mesaj: x });
+  }
+  if (typeof b.sabit === 'boolean') {   // sabitle / sabitlemeyi kaldır (yönetici)
+    if (!alanYonetir(a, k)) return hata(res, 403, 'Mesajı yalnız alanın yöneticisi sabitleyebilir.');
+    if (b.sabit && !m.sabit && Q('SELECT COUNT(*) AS n FROM mesaj WHERE kanal = ? AND sabit > 0').get(m.kanal).n >= SABIT_MAX) return hata(res, 400, 'Bir kanalda en fazla ' + SABIT_MAX + ' sabit mesaj olabilir.');
+    Q('UPDATE mesaj SET sabit = ? WHERE id = ?').run(b.sabit ? (m.sabit || Date.now()) : 0, m.id);
+    const x = mesajTek(m.id);
+    alanYayinla(a.id, 'mesaj-degisti', x);
+    return json(res, 200, { mesaj: x });
+  }
   if (m.kullanici !== k.id) return hata(res, 403, 'Yalnız kendi mesajını düzenleyebilirsin.');
   const yeni = mesajMetni(b.metin);
   if (!yeni) return hata(res, 400, 'Mesaj boş.');
   if (yeni.length > MESAJ_MAX) return hata(res, 400, 'Mesaj en fazla ' + MESAJ_MAX + ' karakter olabilir.');
   Q('UPDATE mesaj SET metin = ?, duzenlendi = ? WHERE id = ?').run(yeni, Date.now(), m.id);
-  const x = mesajDisa(Q(MESAJ_SEC + ' WHERE m.id = ?').get(m.id));
+  const x = mesajTek(m.id);
   alanYayinla(a.id, 'mesaj-degisti', x);
   json(res, 200, { mesaj: x });
 });
@@ -2090,6 +2165,7 @@ yol('GET', new RegExp('^/api/alan/' + ALAN + '/akis$'), (req, res, p, b, k, rol,
 yol('POST', new RegExp('^/api/alan/' + ALAN + '/kanal/' + ALAN + '/ses$'), (req, res, p, b, k) => {
   const a = alanBul(res, p[1], k);
   if (!a) return;
+  if (b.eylem === 'yon') return alanSesYonet(req, res, a, p[2], b, k);
   const sekme = String(b.sekme || '');
   if (!SEKME_RE.test(sekme) || !alanSekmeAkisi(a.id, sekme, k.id)) return hata(res, 409, 'Sunucuyla canlı bağlantı yok; bağlantı gelince yeniden dene.');
   if (b.eylem === 'ayril') { alanSesCik(sekme); return json(res, 200, { ses: alanSesPaket(a.id) }); }
@@ -2098,6 +2174,8 @@ yol('POST', new RegExp('^/api/alan/' + ALAN + '/kanal/' + ALAN + '/ses$'), (req,
   if (kn.tur !== 'ses') return hata(res, 400, 'Bu kanal sesli değil.');
   let x = alanSesOdalari.get(kn.id);
   if (b.eylem === 'katil') {
+    const atildi = alanSesAtilan.get(kn.id + ':' + k.id) || 0;
+    if (atildi > Date.now()) return hata(res, 403, 'Alanın yöneticisi seni bu sesli kanaldan çıkardı; ' + Math.ceil((atildi - Date.now()) / 60000) + ' dakika sonra yeniden girebilirsin.');
     if (!x || !x.oda.has(sekme)) {
       if (x && x.oda.size >= SES_MAX) return hata(res, 409, 'Sesli kanal dolu (en fazla ' + SES_MAX + ' kişi).');
       alanSesCik(sekme);
@@ -2105,15 +2183,50 @@ yol('POST', new RegExp('^/api/alan/' + ALAN + '/kanal/' + ALAN + '/ses$'), (req,
       if (!x) alanSesOdalari.set(kn.id, x = { alan: a.id, oda: new Map() });
     }
     const once = x.oda.get(sekme);
-    x.oda.set(sekme, { kid: k.id, gorunen: String(k.gorunen || k.ad || '').slice(0, 60), sustu: !!b.sustu, at: once ? once.at : Date.now() });
+    x.oda.set(sekme, { kid: k.id, gorunen: String(k.gorunen || k.ad || '').slice(0, 60), sustu: !!b.sustu, sagir: !!b.sagir,
+      yonSustu: !!(alanSesSusturulan.get(kn.id) || new Set()).has(k.id), at: once ? once.at : Date.now() });
   } else if (b.eylem === 'durum') {
     const y = x && x.oda.get(sekme);
     if (!y || y.kid !== k.id) return hata(res, 409, 'Bu sesli kanalda değilsin.');
     y.sustu = !!b.sustu;
+    y.sagir = !!b.sagir;
   } else return hata(res, 400, 'Geçersiz istek.');
   alanYayinla(a.id, 'ses', alanSesPaket(a.id));
   json(res, 200, { ses: alanSesPaket(a.id) });
 });
+/* Alanın yöneticisi sesli kanaldaki birini herkes için susturur / susturmayı kaldırır ya da kanaldan çıkarır.
+   Susturulan kişinin mikrofonu kendi tarayıcısında kapanır, diğerleri de onun sesini çalmaz; kanaldan çıkıp girse de sürer.
+   Çıkarılan kişi ATILMA_SURE boyunca o kanala yeniden giremez. Kendine yapılamaz. */
+function alanSesYonet(req, res, a, kanal, b, k) {
+  if (!alanYonetir(a, k)) return hata(res, 403, 'Bunu yalnız alanın yöneticisi yapabilir.');
+  const kn = Q("SELECT * FROM kanal WHERE id = ? AND alan = ? AND tur = 'ses'").get(kanal, a.id);
+  if (!kn) return hata(res, 404, 'Bu sesli kanal artık yok.');
+  const x = alanSesOdalari.get(kn.id), hedef = String(b.hedef || '');
+  const y = x && SEKME_RE.test(hedef) ? x.oda.get(hedef) : null;
+  if (!y) return hata(res, 404, 'Bu kişi artık bu sesli kanalda değil.');
+  if (y.kid === k.id) return hata(res, 400, 'Bunu kendine yapamazsın.');
+  const ayrinti = a.ad + ' · ' + kn.ad + ' · ' + (k.gorunen || k.ad);
+  if (b.islem === 'sustur' || b.islem === 'ac') {
+    const S = alanSesSusturulan.get(kn.id) || new Set();
+    if (b.islem === 'sustur') S.add(y.kid); else S.delete(y.kid);
+    if (S.size) alanSesSusturulan.set(kn.id, S); else alanSesSusturulan.delete(kn.id);
+    for (const z of x.oda.values()) if (z.kid === y.kid) z.yonSustu = b.islem === 'sustur';
+    gunluk(b.islem === 'sustur' ? 'alan-ses-susturuldu' : 'alan-ses-susturma-kalkti', y.kid, ipOf(req), ayrinti);
+  } else if (b.islem === 'cikar') {
+    alanSesAtilan.set(kn.id + ':' + y.kid, Date.now() + ATILMA_SURE);
+    const haber = 'event: ses-atildi\ndata: ' + JSON.stringify({ kanal: kn.id, kanalAd: kn.ad, kim: String(k.gorunen || k.ad || ''), dk: ATILMA_SURE / 60000 }) + '\n\n';
+    for (const [s2, z] of [...x.oda]) {
+      if (z.kid !== y.kid) continue;
+      x.oda.delete(s2);
+      const d = alanSekmeAkisi(a.id, s2);
+      if (d) { try { d.res.write(haber); } catch (e) {} }   // önce kendisine: yeniden girmeye çalışmasın
+    }
+    if (!x.oda.size) alanSesOdalari.delete(kn.id);
+    gunluk('alan-ses-cikarildi', y.kid, ipOf(req), ayrinti);
+  } else return hata(res, 400, 'Geçersiz istek.');
+  alanYayinla(a.id, 'ses', alanSesPaket(a.id));
+  json(res, 200, { ses: alanSesPaket(a.id) });
+}
 /* Sinyal: aynı sesli kanaldaki iki sekme arasında bağlantı teklifi ya da cevabı (SDP) yalnız hedef sekmeye iletilir. */
 yol('POST', new RegExp('^/api/alan/' + ALAN + '/ses/sinyal$'), (req, res, p, b, k) => {
   const a = alanBul(res, p[1], k);
@@ -2324,7 +2437,8 @@ const OLAY_GRUPLARI = {
     'totp-acildi', 'totp-kapandi', 'totp-kapatildi', 'kullanici-kapatildi', 'kullanici-acildi', 'eposta-dogrulandi', 'eposta-kaldirildi', 'eposta-yonetici',
     'kurtarma-kullanildi', 'kurtarma-yenilendi', 'oturum-kapatildi', 'acil-oturumlar-kapandi',
     'veri-indirildi', 'hesap-silme-istegi', 'hesap-silme-iptal', 'hesap-silindi', 'hesap-silindi-yonetici', 'gorunen-degisti', 'sifre-degissin', 'sifre-degissin-kaldirildi'],
-  ekip: ['ekip-kuruldu', 'katildi', 'davet', 'davet-iptal', 'uye-degisti', 'sahip-devredildi', 'ekip-silindi', 'alan-kuruldu', 'alan-silindi', 'alan-kurucu-degisti'],
+  ekip: ['ekip-kuruldu', 'katildi', 'davet', 'davet-iptal', 'uye-degisti', 'sahip-devredildi', 'ekip-silindi', 'alan-kuruldu', 'alan-silindi', 'alan-kurucu-degisti',
+    'alan-ses-susturuldu', 'alan-ses-susturma-kalkti', 'alan-ses-cikarildi'],
   yonetim: ['yonetim-onay', 'yonetim-onay-hatali', 'yonetici-yapildi', 'yoneticilik-alindi', 'oturumlar-kapandi', 'engel-kaldirildi', 'eposta-ayar', 'kayit-indirildi', 'ayar-degisti',
     'hesap-silindi-yonetici', 'ekip-silindi', 'alan-kurucu-degisti', 'gorunen-degisti', 'sifre-degissin', 'sifre-degissin-kaldirildi', 'duyuru'],
   eposta: ['eposta-gonderildi', 'eposta-hatasi', 'eposta-test'],

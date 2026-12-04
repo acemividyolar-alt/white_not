@@ -2365,11 +2365,11 @@
   .sh-kanal.yeni { color: var(--ink); font-weight: 700; }
   .sh-kanal.yeni::after { content: ''; margin-left: auto; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
   .sh-kanal-ekle { color: var(--muted); font-size: 0.85rem; }
-  .sh-orta { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  .sh-orta { display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
   .sh-ust { flex: none; display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 1rem; border-bottom: 1px solid var(--line); min-height: 2.6rem; }
   .sh-ust b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sh-ust .link-btn { font-size: 0.8rem; }
-  .sh-mesajlar { flex: 1; min-height: 0; overflow-y: auto; padding: 0.5rem 0.8rem 0.6rem; overscroll-behavior: contain; }
+  .sh-mesajlar { flex: 1; min-height: 0; overflow-y: auto; padding: 0.5rem 0.8rem 0.6rem; overscroll-behavior: contain; position: relative; }
   .sh-daha { display: block; margin: 0.3rem auto 0.6rem; }
   .sh-m { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 0.65rem; padding: 0.12rem 0.4rem; border-radius: var(--r-sm); position: relative; }
   .sh-m.ilk { margin-top: 0.7rem; }
@@ -2386,13 +2386,15 @@
     position: absolute; top: -0.55rem; right: 0.6rem; display: none; gap: 0.1rem; background: var(--paper); border: 1px solid var(--line);
     border-radius: var(--r-sm); padding: 0.1rem; box-shadow: var(--shadow-1); z-index: 1;
   }
-  .sh-m:hover .sh-m-eylem, .sh-m:focus-within .sh-m-eylem, .sh-m.acik .sh-m-eylem { display: flex; }
-  .sh-m-eylem button { border: 0; background: none; font: inherit; font-size: 0.76rem; padding: 0.2rem 0.5rem; cursor: pointer; color: var(--ink-2); border-radius: var(--r-sm); }
+  .sh-m:hover .sh-m-eylem, .sh-m:focus-within .sh-m-eylem, .sh-m.acik .sh-m-eylem, .sh-m.secili .sh-m-eylem { display: flex; }
+  .sh-m-eylem button { display: inline-grid; place-items: center; min-width: 1.9rem; height: 1.8rem; padding: 0 0.3rem; border: 0; background: none; font: inherit; cursor: pointer; color: var(--ink-2); border-radius: var(--r-sm); }
+  .sh-m-eylem button .ico { width: 16px; height: 16px; }
+  .sh-m-eylem button.emoji { font-size: 1.05rem; line-height: 1; }
   .sh-m-eylem button:hover { background: var(--paper-2); }
   .sh-m-eylem button.sil { color: var(--danger); }
   .sh-duz-kutu { min-height: 4.5rem; resize: vertical; font: inherit; }
   .sh-duz-acts { display: flex; gap: 0.4rem; justify-content: flex-end; margin: 0.35rem 0 0.3rem; }
-  .sh-yaz { flex: none; display: flex; gap: 0.5rem; align-items: flex-end; padding: 0.6rem 0.9rem 0.85rem; border-top: 1px solid var(--line); }
+  .sh-yaz { flex: none; display: flex; gap: 0.5rem; align-items: flex-end; padding: 0.6rem 0.9rem 0.2rem; border-top: 1px solid var(--line); position: relative; }
   .sh-yaz textarea { flex: 1; resize: none; min-height: 2.5rem; max-height: 9.5rem; line-height: 1.4; font: inherit; overflow-y: auto; }
   .sh-sag { border-left: 1px solid var(--line); overflow-y: auto; padding: 0.4rem 0.7rem 0.8rem; }
   .sh-uye { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.1rem; min-width: 0; }
@@ -2410,32 +2412,213 @@
   .sh-bos { color: var(--muted); text-align: center; padding: 2.5rem 1rem; font-size: 0.9rem; line-height: 1.5; }
   .sh-kur { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
   .sh-kur input { flex: 1; min-width: 0; }
-  /* Sesli kanallar: kanal satırı, içindekiler, alttaki "sesli bağlı" çubuğu */
-  .sh-sesli { display: flex; align-items: center; min-width: 0; }
+  /* Sesli kanallar: kanal satırı, içindekiler, alttaki "sesli bağlı" çubuğu.
+     Yöneticinin ad / sil düğmeleri satırın üstüne biner, yer kaplamaz: üzerine gelince kişi sayısı kaymaz. */
+  .sh-sesli { display: flex; align-items: center; min-width: 0; position: relative; }
   .sh-sesli .sh-kanal { flex: 1; }
   .sh-kanal .kare .ico { width: 15px; height: 15px; vertical-align: -3px; }
   .sh-sesli.benim .sh-kanal { color: var(--green); font-weight: 650; }
   .sh-sesli-say { margin-left: auto; font-size: 0.72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .sh-sesli-yon { display: none; flex: none; }
-  .sh-sesli:hover .sh-sesli-yon, .sh-sesli:focus-within .sh-sesli-yon { display: flex; }
+  .sh-sesli-yon {
+    position: absolute; right: 0.15rem; top: 50%; transform: translateY(-50%); display: flex; background: var(--paper-2);
+    border-radius: var(--r-sm); opacity: 0; pointer-events: none;
+  }
+  .sh-sesli:hover .sh-sesli-yon, .sh-sesli:focus-within .sh-sesli-yon { opacity: 1; pointer-events: auto; }
   .sh-sesli-yon .sh-x { font-size: 0.85rem; padding: 0.2rem 0.3rem; }
-  .sh-ses-liste { list-style: none; margin: 0 0 0.35rem; padding: 0 0 0 1.55rem; display: grid; gap: 0.15rem; }
-  .sh-ses-liste .ses-kisi { min-height: 24px; font-size: 0.82rem; gap: 0.4rem; }
+  .sh-ses-liste { list-style: none; margin: 0 0 0.35rem; padding: 0 0 0 1.15rem; display: grid; gap: 0.05rem; }
+  .sh-ses-liste .ses-kisi { min-height: 26px; font-size: 0.82rem; gap: 0.25rem; }
   .sh-ses-liste .av, .sh-ses-av .av { width: 22px; height: 22px; font-size: 0.6rem; }
-  .sh-ses-liste .ses-durum .ico { width: 13px; height: 13px; }
+  .ses-kisi-btn {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.45rem; border: 0; background: none; color: inherit; font: inherit;
+    padding: 0.15rem 0.3rem; border-radius: var(--r-sm); cursor: pointer; text-align: left;
+  }
+  .ses-kisi-btn:hover { background: var(--paper); }
+  .ses-panel .ses-kisi-btn:hover { background: var(--paper-2); }
+  .ses-isaretler { display: inline-flex; align-items: center; gap: 0.15rem; color: var(--muted); flex: none; }
+  .ses-isaretler .ico { width: 13px; height: 13px; display: block; }
+  .ses-isaretler .yon { color: var(--danger); }
   .sh-ses-not { color: var(--muted); font-size: 0.72rem; line-height: 1.45; margin: 0.4rem 0.5rem 0; }
-  .sh-ses-cubuk { flex: none; display: flex; align-items: center; gap: 0.5rem 0.65rem; flex-wrap: wrap; padding: 0.5rem 0.9rem; border-top: 1px solid var(--line); background: var(--green-soft); }
+  /* Bağlantı çubuğu tek satır: bilgi esner, düğmeler hep aynı yerde (sustur / hoparlör / ayarlar / ayrıl) */
+  .sh-ses-cubuk {
+    flex: none; display: flex; align-items: center; gap: 0.5rem; min-height: 3.2rem; padding: 0.4rem 0.7rem 0.4rem 0.9rem;
+    border-top: 1px solid var(--line); background: var(--green-soft);
+  }
   .sh-ses-cubuk[hidden] { display: none; }
-  .sh-ses-ico { color: var(--green); display: inline-flex; }
+  .sh-ses-ico { color: var(--green); display: inline-flex; flex: none; }
   .sh-ses-ico .ico { width: 18px; height: 18px; }
-  .sh-ses-bilgi { display: flex; flex-direction: column; min-width: 0; flex: 1 1 8rem; }
-  .sh-ses-bilgi b { font-size: 0.85rem; color: var(--green); }
+  .sh-ses-bilgi { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+  .sh-ses-bilgi b { font-size: 0.85rem; color: var(--green); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sh-ses-bilgi small { font-size: 0.74rem; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .sh-ses-kisiler { display: flex; gap: 0.3rem; flex-wrap: wrap; }
-  .sh-ses-av { min-height: 0; }
-  .sh-ses-cubuk .modal-btn { padding-top: 0.3rem; padding-bottom: 0.3rem; }
+  .sh-ses-bilgi small.kotu { color: var(--danger); }
+  .sh-ses-kisiler { display: flex; align-items: center; flex: none; padding-left: 6px; }
+  .sh-ses-av { border: 0; background: none; padding: 0; margin-left: -6px; border-radius: 50%; cursor: pointer; display: inline-flex; }
+  .sh-ses-av .av { box-shadow: 0 0 0 2px var(--green-soft); transition: box-shadow 0.12s; }
+  .sh-ses-av.konusuyor .av { box-shadow: 0 0 0 2px var(--green-soft), 0 0 0 4px var(--green); }
+  .sh-ses-fazla {
+    margin-left: -6px; width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 0.6rem;
+    font-weight: 700; background: var(--paper); color: var(--ink-2); box-shadow: 0 0 0 2px var(--green-soft);
+  }
+  .sh-ses-dugmeler { display: flex; align-items: center; gap: 0.3rem; flex: none; }
   .sh-btn.sesli .team-ico { color: var(--green); }
-  @media (hover: none) { .sh-sesli-yon { display: flex; } }
+  /* Sesli odaların ortak düğmeleri: yalnız simge (sustur, hoparlör, ayarlar, ayrıl) ve bas-konuş */
+  .ses-ikon-btn {
+    flex: none; width: 2.2rem; height: 2.2rem; display: inline-grid; place-items: center; padding: 0; border: 1px solid var(--line-2);
+    border-radius: var(--r-sm); background: var(--paper); color: var(--ink-2); cursor: pointer;
+  }
+  .ses-ikon-btn .ico { width: 18px; height: 18px; }
+  .ses-ikon-btn:hover:not(:disabled) { background: var(--paper-2); color: var(--ink); }
+  .ses-ikon-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .ses-ikon-btn.kapali { color: var(--danger); background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 40%, var(--line-2)); }
+  .ses-ikon-btn.kapali:hover:not(:disabled) { color: var(--danger); background: var(--danger-soft); }
+  .ses-ikon-btn.ayril { color: #fff; background: var(--danger); border-color: var(--danger); }
+  .ses-ikon-btn.ayril:hover:not(:disabled) { color: #fff; background: var(--danger); filter: brightness(1.1); }
+  .ses-konus {
+    flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; height: 2.2rem; padding: 0 0.75rem;
+    border: 1px solid var(--line-2); border-radius: var(--r-sm); background: var(--paper); color: var(--ink-2); font: inherit; font-size: 0.8rem;
+    font-weight: 650; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  }
+  .ses-konus .ico { width: 16px; height: 16px; }
+  .ses-konus.basili { background: var(--green); border-color: var(--green); color: #fff; }
+  @media (hover: none) {
+    .sh-sesli-yon { position: static; transform: none; opacity: 1; pointer-events: auto; background: none; }
+    /* Dokunmatik: mesaja dokununca eylemler mesajın altında açılır (alttaki mesajın üstüne binmez) */
+    .sh-m.acik .sh-m-eylem, .sh-m.secili .sh-m-eylem { position: static; grid-column: 2; justify-self: start; margin: 0.3rem 0 0.15rem; box-shadow: none; flex-wrap: wrap; }
+  }
+
+  /* Mesajlar: gün ayracı, "yeni mesajlar" çizgisi, anılma, yanıt, tepkiler, biçim, sabitler, yazıyor, yanıt çubuğu, kişi önerisi */
+  .sh-gun { display: flex; align-items: center; gap: 0.6rem; margin: 0.9rem 0.4rem 0.1rem; color: var(--muted); font-size: 0.72rem; font-weight: 650; }
+  .sh-gun::before, .sh-gun::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+  .sh-yeni-cizgi { display: flex; align-items: center; gap: 0.5rem; margin: 0.6rem 0.4rem 0; color: var(--danger); font-size: 0.7rem; font-weight: 700; }
+  .sh-yeni-cizgi::before { content: ''; flex: 1; height: 1px; background: var(--danger); opacity: 0.6; }
+  .sh-m.bahsetti { background: color-mix(in srgb, var(--accent) 9%, transparent); box-shadow: inset 2px 0 0 var(--accent); }
+  .sh-m.bahsetti:hover, .sh-m.bahsetti.acik { background: color-mix(in srgb, var(--accent) 15%, transparent); }
+  .sh-m.parla { animation: shParla 1.8s ease-out; }
+  @keyframes shParla { from { background: color-mix(in srgb, var(--accent) 30%, transparent); } }
+  .sh-m.yanitli > .av { grid-row: 2 / span 2; }
+  .sh-yanit-alinti {
+    grid-column: 2; display: flex; align-items: center; gap: 0.35rem; min-width: 0; border: 0; background: none; padding: 0.1rem 0 0.15rem;
+    font: inherit; font-size: 0.78rem; color: var(--muted); cursor: pointer; text-align: left; position: relative;
+  }
+  .sh-yanit-alinti::before {
+    content: ''; position: absolute; left: calc(-17px - 0.65rem + 1px); top: 50%; width: calc(17px + 0.65rem - 6px); height: 0.55rem;
+    border-left: 2px solid var(--line-2); border-top: 2px solid var(--line-2); border-top-left-radius: 6px;
+  }
+  .sh-yanit-alinti b { color: var(--ink-2); font-weight: 650; white-space: nowrap; }
+  .sh-yanit-alinti .metin { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .sh-yanit-alinti:hover .metin { color: var(--ink); }
+  .sh-yanit-alinti .av { width: 16px; height: 16px; font-size: 0.5rem; }
+  .sh-yanit-alinti.silindi { cursor: default; font-style: italic; }
+  .sh-tepkiler { grid-column: 2; display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.25rem 0 0.1rem; }
+  .sh-tepki {
+    display: inline-flex; align-items: center; gap: 0.3rem; border: 1px solid var(--line); background: var(--paper-2); border-radius: 999px;
+    padding: 0.05rem 0.5rem; font: inherit; font-size: 0.8rem; cursor: pointer; color: var(--ink-2); line-height: 1.55;
+  }
+  .sh-tepki:hover { border-color: var(--line-2); }
+  .sh-tepki.ben { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); background: var(--accent-soft); color: var(--ink); }
+  .sh-tepki span { font-variant-numeric: tabular-nums; font-weight: 650; font-size: 0.74rem; }
+  .sh-anma { color: var(--accent); background: var(--accent-soft); border-radius: 4px; padding: 0 0.15rem; font-weight: 600; }
+  .sh-anma.ben { color: var(--ink); background: color-mix(in srgb, var(--accent) 30%, transparent); }
+  .sh-kod { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85em; background: var(--paper-2); border: 1px solid var(--line); border-radius: 4px; padding: 0.05rem 0.3rem; }
+  .sh-kod-blok {
+    display: block; margin: 0.3rem 0; padding: 0.5rem 0.65rem; background: var(--paper-2); border: 1px solid var(--line); border-radius: var(--r-sm);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem; line-height: 1.45; white-space: pre-wrap; overflow-x: auto;
+  }
+  .sh-sabit-isaret { display: inline-flex; vertical-align: -2px; margin-left: 0.35rem; color: var(--muted); }
+  .sh-sabit-isaret .ico { width: 13px; height: 13px; }
+  .sh-ust-dugme {
+    flex: none; display: inline-flex; align-items: center; gap: 0.3rem; border: 0; background: none; color: var(--ink-2); font: inherit;
+    font-size: 0.8rem; padding: 0.3rem 0.45rem; border-radius: var(--r-sm); cursor: pointer;
+  }
+  .sh-ust-dugme:hover, .sh-ust-dugme[aria-expanded="true"] { background: var(--paper-2); color: var(--ink); }
+  .sh-ust-dugme.tehlike:hover { color: var(--danger); background: var(--danger-soft); }
+  .sh-ust-dugme .ico { width: 15px; height: 15px; }
+  .sh-sabit-panel {
+    position: absolute; top: 2.75rem; right: 0.8rem; z-index: 6; width: min(400px, calc(100% - 1.6rem)); max-height: min(60%, 26rem); overflow-y: auto;
+    background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-2); padding: 0.5rem;
+  }
+  .sh-sabit-panel[hidden] { display: none; }
+  .sh-sabit-bas { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); padding: 0.2rem 0.4rem 0.45rem; }
+  .sh-sabit-oge { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 0.45rem 0.55rem; margin-bottom: 0.35rem; }
+  .sh-sabit-oge .ust { display: flex; align-items: baseline; gap: 0.45rem; font-size: 0.76rem; }
+  .sh-sabit-oge .ust b { font-size: 0.84rem; }
+  .sh-sabit-oge .ust time { color: var(--muted); margin-right: auto; }
+  .sh-sabit-oge .ust .link-btn { font-size: 0.76rem; }
+  .sh-sabit-oge .metin { font-size: 0.86rem; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 6.4em; overflow: hidden; margin-top: 0.2rem; }
+  .sh-sabit-panel .sh-bos { padding: 1rem; }
+  .sh-yanit-cubuk {
+    flex: none; display: flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0.7rem 0.3rem 0.9rem; border-top: 1px solid var(--line);
+    background: var(--paper-2); font-size: 0.8rem; color: var(--ink-2);
+  }
+  .sh-yanit-cubuk[hidden] { display: none; }
+  .sh-yanit-cubuk > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sh-yanit-cubuk > .ico { width: 15px; height: 15px; flex: none; color: var(--muted); }
+  .sh-yaziyor { flex: none; height: 1.4rem; padding: 0.05rem 1rem 0.3rem; font-size: 0.74rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sh-yaziyor b { color: var(--ink-2); font-weight: 650; }
+  .sh-anma-liste {
+    position: absolute; left: 0.9rem; right: 0.9rem; bottom: calc(100% - 0.25rem); z-index: 5; background: var(--paper); border: 1px solid var(--line);
+    border-radius: var(--r-lg); box-shadow: var(--shadow-2); padding: 0.3rem; max-height: 14rem; overflow-y: auto;
+  }
+  .sh-anma-liste[hidden] { display: none; }
+  .sh-anma-oge {
+    display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.35rem 0.5rem; border: 0; background: none; border-radius: var(--r-sm);
+    font: inherit; font-size: 0.86rem; text-align: left; cursor: pointer; color: var(--ink);
+  }
+  .sh-anma-oge.sec, .sh-anma-oge:hover { background: var(--accent-soft); }
+  .sh-anma-oge small { color: var(--muted); }
+  .sh-anma-oge .av { width: 22px; height: 22px; font-size: 0.6rem; }
+
+  /* Ses ayarları penceresi ve kişi menüsü (ekibin sesli odası ile sohbet alanlarının sesli kanalları ortak) */
+  #sesAyarModal { z-index: 120; }
+  /* Başlık (kapat düğmesi) yerinde kalır, yalnız ayarlar kayar */
+  .modal.ses-ayar-modal { max-width: 520px; display: flex; flex-direction: column; max-height: calc(100vh - 4rem); max-height: calc(100dvh - 4rem); }
+  .ses-ayar { padding: 0.2rem 1.4rem 1.3rem; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+  .ses-ayar h3 { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); margin: 1rem 0 0.35rem; }
+  .ses-ayar h3:first-child { margin-top: 0.2rem; }
+  .ses-ayar-satir { display: flex; align-items: center; gap: 0.6rem; min-height: 2.1rem; font-size: 0.88rem; padding: 0.15rem 0; }
+  .ses-ayar-satir > span:first-child { flex: 0 0 auto; min-width: 6.2rem; white-space: nowrap; }
+  .ses-ayar-satir > input:is([type="checkbox"], [type="radio"]) + span { flex: 1; min-width: 0; }
+  .ses-ayar-satir small { display: block; color: var(--muted); font-size: 0.75rem; line-height: 1.45; }
+  label.ses-ayar-satir { cursor: pointer; }
+  .ses-ayar input[type="checkbox"], .ses-ayar input[type="radio"] { width: 1.05rem; height: 1.05rem; accent-color: var(--accent); flex: none; margin: 0 0.1rem; align-self: flex-start; margin-top: 0.2rem; }
+  .ses-ayar-not { display: block; color: var(--muted); font-size: 0.75rem; line-height: 1.45; margin: 0.15rem 0 0.3rem; }
+  .ses-secim { width: 100%; }
+  .ses-aralik { flex: 1; min-width: 0; accent-color: var(--accent); }
+  .ses-aralik-deger { flex: none; width: 3.4rem; text-align: right; font-variant-numeric: tabular-nums; font-size: 0.8rem; color: var(--ink-2); }
+  .ses-duzey { position: relative; height: 0.6rem; border-radius: 999px; background: var(--paper-2); border: 1px solid var(--line); overflow: hidden; margin: 0.4rem 0 0.25rem; }
+  .ses-duzey i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--muted); border-radius: 999px; transition: width 0.06s linear; }
+  .ses-duzey.acik i { background: var(--green); }
+  .ses-duzey b { position: absolute; top: -1px; bottom: -1px; width: 2px; margin-left: -1px; background: var(--danger); }
+  .ses-tus { font: inherit; font-size: 0.8rem; font-weight: 650; padding: 0.3rem 0.65rem; border: 1px solid var(--line-2); border-radius: var(--r-sm); background: var(--paper-2); color: var(--ink); cursor: pointer; min-width: 6rem; margin-left: auto; }
+  .ses-tus.bekliyor { border-color: var(--accent); color: var(--accent); }
+  .ses-ayar-alt { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; margin-top: 0.35rem; }
+  .ses-ayar-alt .modal-btn { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .ses-ayar-alt .modal-btn .ico { width: 16px; height: 16px; }
+  .ses-ayar-alt .ses-ayar-not { margin: 0; flex: 1; }
+  .ses-kisi-menu {
+    position: fixed; z-index: 140; width: min(264px, calc(100vw - 1rem)); background: var(--paper); border: 1px solid var(--line);
+    border-radius: var(--r-lg); box-shadow: var(--shadow-3); padding: 0.65rem; display: grid; gap: 0.35rem;
+  }
+  .ses-kisi-menu[hidden] { display: none; }
+  .ses-kisi-menu .bas { display: flex; align-items: center; gap: 0.55rem; min-width: 0; padding: 0 0.15rem 0.15rem; }
+  .ses-kisi-menu .bas > span:last-child { min-width: 0; }
+  .ses-kisi-menu .bas b { display: block; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ses-kisi-menu .bas small { display: block; color: var(--muted); font-size: 0.74rem; }
+  .ses-kisi-menu .ses-ayar-satir { min-height: 1.9rem; font-size: 0.82rem; padding: 0 0.15rem; }
+  .ses-kisi-menu .ses-aralik-deger { width: 2.8rem; }
+  .ses-kisi-menu .ses-ayar-satir > span:first-child { min-width: 0; }
+  .ses-kisi-menu .oge {
+    display: flex; align-items: center; gap: 0.5rem; width: 100%; border: 0; background: none; font: inherit; font-size: 0.85rem;
+    padding: 0.42rem 0.45rem; border-radius: var(--r-sm); cursor: pointer; color: var(--ink); text-align: left;
+  }
+  .ses-kisi-menu .oge:hover { background: var(--paper-2); }
+  .ses-kisi-menu .oge.tehlike { color: var(--danger); }
+  .ses-kisi-menu .oge .ico { width: 16px; height: 16px; flex: none; }
+  .ses-kisi-menu hr { border: 0; border-top: 1px solid var(--line); margin: 0.1rem 0; }
+  .ses-eylem .ses-ikon-btn { width: 2.4rem; height: auto; align-self: stretch; }
+  .ses-eylem .ses-konus { height: auto; min-height: 2.3rem; }
+  .ses-panel .ses-liste { gap: 0.15rem; }
+  .ses-panel .ses-kisi { gap: 0.35rem; }
+  @media (max-width: 420px) { .sh-ses-cubuk:has(.ses-konus) .sh-ses-kisiler { display: none; } }   /* dar telefonda bas-konuş düğmesine yer */
   @media (max-width: 760px) {
     /* Telefon: tek sütun; alan seçimi ve kanallar üstte yana kayan şerit, üyeler başlıktaki düğmeyle */
     .modal.sohbet-modal { height: calc(94dvh - var(--klavye, 0px)); max-height: none; overflow: hidden; }
@@ -2450,11 +2633,14 @@
     .sh-govde.uyeler .sh-orta { display: none; }
     .sh-govde.uyeler .sh-sag { display: block; }
     .sh-mesajlar { padding: 0.4rem 0.5rem 0.6rem; }
-    .sh-yaz { padding: 0.5rem 0.6rem calc(0.6rem + env(safe-area-inset-bottom, 0px)); }
-    .sh-m-eylem { top: auto; bottom: -0.9rem; }
+    .sh-yaz { padding: 0.5rem 0.6rem 0.15rem; }
+    .sh-yaziyor { height: calc(1.35rem + env(safe-area-inset-bottom, 0px)); padding: 0.05rem 0.7rem calc(0.25rem + env(safe-area-inset-bottom, 0px)); }
+    .sh-kanal-ekle { order: 10; }   /* "+ Yazılı kanal" şeridin sonuna: sesli kanallar ekranda kalsın */
+    .sh-ust-dugme span { display: none; }
     .sh-sesli { flex: none; }
     .sh-ses-liste, .sh-ses-not { display: none; }
-    .sh-ses-cubuk { padding: 0.45rem 0.6rem; }
+    .sh-ses-cubuk { padding: 0.4rem 0.55rem; gap: 0.35rem; }
+    .sh-ses-ico { display: none; }
   }
 
   @media (max-width: 900px) {
@@ -3868,6 +4054,19 @@
     <div class="sh-govde tek" id="shGovde"></div>
   </div>
 </div>
+
+<!-- Ses ayarları (ekibin sesli odası ve sohbet alanlarının sesli kanalları ortak): mikrofon, gürültü azaltma, bas-konuş, efekt, hoparlör -->
+<div class="modal-overlay" id="sesAyarModal">
+  <div class="modal ses-ayar-modal" role="dialog" aria-modal="true" aria-labelledby="sesAyarBaslik">
+    <div class="modal-head">
+      <div class="modal-heading" id="sesAyarBaslik">Ses ayarları</div>
+      <button class="modal-close" id="sesAyarKapat" type="button" aria-label="Kapat">&times;</button>
+    </div>
+    <div class="ses-ayar" id="sesAyarGovde"></div>
+  </div>
+</div>
+<!-- Sesli odadaki birine tıklayınca: ses düzeyi, benim için sustur; alanın yöneticisine herkes için sustur / kanaldan çıkar -->
+<div class="ses-kisi-menu" id="sesKisiMenu" role="dialog" aria-label="Kişi" hidden></div>
 
 <!-- ===================================================================
      GITHUB İLE PAYLAŞ: bağlanma, açık projenin durumu, depodaki projeler, ekip bağlantısı.
@@ -26409,6 +26608,599 @@ service cloud.firestore {
   const sesKullanilir = () => !!(cloud.on && cloud.prov === 'srv' && cloud.ready && cloud.team && cloud.user && !SRV.ended);
   const sesYol = () => 'ekip/' + cloud.team.id + '/ses';
 
+  /* ---- Ses motoru (ekibin sesli odası ve sohbet alanlarının sesli kanalları ortak) ----
+     Mikrofon doğrudan gönderilmez, önce tarayıcının ses işleminden (Web Audio) geçer:
+       mikrofon → mikrofon sesi → uğultu süzgeci (85 Hz altı: fan, klima) → ses kapısı (eşiğin altındaki sesler kısılır)
+       → ses efekti → izin (sessiz / hoparlör kapalı / bas-konuş) → karşıya giden ses
+     Ses kapısı ayrı bir iş parçacığında çalışır (ses-isleyici.js, AudioWorklet): sekme arka planda kalsa da yavaşlamaz.
+     Karşıya giden ses izi hep aynıdır: mikrofon ya da ayar değişince yalnız kaynak / süzgeçler değişir, bağlantılar yeniden kurulmaz.
+     Tarayıcının kendi gürültü engelleme, yankı engelleme ve otomatik ses düzeyi seçenekleri de buradan açılıp kapanır.
+     Bir sekme aynı anda tek sesli odadadır: motorun sahibi SESM.kim ('ses' ekibin odası, 'shs' sohbet alanı, 'dene' ayarlarda deneme).
+     Ayarlar ve kişilere verilen ses düzeyi / susturma bu cihazda kalır (pref:ses-ayar); sunucuya gitmez. */
+  const sesIco = d => '<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+  const ICO_KULAKLIK = sesIco('<path d="M2.6 10.2V8.4a5.4 5.4 0 0 1 10.8 0v1.8"/><rect x="2" y="9.6" width="3.1" height="4.4" rx="1.2"/><rect x="10.9" y="9.6" width="3.1" height="4.4" rx="1.2"/>');
+  const ICO_KULAKLIK_KAPALI = sesIco('<path d="M2.6 10.2V8.4a5.4 5.4 0 0 1 10.8 0v1.8"/><rect x="2" y="9.6" width="3.1" height="4.4" rx="1.2"/><rect x="10.9" y="9.6" width="3.1" height="4.4" rx="1.2"/><path d="M1.8 1.8l12.4 12.4"/>');
+  const ICO_AYAR = sesIco('<path d="M2.5 4.5h6.2M12 4.5h1.5M2.5 11.5h1.5M7.3 11.5h6.2"/><circle cx="10.3" cy="4.5" r="1.6"/><circle cx="5.7" cy="11.5" r="1.6"/>');
+  const ICO_AYRIL = sesIco('<path d="M6.2 2.5H3.4a.9.9 0 0 0-.9.9v9.2c0 .5.4.9.9.9h2.8M10.3 5l3 3-3 3M13.2 8H6.6"/>');
+  const ICO_HOPARLOR_KAPALI = sesIco('<path d="M2.5 6.2h2.4L8.3 3.4v9.2L4.9 9.8H2.5z"/><path d="M10.9 6.1l3.3 3.8M14.2 6.1l-3.3 3.8"/>');
+  const ICO_YENILE = sesIco('<path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.8v2.6h-2.6"/>');
+  const ICO_YANIT = sesIco('<path d="M6.4 3.8L2.6 7.6l3.8 3.8"/><path d="M2.9 7.6h6.4a4 4 0 0 1 4 4v.9"/>');
+  const ICO_TEPKI = sesIco('<circle cx="8" cy="8" r="5.6"/><path d="M5.7 9.6c1.2 1.3 3.4 1.3 4.6 0M6 6.4h.01M10 6.4h.01"/>');
+  const ICO_SABIT = sesIco('<path d="M5.6 2.4h4.8M6.5 2.4v3.8L4.6 8.7h6.8L9.5 6.2V2.4M8 8.7v4.9"/>');
+  const ICO_KALEM = sesIco('<path d="M10.7 2.8l2.5 2.5-7.3 7.3-3.2.7.7-3.2z"/>');
+  const ICO_COP = sesIco('<path d="M2.8 4.4h10.4M6.4 4.4V2.9h3.2v1.5M4.4 4.4l.6 8.7h6l.6-8.7"/>');
+  const ICO_HOPARLOR_SES = sesIco('<path d="M2.5 6.2h2.4L8.3 3.4v9.2L4.9 9.8H2.5z"/><path d="M10.6 5.6a3.4 3.4 0 0 1 0 4.8"/>');
+
+  const SES_EFEKTLER = [['', 'Yok'], ['telsiz', 'Telsiz'], ['robot', 'Robot'], ['oda', 'Yankılı oda'], ['kalin', 'Kalın ses']];
+  const SES_AYAR_VARSAYILAN = { mik: '', hop: '', gurultu: true, yanki: true, otoKazanc: true, ugultu: true, kapi: false, esik: -50, mikSes: 100, efekt: '', kip: 'ses', basTus: 'Space' };
+  function sesAyarOku() {
+    const o = localJSON('pref:ses-ayar', {}), a = Object.assign({}, SES_AYAR_VARSAYILAN, { kisiler: {} });
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return a;
+    const sayi = (v, alt, ust, vars) => typeof v === 'number' && Number.isFinite(v) ? Math.max(alt, Math.min(ust, Math.round(v))) : vars;
+    if (typeof o.mik === 'string') a.mik = o.mik.slice(0, 300);
+    if (typeof o.hop === 'string') a.hop = o.hop.slice(0, 300);
+    for (const k of ['gurultu', 'yanki', 'otoKazanc', 'ugultu', 'kapi']) if (typeof o[k] === 'boolean') a[k] = o[k];
+    a.esik = sayi(o.esik, -80, -10, a.esik);
+    a.mikSes = sayi(o.mikSes, 0, 200, a.mikSes);
+    if (SES_EFEKTLER.some(x => x[0] === o.efekt)) a.efekt = o.efekt;
+    if (o.kip === 'bas') a.kip = 'bas';
+    if (typeof o.basTus === 'string' && /^[A-Za-z0-9]{1,24}$/.test(o.basTus)) a.basTus = o.basTus;
+    if (o.kisiler && typeof o.kisiler === 'object' && !Array.isArray(o.kisiler)) for (const kid of Object.keys(o.kisiler).slice(-300)) {
+      const x = o.kisiler[kid];
+      if (!SAFE_UID.test(kid) || !x || typeof x !== 'object') continue;
+      const y = { ses: sayi(x.ses, 0, 100, 100), sus: x.sus === true };
+      if (y.ses !== 100 || y.sus) a.kisiler[kid] = y;
+    }
+    return a;
+  }
+  var SESAYAR = sesAyarOku();
+  function sesAyarKaydet() { localSet('pref:ses-ayar', JSON.stringify(SESAYAR)); }
+  var SESM = {
+    kim: '', nesil: 0,
+    ham: null, actx: null, kaynak: null, giris: null, hp: null, kapi: null, efekt: null, efektAd: '', izin: null, hedef: null, an: null, cikis: null,
+    duzey: 0, kapiAcik: true, olcer: null,
+    sustu: false, sagir: false, yonSustu: false, basTus: false, basDokun: false, dinle: false,
+    ayarAcik: false, tusBekle: false, cihazlar: null, menu: null
+  };
+  function sesTusAdi(c) {
+    const ozel = { Space: 'Boşluk', ControlLeft: 'Sol Ctrl', ControlRight: 'Sağ Ctrl', ShiftLeft: 'Sol Shift', ShiftRight: 'Sağ Shift', AltLeft: 'Sol Alt',
+      AltRight: 'Sağ Alt (AltGr)', MetaLeft: 'Sol Win/Cmd', MetaRight: 'Sağ Win/Cmd', Backquote: '" tuşu', CapsLock: 'Caps Lock', Backspace: 'Geri sil' };
+    if (ozel[c]) return ozel[c];
+    let m = /^Key([A-Z])$/.exec(c);
+    if (m) return m[1];
+    m = /^Digit(\d)$/.exec(c);
+    if (m) return m[1];
+    m = /^Numpad(.+)$/.exec(c);
+    return m ? 'Num ' + m[1] : c;
+  }
+  const sesDuzeyYuzde = db => Math.max(0, Math.min(100, (db + 80) / 70 * 100));   // -80 dB … -10 dB
+
+  /* Mikrofon: seçilen cihaz yoksa (çıkarıldı) varsayılan açılır */
+  function sesmKisit(cihaz) {
+    const a = { echoCancellation: SESAYAR.yanki, noiseSuppression: SESAYAR.gurultu, autoGainControl: SESAYAR.otoKazanc };
+    if (cihaz) a.deviceId = { exact: cihaz };
+    return { audio: a, video: false };
+  }
+  async function sesmMikrofon() {
+    if (SESAYAR.mik) {
+      try { return await navigator.mediaDevices.getUserMedia(sesmKisit(SESAYAR.mik)); }
+      catch (e) { if (!e || (e.name !== 'OverconstrainedError' && e.name !== 'NotFoundError')) throw e; }
+    }
+    return navigator.mediaDevices.getUserMedia(sesmKisit(''));
+  }
+  const sesmIptal = () => { const e = new Error('iptal'); e.name = 'IptalError'; return e; };
+  /* Motoru aç ve karşıya gidecek sesi ver. Bu arada kapatıldıysa (sesmKapat) IptalError fırlatır. */
+  async function sesmAc(kim) {
+    if (SESM.cikis && (SESM.kim === kim || SESM.kim === 'dene')) { SESM.kim = kim; sesmUygula(); return SESM.cikis; }
+    sesmKapat();
+    const nesil = SESM.nesil;
+    SESM.kim = kim;
+    let ham = null, actx = null;
+    try {
+      ham = await sesmMikrofon();
+      if (nesil !== SESM.nesil) throw sesmIptal();
+      const AC = window.AudioContext || window.webkitAudioContext;
+      let d = null;
+      if (AC) {
+        try {
+          actx = new AC();
+          let kapi = null;
+          if (actx.audioWorklet && typeof AudioWorkletNode === 'function') {
+            try {
+              await actx.audioWorklet.addModule('ses-isleyici.js?v=1');
+              kapi = new AudioWorkletNode(actx, 'wn-kapi', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
+            } catch (e) { kapi = null; }
+            if (nesil !== SESM.nesil) throw sesmIptal();
+          }
+          d = { actx, kapi, kaynak: actx.createMediaStreamSource(ham), giris: actx.createGain(), hp: actx.createBiquadFilter(), izin: actx.createGain(),
+                hedef: actx.createMediaStreamDestination(), an: kapi ? null : actx.createAnalyser() };
+          d.hp.type = 'highpass'; d.hp.frequency.value = 85; d.hp.Q.value = 0.7;
+          if (d.an) d.an.fftSize = 1024;
+          d.izin.gain.value = 0;
+          d.kaynak.connect(d.giris);
+          if (kapi) kapi.port.onmessage = ev => {
+            if (SESM.kapi !== kapi) return;
+            const x = ev.data || {};
+            SESM.duzey = +x.d || 0; SESM.kapiAcik = !!x.a;
+            if (SESM.ayarAcik) sesAyarDuzeyCiz();
+          };
+          if (SESAYAR.hop && typeof actx.setSinkId === 'function') actx.setSinkId(SESAYAR.hop).catch(() => {});
+          if (actx.state !== 'running') actx.resume().catch(() => {});
+        } catch (e) {
+          if (e && e.name === 'IptalError') throw e;
+          if (actx) { actx.close().catch(() => {}); actx = null; }
+          d = null;   // ses işleme kurulamadı: mikrofon olduğu gibi gider
+        }
+      }
+      Object.assign(SESM, { ham, efekt: null, efektAd: '', duzey: 0, kapiAcik: true },
+        d || { actx: null, kaynak: null, giris: null, hp: null, kapi: null, izin: null, hedef: null, an: null });
+      SESM.cikis = d ? d.hedef.stream : ham;
+      if (d) { sesmZincir(); sesmKapiAyar(); }
+      sesmUygula();
+      sesmOlcerAyarla();
+      if (SESM.ayarAcik) sesAyarCiz();
+      return SESM.cikis;
+    } catch (e) {
+      if (ham) ham.getTracks().forEach(t => t.stop());
+      if (actx) actx.close().catch(() => {});
+      if (nesil === SESM.nesil) SESM.kim = '';
+      throw e;
+    }
+  }
+  function sesmKapat() {
+    const S = SESM;
+    S.nesil++;
+    clearInterval(S.olcer); S.olcer = null;
+    if (S.efekt) sesmEfektSil(S.efekt);
+    for (const n of [S.kaynak, S.giris, S.hp, S.kapi, S.izin, S.an]) if (n) { try { n.disconnect(); } catch (e) {} }
+    if (S.kapi) S.kapi.port.onmessage = null;
+    if (S.ham) S.ham.getTracks().forEach(t => t.stop());
+    if (S.cikis && S.cikis !== S.ham) S.cikis.getTracks().forEach(t => t.stop());
+    if (S.actx) S.actx.close().catch(() => {});
+    const vardi = !!S.cikis;
+    Object.assign(S, { kim: '', ham: null, actx: null, kaynak: null, giris: null, hp: null, kapi: null, efekt: null, efektAd: '', izin: null, hedef: null,
+      an: null, cikis: null, duzey: 0, kapiAcik: true, yonSustu: false, basTus: false, basDokun: false, dinle: false });
+    if (vardi && S.ayarAcik) sesAyarCiz();
+  }
+  /* Süzgeç zinciri ayarlara göre yeniden bağlanır (kaynak → giriş bağlantısı kalır) */
+  function sesmZincir() {
+    const S = SESM;
+    if (!S.actx || !S.giris) return;
+    const kopar = n => { if (n) { try { n.disconnect(); } catch (e) {} } };
+    kopar(S.giris); kopar(S.hp); kopar(S.kapi); kopar(S.izin);
+    if (S.efekt) kopar(S.efekt.cik);
+    if (S.efektAd !== SESAYAR.efekt) {
+      if (S.efekt) sesmEfektSil(S.efekt);
+      S.efekt = sesmEfektKur(S.actx, SESAYAR.efekt); S.efektAd = SESAYAR.efekt;
+    }
+    S.giris.gain.value = SESAYAR.mikSes / 100;
+    let n = S.giris;
+    if (SESAYAR.ugultu) { n.connect(S.hp); n = S.hp; }
+    if (S.an) n.connect(S.an);
+    if (S.kapi) { n.connect(S.kapi); n = S.kapi; }
+    if (S.efekt) { n.connect(S.efekt.gir); n = S.efekt.cik; }
+    n.connect(S.izin);
+    S.izin.connect(S.hedef);
+    if (S.dinle) S.izin.connect(S.actx.destination);
+  }
+  function sesmEfektKur(actx, ad) {
+    try {
+      if (ad === 'telsiz') {   // dar bant + hafif bozulma
+        const hp = actx.createBiquadFilter(), lp = actx.createBiquadFilter(), ws = actx.createWaveShaper(), g = actx.createGain();
+        hp.type = 'highpass'; hp.frequency.value = 450; lp.type = 'lowpass'; lp.frequency.value = 2900;
+        const c = new Float32Array(1024);
+        for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; c[i] = 4 * x / (1 + 3 * Math.abs(x)); }
+        ws.curve = c; g.gain.value = 0.75;
+        hp.connect(lp); lp.connect(ws); ws.connect(g);
+        return { gir: hp, cik: g, L: [hp, lp, ws, g] };
+      }
+      if (ad === 'robot') {   // halka modülasyonu: ses alçak bir titreşimle çarpılır
+        const g = actx.createGain(), osc = actx.createOscillator(), cik = actx.createGain();
+        g.gain.value = 0; osc.type = 'sine'; osc.frequency.value = 48; cik.gain.value = 1.5;
+        osc.connect(g.gain); osc.start(); g.connect(cik);
+        return { gir: g, cik, L: [g, cik, osc] };
+      }
+      if (ad === 'oda') {   // yankı: sesin gecikmeli, azalan kopyaları eklenir
+        const gir = actx.createGain(), cik = actx.createGain(), d = actx.createDelay(1), geri = actx.createGain(), islak = actx.createGain();
+        d.delayTime.value = 0.21; geri.gain.value = 0.36; islak.gain.value = 0.55;
+        gir.connect(cik); gir.connect(d); d.connect(geri); geri.connect(d); d.connect(islak); islak.connect(cik);
+        return { gir, cik, L: [gir, cik, d, geri, islak] };
+      }
+      if (ad === 'kalin') {   // pesler öne, tizler geri
+        const ls = actx.createBiquadFilter(), hs = actx.createBiquadFilter();
+        ls.type = 'lowshelf'; ls.frequency.value = 240; ls.gain.value = 9;
+        hs.type = 'highshelf'; hs.frequency.value = 2400; hs.gain.value = -9;
+        ls.connect(hs);
+        return { gir: ls, cik: hs, L: [ls, hs] };
+      }
+    } catch (e) {}
+    return null;
+  }
+  function sesmEfektSil(x) { for (const n of x.L) { try { if (n.stop) n.stop(); } catch (e) {} try { n.disconnect(); } catch (e) {} } }
+  function sesmKapiAyar() {
+    const k = SESM.kapi;
+    if (!k) return;
+    try {
+      k.parameters.get('esik').value = Math.pow(10, SESAYAR.esik / 20);
+      k.parameters.get('etkin').value = SESAYAR.kapi ? 1 : 0;
+    } catch (e) {}
+  }
+  /* Ses gidebilir mi: sessiz, hoparlör kapalı, yönetici susturdu ya da bas-konuşta tuş basılı değilse gitmez (denemede yalnız bas-konuş sayılır) */
+  function sesmIzinli() {
+    const bas = SESAYAR.kip !== 'bas' || SESM.basTus || SESM.basDokun;
+    if (SESM.kim === 'dene') return bas;
+    return bas && !SESM.sustu && !SESM.sagir && !SESM.yonSustu;
+  }
+  function sesmUygula() {
+    const izin = sesmIzinli();
+    if (SESM.izin && SESM.actx) {
+      try { SESM.izin.gain.setTargetAtTime(izin ? 1 : 0, SESM.actx.currentTime, 0.012); } catch (e) { SESM.izin.gain.value = izin ? 1 : 0; }
+    }
+    if (SESM.cikis) SESM.cikis.getAudioTracks().forEach(t => { if (t.enabled !== izin) t.enabled = izin; });
+    const bas = SESM.basTus || SESM.basDokun;
+    document.querySelectorAll('[data-ptt]').forEach(b => { b.classList.toggle('basili', bas); b.setAttribute('aria-pressed', String(bas)); });
+  }
+  /* İş parçacığı yoksa düzey burada ölçülür (yalnız ayarlar açıkken) */
+  function sesmOlcerAyarla() {
+    clearInterval(SESM.olcer); SESM.olcer = null;
+    if (!SESM.an || !SESM.ayarAcik) return;
+    const an = SESM.an, buf = new Float32Array(an.fftSize);
+    SESM.olcer = setInterval(() => {
+      if (SESM.an !== an) return;
+      an.getFloatTimeDomainData(buf);
+      let t = 0;
+      for (let i = 0; i < buf.length; i++) t += buf[i] * buf[i];
+      const r = Math.sqrt(t / buf.length);
+      SESM.duzey = r > SESM.duzey ? r : SESM.duzey * 0.8 + r * 0.2; SESM.kapiAcik = true;
+      sesAyarDuzeyCiz();
+    }, 80);
+  }
+  /* Mikrofon ya da tarayıcının ses işleme seçenekleri değişti: yalnız kaynak değişir, giden ses ve bağlantılar kalır */
+  async function sesmMikDegis() {
+    if (!SESM.cikis) return;
+    if (!SESM.actx) { showSnack('Mikrofon değişikliği sesli odaya bir sonraki girişinde geçerli olur.'); return; }
+    const nesil = SESM.nesil;
+    let yeni;
+    try { yeni = await sesmMikrofon(); }
+    catch (e) { showSnack(shsMikHata(e)); return; }
+    if (nesil !== SESM.nesil || !SESM.actx) { yeni.getTracks().forEach(t => t.stop()); return; }
+    const eski = SESM.ham, eskiK = SESM.kaynak;
+    try { SESM.kaynak = SESM.actx.createMediaStreamSource(yeni); SESM.kaynak.connect(SESM.giris); }
+    catch (e) { yeni.getTracks().forEach(t => t.stop()); SESM.kaynak = eskiK; showSnack('Mikrofon değiştirilemedi.'); return; }
+    SESM.ham = yeni;
+    try { eskiK.disconnect(); } catch (e) {}
+    if (eski) eski.getTracks().forEach(t => t.stop());
+    if (SESM.ayarAcik && navigator.mediaDevices.enumerateDevices) navigator.mediaDevices.enumerateDevices().then(L => { SESM.cihazlar = L; sesAyarCiz(); }).catch(() => {});
+  }
+
+  /* Karşıdan gelen ses: kişiye verilen ses düzeyi, "benim için sustur", hoparlör kapalı, yönetici susturması, seçilen hoparlör */
+  function sesUzakUygula(audio, kid, yonSustu) {
+    if (!audio) return;
+    const k = (kid && SESAYAR.kisiler[kid]) || {};
+    const sus = !!(SESM.sagir || k.sus || yonSustu);
+    if (audio.muted !== sus) audio.muted = sus;
+    const v = Math.max(0, Math.min(100, k.ses == null ? 100 : k.ses)) / 100;
+    if (Math.abs(audio.volume - v) > 0.001) audio.volume = v;
+    if (typeof audio.setSinkId === 'function' && (audio.sinkId || '') !== (SESAYAR.hop || '')) audio.setSinkId(SESAYAR.hop || '').catch(() => {});
+  }
+  function sesUzaklariUygula() {
+    if (SES) for (const [s, es] of SES.esler) { const x = SES.oda.find(o => o.sekme === s); sesUzakUygula(es.ses, x && x.kid, false); }
+    if (SHS) for (const [s, es] of SHS.esler) { const x = shsOda().find(o => o.sekme === s); sesUzakUygula(es.ses, x && x.kid, !!(x && x.yonSustu)); }
+  }
+  function sesmCizHepsi() { if (SES) sesCiz(); if (SHS) shsCiz(); if (SESM.menu) sesKisiMenuCiz(); }
+  /* Odadakilerin durum işaretleri: hoparlörü kapalı, yönetici susturdu, sessiz, benim için susturuldu */
+  function sesIsaretHTML(x, ben) {
+    const isaret = (ico, ad, cls) => '<span' + (cls ? ' class="' + cls + '"' : '') + ' role="img" aria-label="' + ad + '" title="' + ad + '">' + ico + '</span>';
+    let h = '';
+    if (x.sagir) h += isaret(ICO_KULAKLIK_KAPALI, 'Hoparlörü kapalı');
+    if (x.yonSustu) h += isaret(ICO_MIC_KAPALI, 'Yönetici susturdu', 'yon');
+    else if (x.sustu && !x.sagir) h += isaret(ICO_MIC_KAPALI, 'Mikrofonu kapalı');
+    const k = !ben && SESAYAR.kisiler[x.kid];
+    if (k && k.sus) h += isaret(ICO_HOPARLOR_KAPALI, 'Senin için susturuldu');
+    else if (k && k.ses < 100) h += isaret(ICO_HOPARLOR_SES, 'Senin için ses düzeyi %' + k.ses);
+    return h ? '<span class="ses-isaretler">' + h + '</span>' : '';
+  }
+
+  /* Sustur / hoparlör: iki odada da aynı durum (bir sekme tek odadadır). Hoparlör kapalıyken mikrofon da kapalı sayılır. */
+  function sesmSusturAyarla(v) {
+    SESM.sustu = v;
+    if (!v) SESM.sagir = false;
+    if (SES) SES.sustu = v;
+    if (SHS) SHS.sustu = v;
+    sesmUygula(); sesUzaklariUygula();
+  }
+  function sesDurumGonder() {
+    const sustu = SESM.sustu || SESM.sagir, sagir = SESM.sagir;
+    if (SES && SES.icinde && cloud.team) {
+      const b = SES.oda.find(x => x.sekme === SES.sekme);
+      if (b) { b.sustu = sustu; b.sagir = sagir; }
+      srvApi('POST', sesYol(), { sekme: SES.sekme, eylem: 'durum', sustu, sagir }, 8000).catch(() => {});
+    }
+    if (SHS && SHS.icinde) {
+      const b = shsOda().find(x => x.sekme === SHS.sekme);
+      if (b) { b.sustu = sustu; b.sagir = sagir; }
+      srvApi('POST', shsYol(), { sekme: SHS.sekme, eylem: 'durum', sustu, sagir }, 8000).catch(() => {});
+    }
+  }
+  function sesSagirDegis() {
+    SESM.sagir = !SESM.sagir;
+    sesmUygula(); sesUzaklariUygula(); sesDurumGonder(); sesmCizHepsi();
+  }
+
+  /* Bas-konuş: seçilen tuş (yazı yazılan kutularda boşluk / harf tuşu yazı olarak kalır) ya da "Konuş" düğmesine basılı tutmak */
+  const sesYaziAlani = t => !!(t && (t.isContentEditable || /^(TEXTAREA|SELECT)$/.test(t.tagName) ||
+    (t.tagName === 'INPUT' && !/^(checkbox|radio|range|button|submit|reset|color|file)$/.test(t.type))));
+  document.addEventListener('keydown', e => {
+    if (SESM.tusBekle) {   // ayarlarda yeni tuş bekleniyor
+      if (e.key !== 'Escape' && e.code && /^[A-Za-z0-9]{1,24}$/.test(e.code) && !/^(Tab|Enter|NumpadEnter|Escape)$/.test(e.code)) { SESAYAR.basTus = e.code; sesAyarKaydet(); }
+      SESM.tusBekle = false;
+      e.preventDefault(); e.stopImmediatePropagation();
+      sesAyarCiz();
+      const b = el('sesAyarGovde').querySelector('[data-ayar="tus"]');
+      if (b) b.focus();
+      return;
+    }
+    if (e.key === 'Escape' && sesKisiMenuKapat(true)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    if (e.key === 'Escape' && SESM.ayarAcik) { e.preventDefault(); e.stopImmediatePropagation(); sesAyarKapat(); return; }
+    if (SESAYAR.kip !== 'bas' || !SESM.cikis || e.code !== SESAYAR.basTus) return;
+    const ozel = /^(Control|Shift|Alt|Meta|F\d)/.test(e.code);
+    if (!ozel && sesYaziAlani(e.target)) return;
+    if (!ozel) e.preventDefault();
+    if (!SESM.basTus) { SESM.basTus = true; sesmUygula(); }
+  }, true);
+  document.addEventListener('keyup', e => {
+    if (!SESM.basTus || e.code !== SESAYAR.basTus) return;
+    if (!/^(Control|Shift|Alt|Meta|F\d)/.test(e.code) && !sesYaziAlani(e.target)) e.preventDefault();
+    SESM.basTus = false; sesmUygula();
+  }, true);
+  window.addEventListener('blur', () => { if (SESM.basTus || SESM.basDokun) { SESM.basTus = false; SESM.basDokun = false; sesmUygula(); } });
+  document.addEventListener('pointerdown', e => {
+    const b = e.target.closest && e.target.closest('[data-ptt]');
+    if (b && !b.disabled) { e.preventDefault(); SESM.basDokun = true; sesmUygula(); }
+    if (SESM.actx && SESM.actx.state === 'suspended') SESM.actx.resume().catch(() => {});   // telefonda ses kesildiyse dokununca sürer
+  }, true);
+  const sesDokunBirak = () => { if (SESM.basDokun) { SESM.basDokun = false; sesmUygula(); } };
+  document.addEventListener('pointerup', sesDokunBirak, true);
+  document.addEventListener('pointercancel', sesDokunBirak, true);
+  document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('[data-ptt]')) e.preventDefault(); }, true);
+
+  /* Kişi menüsü: odadaki birine tıklayınca. kim: 'ses' (ekibin odası) ya da 'shs' (sohbet alanı; alan + kanal gerekir) */
+  function sesKisiBul(M) {
+    if (!M) return null;
+    if (M.kim === 'ses') return (SES && SES.oda.find(x => x.sekme === M.sekme)) || null;
+    if (!SHS || !SH) return null;
+    const oda = SH.acik && SH.acik.alan.id === M.alan ? (SH.acik.ses[M.kanal] || []) : SHS.alan === M.alan ? (SHS.odalar[M.kanal] || []) : [];
+    return oda.find(x => x.sekme === M.sekme) || null;
+  }
+  function sesKisiMenuTikla(b, kim, sekme, alan, kanal) {
+    const M = SESM.menu;
+    if (M && M.kim === kim && M.sekme === sekme) { sesKisiMenuKapat(); return; }
+    SESM.menu = { kim, sekme, alan: alan || '', kanal: kanal || '', dugme: b };
+    sesKisiMenuCiz();
+    const m = el('sesKisiMenu');
+    if (m.hidden) return;
+    const r = b.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+    const x = Math.max(8, Math.min(r.left, innerWidth - w - 8));
+    let y = r.bottom + 6;
+    if (y + h > innerHeight - 8) y = Math.max(8, r.top - h - 6);
+    m.style.left = x + 'px'; m.style.top = y + 'px';
+    const f = m.querySelector('input, button');
+    if (f) f.focus({ preventScroll: true });
+  }
+  function sesKisiMenuCiz() {
+    const M = SESM.menu, m = el('sesKisiMenu');
+    if (!M) { m.hidden = true; return; }
+    const p = sesKisiBul(M);
+    if (!p) { sesKisiMenuKapat(); return; }
+    const benSekme = M.kim === 'ses' ? SES.sekme : SHS.sekme, buSekme = p.sekme === benSekme;
+    const benId = M.kim === 'ses' ? (cloud.user ? cloud.user.uid : '') : (SH.ben || (srvMe() || {}).id || '');
+    const ad = p.gorunen || (M.kim === 'ses' ? memberName(p.kid) : '?');
+    const k = SESAYAR.kisiler[p.kid] || { ses: 100, sus: false };
+    const odak = document.activeElement && m.contains(document.activeElement) ? document.activeElement.dataset.menu : '';
+    const durum = p.sagir ? 'Hoparlörü kapalı' : p.yonSustu ? 'Yönetici susturdu' : p.sustu ? 'Mikrofonu kapalı' : 'Mikrofonu açık';
+    let h = '<div class="bas">' + (M.kim === 'ses' ? avatarHTML(p.kid) : '<span class="av" style="background:' + uidColor(p.kid) + '" aria-hidden="true">' + esc(initials(ad)) + '</span>') +
+      '<span><b>' + esc(buSekme ? ad + ' (sen)' : p.kid === benId ? ad + ' (başka sekmen)' : ad) + '</b><small>' + durum + '</small></span></div>';
+    if (buSekme) h += '<button class="oge" type="button" data-menu="ayar">' + ICO_AYAR + 'Ses ayarları</button>';
+    else {
+      h += '<label class="ses-ayar-satir"><span>Ses düzeyi</span><input type="range" class="ses-aralik" min="0" max="100" step="5" value="' + k.ses + '" data-menu="ses" aria-label="' + escAttr(ad) + ' için ses düzeyi"><span class="ses-aralik-deger">%' + k.ses + '</span></label>';
+      h += '<button class="oge" type="button" data-menu="sus" aria-pressed="' + !!k.sus + '" title="Yalnız bu cihazda; o kişi bunu görmez">' + (k.sus ? ICO_HOPARLOR + 'Sesini yeniden aç' : ICO_HOPARLOR_KAPALI + 'Benim için sustur') + '</button>';
+      const yon = M.kim === 'shs' && SH.acik && SH.acik.alan.id === M.alan && SH.acik.alan.yonetebilir && p.kid !== benId;
+      if (yon) h += '<hr><button class="oge" type="button" data-menu="yon-sus">' + (p.yonSustu ? ICO_MIC + 'Susturmayı kaldır' : ICO_MIC_KAPALI + 'Herkes için sustur') + '</button>' +
+        '<button class="oge tehlike" type="button" data-menu="yon-cikar">' + ICO_AYRIL + 'Sesli kanaldan çıkar</button>';
+    }
+    m.setAttribute('aria-label', ad);
+    m.innerHTML = h;
+    m.hidden = false;
+    if (odak) { const f = m.querySelector('[data-menu="' + odak + '"]'); if (f) f.focus({ preventScroll: true }); }
+  }
+  function sesKisiMenuKapat(odakGeri) {
+    const M = SESM.menu, m = el('sesKisiMenu');
+    if (!M) return false;
+    SESM.menu = null;
+    m.hidden = true; m.innerHTML = '';
+    if (odakGeri && M.dugme && M.dugme.isConnected) M.dugme.focus({ preventScroll: true });
+    return true;
+  }
+  function sesKisiAyar(kid, degis) {
+    const k = Object.assign({ ses: 100, sus: false }, SESAYAR.kisiler[kid], degis);
+    delete SESAYAR.kisiler[kid];   // en son değişen sona; çok birikince en eskiler düşer
+    if (k.ses !== 100 || k.sus) SESAYAR.kisiler[kid] = k;
+    const L = Object.keys(SESAYAR.kisiler);
+    for (const x of L.slice(0, Math.max(0, L.length - 300))) delete SESAYAR.kisiler[x];
+    sesAyarKaydet(); sesUzaklariUygula();
+  }
+  el('sesKisiMenu').addEventListener('input', e => {
+    const M = SESM.menu, p = sesKisiBul(M);
+    if (!p || e.target.dataset.menu !== 'ses') return;
+    const v = Math.max(0, Math.min(100, Math.round(+e.target.value || 0)));
+    sesKisiAyar(p.kid, { ses: v });
+    const d = e.target.parentNode.querySelector('.ses-aralik-deger');
+    if (d) d.textContent = '%' + v;
+  });
+  el('sesKisiMenu').addEventListener('change', e => { if (e.target.dataset.menu === 'ses') { if (SES) sesCiz(); if (SHS) shsCiz(); } });
+  el('sesKisiMenu').addEventListener('click', async e => {
+    const b = e.target.closest('button[data-menu]'), M = SESM.menu;
+    if (!b || !M) return;
+    const p = sesKisiBul(M);
+    if (!p) { sesKisiMenuKapat(); return; }
+    const ne = b.dataset.menu;
+    if (ne === 'ayar') { sesKisiMenuKapat(); sesAyarAc(); return; }
+    if (ne === 'sus') { sesKisiAyar(p.kid, { sus: !(SESAYAR.kisiler[p.kid] || {}).sus }); sesmCizHepsi(); return; }
+    if (ne !== 'yon-sus' && ne !== 'yon-cikar') return;
+    const ad = p.gorunen || '?', islem = ne === 'yon-cikar' ? 'cikar' : p.yonSustu ? 'ac' : 'sustur';
+    if (islem === 'cikar' && !confirm(ad + ' sesli kanaldan çıkarılsın mı? 2 dakika boyunca bu kanala yeniden giremez.')) return;
+    try {
+      const r = await srvApi('POST', 'alan/' + M.alan + '/kanal/' + M.kanal + '/ses', { eylem: 'yon', hedef: p.sekme, islem }, 10000);
+      shsYonCevap(M.alan, r.ses);
+      showSnack(islem === 'cikar' ? ad + ' sesli kanaldan çıkarıldı.' : islem === 'sustur' ? ad + ' herkes için susturuldu.' : ad + ' kişisinin susturması kaldırıldı.');
+      if (islem === 'cikar') sesKisiMenuKapat(); else sesKisiMenuCiz();
+    } catch (x) { showSnack((x && x.msg) || 'Olmadı; yeniden dene.'); }
+  });
+  // Menü dışına tıklanınca, açıldığı düğme kayınca ya da pencere boyu değişince kapanır
+  document.addEventListener('click', e => { if (SESM.menu && !e.target.closest('#sesKisiMenu, [data-kisi-menu]')) sesKisiMenuKapat(); }, true);
+  document.addEventListener('scroll', e => {
+    const M = SESM.menu;
+    if (M && (e.target === document || (e.target instanceof Node && M.dugme && e.target.contains(M.dugme)))) sesKisiMenuKapat();
+  }, true);
+  window.addEventListener('resize', () => sesKisiMenuKapat());
+
+  /* Ses ayarları penceresi */
+  function sesAyarAc() {
+    sesKisiMenuKapat();
+    SESM.ayarAcik = true; SESM.tusBekle = false;
+    el('sesAyarModal').classList.add('open');
+    sesAyarCiz();
+    sesmOlcerAyarla();
+    sesCihazYenile();
+    el('sesAyarKapat').focus();
+  }
+  function sesAyarKapat() {
+    if (!SESM.ayarAcik) return;
+    SESM.ayarAcik = false; SESM.tusBekle = false;
+    el('sesAyarModal').classList.remove('open');
+    if (SESM.dinle) { SESM.dinle = false; sesmZincir(); }
+    if (SESM.kim === 'dene') sesmKapat();
+    sesmOlcerAyarla();
+  }
+  function sesCihazYenile() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    navigator.mediaDevices.enumerateDevices().then(L => { SESM.cihazlar = L; if (SESM.ayarAcik) sesAyarCiz(); }).catch(() => {});
+  }
+  function sesAyarCiz() {
+    const g = el('sesAyarGovde');
+    if (!g || !SESM.ayarAcik) return;
+    const A = SESAYAR, L = SESM.cihazlar || [];
+    const f = document.activeElement && g.contains(document.activeElement) ? document.activeElement : null;
+    const odak = f ? (f.dataset.ayar || '') + (f.type === 'radio' ? ':' + f.value : '') : '';
+    const secenek = (tur, secili) => {
+      const c = L.filter(d => d.kind === tur && d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications');
+      let h = '<option value="">Varsayılan</option>';
+      c.forEach((d, i) => { h += '<option value="' + escAttr(d.deviceId) + '"' + (d.deviceId === secili ? ' selected' : '') + '>' + esc(d.label || (tur === 'audioinput' ? 'Mikrofon ' : 'Hoparlör ') + (i + 1)) + '</option>'; });
+      if (secili && !c.some(d => d.deviceId === secili)) h += '<option value="' + escAttr(secili) + '" selected>Seçilen cihaz (şu an bağlı değil)</option>';
+      return h;
+    };
+    const kutu = (ad, baslik, aciklama) => '<label class="ses-ayar-satir"><input type="checkbox" data-ayar="' + ad + '"' + (A[ad] ? ' checked' : '') + '><span>' + baslik + '<small>' + aciklama + '</small></span></label>';
+    const acik = !!SESM.cikis, kapiVar = !acik || !!SESM.kapi;
+    const hopVar = typeof HTMLMediaElement === 'function' && typeof HTMLMediaElement.prototype.setSinkId === 'function';
+    let h = '<h3>Mikrofon</h3><select class="modal-tags-input ses-secim" data-ayar="mik" aria-label="Mikrofon">' + secenek('audioinput', A.mik) + '</select>';
+    if (L.some(d => d.kind === 'audioinput' && !d.label)) h += '<p class="ses-ayar-not">Cihaz adları mikrofon izni verdikten sonra görünür.</p>';
+    h += '<label class="ses-ayar-satir"><span>Mikrofon sesi</span><input type="range" class="ses-aralik" min="0" max="200" step="5" value="' + A.mikSes + '" data-ayar="mikSes" aria-label="Mikrofon sesi"><span class="ses-aralik-deger">%' + A.mikSes + '</span></label>';
+    h += '<div class="ses-duzey" id="sesAyarDuzey" aria-hidden="true"><i></i>' + (A.kapi && kapiVar ? '<b style="left:' + sesDuzeyYuzde(A.esik) + '%"></b>' : '') + '</div>';
+    h += '<div class="ses-ayar-alt">' + (!acik && SESM.kim ? '<span class="ses-ayar-not">Mikrofon açılıyor…</span>' : !acik ? '<button class="modal-btn" type="button" data-ayar="dene">' + ICO_MIC + 'Mikrofonu dene</button><span class="ses-ayar-not">Çubuk sesinin düzeyini gösterir.</span>'
+      : SESM.kim === 'dene' ? '<span class="ses-ayar-not">Mikrofon deneniyor: konuş, çubuk hareket etsin.</span><button class="modal-btn" type="button" data-ayar="dene-bitir">Denemeyi bitir</button>'
+      : '<span class="ses-ayar-not">Sesli odadasın: çubuk şu anki ses düzeyin. Değişiklikler hemen geçerli olur.</span>') + '</div>';
+    if (acik && SESM.actx) h += '<label class="ses-ayar-satir"><input type="checkbox" data-ayar="dinle"' + (SESM.dinle ? ' checked' : '') + '><span>Kendi sesimi duy<small>Kulaklık takılıyken dene; hoparlörde yankı yapar. Pencere kapanınca kapanır.</small></span></label>';
+    h += '<h3>Gürültü azaltma</h3>';
+    h += kutu('gurultu', 'Gürültü engelleme', 'Tarayıcının kendi süzgeci: fan, klavye, sokak sesi gibi sürekli sesleri azaltır.');
+    h += kutu('yanki', 'Yankı engelleme', 'Hoparlörden çıkan sesin mikrofona geri girmesini önler.');
+    h += kutu('otoKazanc', 'Otomatik ses düzeyi', 'Mikrofona yaklaşınca ya da uzaklaşınca sesin hep aynı düzeyde gitmesini sağlar.');
+    h += kutu('ugultu', 'Uğultu süzgeci', 'Klima, buzdolabı, masa titreşimi gibi çok kalın sesleri keser.');
+    if (kapiVar) {
+      h += kutu('kapi', 'Ses kapısı', 'Yalnız eşiğin üstündeki sesler gider: konuşmadığında arka plan tamamen susar.');
+      if (A.kapi) h += '<label class="ses-ayar-satir"><span>Eşik</span><input type="range" class="ses-aralik" min="-80" max="-10" step="1" value="' + A.esik + '" data-ayar="esik" aria-label="Ses kapısı eşiği"><span class="ses-aralik-deger">' + A.esik + ' dB</span></label>' +
+        '<p class="ses-ayar-not">Konuşurken çubuk kırmızı çizginin üstüne çıkmalı, susarken (klavye, oda sesi) altında kalmalı. Çubuk yeşilken ses gidiyor.</p>';
+    } else h += '<p class="ses-ayar-not">Ses kapısı bu tarayıcıda çalışmıyor.</p>';
+    h += '<h3>Konuşma biçimi</h3>';
+    h += '<label class="ses-ayar-satir"><input type="radio" name="sesKip" data-ayar="kip" value="ses"' + (A.kip !== 'bas' ? ' checked' : '') + '><span>Sesle etkinleşir<small>Susturmadıysan mikrofon hep açık.</small></span></label>';
+    h += '<label class="ses-ayar-satir"><input type="radio" name="sesKip" data-ayar="kip" value="bas"' + (A.kip === 'bas' ? ' checked' : '') + '><span>Bas-konuş<small>Yalnız tuşa (telefonda Konuş düğmesine) basılı tutarken sesin gider.</small></span></label>';
+    if (A.kip === 'bas') h += '<div class="ses-ayar-satir"><span>Bas-konuş tuşu</span><button class="ses-tus' + (SESM.tusBekle ? ' bekliyor' : '') + '" type="button" data-ayar="tus">' + (SESM.tusBekle ? 'Bir tuşa bas…' : esc(sesTusAdi(A.basTus))) + '</button></div>' +
+      (A.basTus === 'Space' ? '<p class="ses-ayar-not">Yazı yazarken boşluk tuşu bas-konuş olarak çalışmaz; istersen F8 ya da Sağ Ctrl gibi bir tuş seç.</p>' : '');
+    h += '<h3>Ses efekti</h3><select class="modal-tags-input ses-secim" data-ayar="efekt" aria-label="Ses efekti">' + SES_EFEKTLER.map(x => '<option value="' + x[0] + '"' + (x[0] === A.efekt ? ' selected' : '') + '>' + esc(x[1]) + '</option>').join('') + '</select>';
+    if (A.efekt && acik && !SESM.actx) h += '<p class="ses-ayar-not">Efekt bu tarayıcıda çalışmıyor.</p>';
+    if (hopVar) h += '<h3>Hoparlör</h3><select class="modal-tags-input ses-secim" data-ayar="hop" aria-label="Hoparlör">' + secenek('audiooutput', A.hop) + '</select>';
+    h += '<div class="ses-ayar-alt"><button class="link-btn" type="button" data-ayar="sifirla">Varsayılanlara dön</button></div>';
+    h += '<p class="ses-ayar-not">Bu ayarlar ve kişilere verdiğin ses düzeyleri yalnız bu cihazda saklanır.</p>';
+    g.innerHTML = h;
+    if (odak) {
+      const [ad, deger] = odak.split(':');
+      const x = g.querySelector('[data-ayar="' + ad + '"]' + (deger ? '[value="' + deger + '"]' : ''));
+      if (x) x.focus({ preventScroll: true });
+    }
+    sesAyarDuzeyCiz();
+  }
+  function sesAyarDuzeyCiz() {
+    const d = el('sesAyarDuzey');
+    if (!d) return;
+    const db = SESM.duzey > 0 ? 20 * Math.log10(SESM.duzey) : -100;
+    d.firstChild.style.width = (SESM.cikis ? sesDuzeyYuzde(db) : 0) + '%';
+    d.classList.toggle('acik', !!SESM.cikis && SESM.kapiAcik);
+  }
+  el('sesAyarGovde').addEventListener('change', e => {
+    const t = e.target, ad = t.dataset.ayar;
+    if (!ad) return;
+    if (ad === 'mik') { SESAYAR.mik = t.value; sesAyarKaydet(); sesmMikDegis(); }
+    else if (ad === 'hop') {
+      SESAYAR.hop = t.value; sesAyarKaydet(); sesUzaklariUygula();
+      if (SESM.actx && typeof SESM.actx.setSinkId === 'function') SESM.actx.setSinkId(SESAYAR.hop).catch(() => {});
+    }
+    else if (ad === 'gurultu' || ad === 'yanki' || ad === 'otoKazanc') { SESAYAR[ad] = t.checked; sesAyarKaydet(); sesmMikDegis(); }
+    else if (ad === 'ugultu') { SESAYAR.ugultu = t.checked; sesAyarKaydet(); sesmZincir(); }
+    else if (ad === 'kapi') { SESAYAR.kapi = t.checked; sesAyarKaydet(); sesmKapiAyar(); sesAyarCiz(); }
+    else if (ad === 'kip') { SESAYAR.kip = t.value === 'bas' ? 'bas' : 'ses'; sesAyarKaydet(); SESM.basTus = false; SESM.basDokun = false; sesmUygula(); sesAyarCiz(); sesmCizHepsi(); }
+    else if (ad === 'efekt') { SESAYAR.efekt = SES_EFEKTLER.some(x => x[0] === t.value) ? t.value : ''; sesAyarKaydet(); sesmZincir(); }
+    else if (ad === 'dinle') { SESM.dinle = t.checked && !!SESM.actx; sesmZincir(); }
+    else if (ad === 'mikSes' || ad === 'esik') sesAyarKaydet();
+  });
+  el('sesAyarGovde').addEventListener('input', e => {
+    const t = e.target, ad = t.dataset.ayar;
+    if (ad === 'mikSes') {
+      SESAYAR.mikSes = Math.max(0, Math.min(200, Math.round(+t.value)));
+      if (SESM.giris) SESM.giris.gain.value = SESAYAR.mikSes / 100;
+      t.nextElementSibling.textContent = '%' + SESAYAR.mikSes;
+    } else if (ad === 'esik') {
+      SESAYAR.esik = Math.max(-80, Math.min(-10, Math.round(+t.value)));
+      sesmKapiAyar();
+      t.nextElementSibling.textContent = SESAYAR.esik + ' dB';
+      const b = el('sesAyarDuzey') && el('sesAyarDuzey').querySelector('b');
+      if (b) b.style.left = sesDuzeyYuzde(SESAYAR.esik) + '%';
+    }
+  });
+  el('sesAyarGovde').addEventListener('click', async e => {
+    const b = e.target.closest('button[data-ayar]');
+    if (!b) return;
+    const ad = b.dataset.ayar;
+    if (ad === 'dene') {
+      if (!sesDestek()) return showSnack('Bu tarayıcı mikrofonu desteklemiyor (ya da sayfa güvenli bağlantıyla açılmadı).');
+      try { await sesmAc('dene'); }
+      catch (x) { if (!x || x.name !== 'IptalError') showSnack(shsMikHata(x)); return; }
+      if (!SESM.ayarAcik) { if (SESM.kim === 'dene') sesmKapat(); return; }
+      sesAyarCiz(); sesCihazYenile();
+    } else if (ad === 'dene-bitir') { if (SESM.kim === 'dene') sesmKapat(); sesAyarCiz(); }
+    else if (ad === 'tus') { SESM.tusBekle = !SESM.tusBekle; sesAyarCiz(); }
+    else if (ad === 'sifirla') {
+      const once = [SESAYAR.mik, SESAYAR.gurultu, SESAYAR.yanki, SESAYAR.otoKazanc].join('|');
+      SESAYAR = Object.assign({}, SES_AYAR_VARSAYILAN, { kisiler: SESAYAR.kisiler });
+      sesAyarKaydet(); sesmZincir(); sesmKapiAyar(); sesmUygula(); sesUzaklariUygula();
+      if (SESM.actx && typeof SESM.actx.setSinkId === 'function') SESM.actx.setSinkId('').catch(() => {});
+      if (once !== [SESAYAR.mik, SESAYAR.gurultu, SESAYAR.yanki, SESAYAR.otoKazanc].join('|')) sesmMikDegis();
+      sesAyarCiz(); sesmCizHepsi();
+      showSnack('Ses ayarları varsayılana döndü (kişilere verdiğin ses düzeyleri kaldı).');
+    }
+  });
+  el('sesAyarKapat').addEventListener('click', sesAyarKapat);
+  el('sesAyarModal').addEventListener('click', e => { if (e.target === el('sesAyarModal')) sesAyarKapat(); });
+  if (navigator.mediaDevices && typeof navigator.mediaDevices.addEventListener === 'function') navigator.mediaDevices.addEventListener('devicechange', () => { if (SESM.ayarAcik) sesCihazYenile(); });
+
   /* Üst çubuktaki düğme: görünür mü, kaç kişi, odada mıyım, mikrofon kapalı mı, biri konuşuyor mu */
   function sesDugme() {
     if (!SES) return;
@@ -26418,13 +27210,13 @@ service cloud.firestore {
     if (w.hidden === goster) w.hidden = !goster;
     if (!goster) { sesPanelKapat(); return; }
     const b = el('sesBtn'), n = SES.oda.length;
-    const dur = SES.icinde ? 'icinde' : SES.katiliyor ? 'katiliyor' : 'disarida', sus = SES.icinde && SES.sustu ? '1' : '';
+    const dur = SES.icinde ? 'icinde' : SES.katiliyor ? 'katiliyor' : 'disarida', sus = SES.icinde && SESM && (SESM.sustu || SESM.sagir) ? '1' : '';
     if (b.dataset.ses !== dur || b.dataset.sustu !== sus || !el('sesIco').firstChild) {
       b.dataset.ses = dur; b.dataset.sustu = sus;
       el('sesIco').innerHTML = sus ? ICO_MIC_KAPALI : ICO_MIC;
     }
     el('sesSay').textContent = n ? String(n) : '';
-    const baslik = SES.icinde ? 'Sesli sohbettesin' + (SES.sustu ? ' (mikrofonun kapalı)' : '') + ' · odada ' + n + ' kişi'
+    const baslik = SES.icinde ? 'Sesli sohbettesin' + (SESM && SESM.sagir ? ' (hoparlörün kapalı)' : SESM && SESM.sustu ? ' (mikrofonun kapalı)' : '') + ' · odada ' + n + ' kişi'
       : n ? 'Sesli sohbet: odada ' + n + ' kişi var' : 'Sesli sohbet: ekibinle konuş';
     if (b.title !== baslik) { b.title = baslik; b.setAttribute('aria-label', baslik); }
     sesKonusanGoster();
@@ -26438,34 +27230,41 @@ service cloud.firestore {
   /* Panel: odadakiler (konuşan yeşil halkalı), bağlantı durumu, katıl / sustur / ayrıl */
   function sesCiz() {
     sesDugme();
+    if (SESM.menu && SESM.menu.kim === 'ses' && !sesKisiBul(SESM.menu)) sesKisiMenuKapat();
     if (!SES.acik) return;
     const p = el('sesPanel'), me = cloud.user ? cloud.user.uid : '';
     const odak = document.activeElement && p.contains(document.activeElement) ? document.activeElement.dataset.sesEylem : null;
     const kisiler = SES.oda.map(x => {
       const ben = x.sekme === SES.sekme, es = SES.esler.get(x.sekme);
-      let durum = x.sustu ? '<span class="ses-durum" title="Mikrofonu kapalı">' + ICO_MIC_KAPALI + 'sessiz</span>' : '';
+      let durum = '';
       if (!ben && SES.icinde) {
         const d = es ? es.durum : 'baglaniyor';
         if (d === 'kurulamadi' || d === 'koptu') {
           durum = '<span class="ses-durum kotu" title="' + escAttr(d === 'koptu' ? 'Bağlantı koptu; ağ geri gelirse kendiliğinden düzelebilir.' : 'Doğrudan bağlantı kurulamadı. Bazı mobil veri ağları ya da sıkı güvenlik duvarları buna izin vermez; Wi-Fi ile denemek çoğu zaman çözer.') + '">' +
-            (d === 'koptu' ? 'bağlantı koptu' : 'bağlantı kurulamadı') + ' · <button type="button" class="link-btn" data-ses-eylem="dene" data-sekme="' + escAttr(x.sekme) + '">yeniden dene</button></span>';
+            (d === 'koptu' ? 'koptu' : 'kurulamadı') + ' · <button type="button" class="link-btn" data-ses-eylem="dene" data-sekme="' + escAttr(x.sekme) + '">yeniden dene</button></span>';
         } else if (d !== 'bagli') durum = '<span class="ses-durum">bağlanıyor…</span>';
       }
       const ad = ben ? 'Sen' : x.kid === me ? 'Sen (başka sekme)' : (x.gorunen || memberName(x.kid));
-      return '<li class="ses-kisi' + (SES.konusan.has(x.sekme) ? ' konusuyor' : '') + '" data-sessekme="' + escAttr(x.sekme) + '">' + avatarHTML(x.kid) +
-        '<span class="ses-ad">' + esc(ad) + '</span>' + durum + '</li>';
+      return '<li class="ses-kisi' + (SES.konusan.has(x.sekme) ? ' konusuyor' : '') + '" data-sessekme="' + escAttr(x.sekme) + '">' +
+        '<button type="button" class="ses-kisi-btn" data-ses-eylem="kisi" data-kisi-menu data-sekme="' + escAttr(x.sekme) + '" aria-haspopup="dialog" title="' + escAttr(ben ? 'Ses ayarların' : ad + ': ses düzeyi ve susturma') + '">' +
+        avatarHTML(x.kid) + '<span class="ses-ad">' + esc(ad) + '</span></button>' + sesIsaretHTML(x, ben) + durum + '</li>';
     }).join('');
-    const dolu = !SES.icinde && SES.oda.length >= SES_MAX;
+    const dolu = !SES.icinde && SES.oda.length >= SES_MAX, kapali = SESM.sustu || SESM.sagir;
     let h = '<div class="ses-bas"><b>Sesli sohbet</b><small>' + esc(cloud.team ? cloud.team.name : '') + ' · ekibin sesli odası</small></div>';
     h += SES.oda.length ? '<ul class="ses-liste" aria-label="Odadakiler">' + kisiler + '</ul>'
       : '<p class="ses-bos">Odada kimse yok. Katılan ilk kişi sen ol: ekipte çevrimiçi olanlar düğmede odada kaç kişi olduğunu görür.</p>';
     if (SES.hata) h += '<p class="ses-hata" role="alert">' + esc(SES.hata) + '</p>';
+    if (SES.icinde && SESAYAR.kip === 'bas') h += '<div class="ses-eylem"><button type="button" class="ses-konus" style="flex:1" data-ptt data-ses-eylem="konus" aria-pressed="false" title="' +
+      escAttr('Basılı tuttuğun sürece sesin gider (' + sesTusAdi(SESAYAR.basTus) + ' tuşu da olur)') + '">' + ICO_MIC + 'Konuşmak için basılı tut</button></div>';
     h += '<div class="ses-eylem">' + (SES.icinde
-      ? '<button type="button" class="modal-btn" data-ses-eylem="sustur" aria-pressed="' + SES.sustu + '">' + (SES.sustu ? ICO_MIC + 'Mikrofonu aç' : ICO_MIC_KAPALI + 'Sustur') + '</button>' +
+      ? '<button type="button" class="modal-btn" data-ses-eylem="sustur" aria-pressed="' + kapali + '">' + (kapali ? ICO_MIC + 'Mikrofonu aç' : ICO_MIC_KAPALI + 'Sustur') + '</button>' +
+        '<button type="button" class="ses-ikon-btn' + (SESM.sagir ? ' kapali' : '') + '" data-ses-eylem="sagir" aria-pressed="' + SESM.sagir + '" title="' + (SESM.sagir ? 'Hoparlörü aç' : 'Hoparlörü kapat: kimseyi duymazsın, mikrofonun da kapanır') + '" aria-label="' + (SESM.sagir ? 'Hoparlörü aç' : 'Hoparlörü kapat') + '">' + (SESM.sagir ? ICO_KULAKLIK_KAPALI : ICO_KULAKLIK) + '</button>' +
+        '<button type="button" class="ses-ikon-btn" data-ses-eylem="ayar" title="Ses ayarları: gürültü azaltma, mikrofon, bas-konuş" aria-label="Ses ayarları">' + ICO_AYAR + '</button>' +
         '<button type="button" class="modal-btn danger" data-ses-eylem="ayril">Ayrıl</button>'
       : '<button type="button" class="modal-btn primary" data-ses-eylem="katil"' + (SES.katiliyor || dolu ? ' disabled' : '') + '>' +
-        (SES.katiliyor ? 'Bağlanıyor…' : dolu ? 'Oda dolu (en fazla ' + SES_MAX + ' kişi)' : ICO_MIC + 'Katıl') + '</button>') + '</div>';
-    h += '<p class="ses-not">Ses kişiler arasında doğrudan ve şifreli gider; sunucudan geçmez, kaydedilmez. Bağlantı doğrudan olduğu için odadakiler birbirinin internet adresini (IP) görebilir. En fazla ' + SES_MAX + ' kişi.</p>';
+        (SES.katiliyor ? 'Bağlanıyor…' : dolu ? 'Oda dolu (en fazla ' + SES_MAX + ' kişi)' : ICO_MIC + 'Katıl') + '</button>' +
+        '<button type="button" class="ses-ikon-btn" data-ses-eylem="ayar" title="Ses ayarları: gürültü azaltma, mikrofon, bas-konuş" aria-label="Ses ayarları">' + ICO_AYAR + '</button>') + '</div>';
+    h += '<p class="ses-not">Ses kişiler arasında doğrudan ve şifreli gider; sunucudan geçmez, kaydedilmez. Bağlantı doğrudan olduğu için odadakiler birbirinin internet adresini (IP) görebilir. En fazla ' + SES_MAX + ' kişi. Birinin sesini kısmak ya da yalnız kendin için susturmak için adına tıkla.</p>';
     p.innerHTML = h;
     if (odak) { const b = p.querySelector('[data-ses-eylem="' + odak + '"]') || p.querySelector('[data-ses-eylem]'); if (b) b.focus(); }
   }
@@ -26489,11 +27288,12 @@ service cloud.firestore {
   function sesOdaGeldi(oda) {
     if (!Array.isArray(oda)) return;
     SES.oda = oda.filter(x => x && SES_SEKME_RE.test(x.sekme || '') && SAFE_UID.test(x.kid || '')).slice(0, 20)
-      .map(x => ({ sekme: x.sekme, kid: x.kid, gorunen: String(x.gorunen || '').slice(0, 60), sustu: !!x.sustu, at: +x.at || 0 }))
+      .map(x => ({ sekme: x.sekme, kid: x.kid, gorunen: String(x.gorunen || '').slice(0, 60), sustu: !!x.sustu, sagir: !!x.sagir, at: +x.at || 0 }))
       .sort((a, b) => a.at - b.at);
     const odada = new Set(SES.oda.map(x => x.sekme));
     for (const s of [...SES.esler.keys()]) if (!odada.has(s)) sesEsKapat(s);
     if (SES.icinde && !SES.katiliyor && !odada.has(SES.sekme)) sesYenidenGir();
+    sesUzaklariUygula();
     sesCiz();
   }
 
@@ -26506,8 +27306,9 @@ service cloud.firestore {
     SES.katiliyor = true; SES.hata = ''; SES.yeniden = [];
     sesCiz();
     try {
-      SES.akis = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
+      SES.akis = await sesmAc('ses');   // mikrofon ses işlemeden (gürültü süzgeçleri) geçer
     } catch (e) {
+      if (e && e.name === 'IptalError') { if (SES.katiliyor) { SES.katiliyor = false; sesCiz(); } return; }
       SES.katiliyor = false;
       const ad = e && e.name;
       SES.hata = ad === 'NotAllowedError' || ad === 'SecurityError' ? 'Mikrofon izni verilmedi. Adres çubuğundaki simgeden bu siteye mikrofon izni verip yeniden dene.'
@@ -26518,7 +27319,7 @@ service cloud.firestore {
       return;
     }
     if (!SES.katiliyor) { sesBirak(); return; }   // bu arada ekipten / oturumdan çıkıldı
-    SES.akis.getAudioTracks().forEach(tr => { tr.enabled = !SES.sustu; });
+    sesmUygula();
     sesOlcuEkle(SES.sekme, SES.akis);
     await sesSunucuyaGir();
   }
@@ -26526,7 +27327,7 @@ service cloud.firestore {
     if (!sesKullanilir()) { SES.katiliyor = false; sesBirak(); sesCiz(); return; }
     const tid = cloud.team.id;
     let r;
-    try { r = await srvApi('POST', sesYol(), { sekme: SES.sekme, eylem: 'katil', sustu: SES.sustu }, 10000); }
+    try { r = await srvApi('POST', sesYol(), { sekme: SES.sekme, eylem: 'katil', sustu: SESM.sustu || SESM.sagir, sagir: SESM.sagir }, 10000); }
     catch (e) {
       SES.katiliyor = false; SES.icinde = false;
       SES.hata = (e && e.msg) || 'Sesli odaya girilemedi.';
@@ -26572,18 +27373,16 @@ service cloud.firestore {
   }
   function sesBirak() {   // bu sekmedeki bağlantılar, mikrofon ve ses ölçümü kapanır
     for (const s of [...SES.esler.keys()]) sesEsKapat(s);
-    if (SES.akis) { SES.akis.getTracks().forEach(tr => tr.stop()); SES.akis = null; }
+    SES.akis = null;
+    if (SESM.kim === 'ses') sesmKapat();
     for (const s of [...SES.olcum.keys()]) sesOlcuSil(s);
     clearInterval(SES.olcer); SES.olcer = null;
     if (SES.actx) { SES.actx.close().catch(() => {}); SES.actx = null; }
     SES.konusan.clear();
   }
   function sesSusturDegis() {
-    SES.sustu = !SES.sustu;
-    if (SES.akis) SES.akis.getAudioTracks().forEach(tr => { tr.enabled = !SES.sustu; });
-    const ben = SES.oda.find(x => x.sekme === SES.sekme);
-    if (ben) ben.sustu = SES.sustu;
-    if (SES.icinde && cloud.team) srvApi('POST', sesYol(), { sekme: SES.sekme, eylem: 'durum', sustu: SES.sustu }, 8000).catch(() => {});
+    sesmSusturAyarla(!(SESM.sustu || SESM.sagir));
+    sesDurumGonder();
     sesCiz();
   }
 
@@ -26600,6 +27399,8 @@ service cloud.firestore {
       const akis = ev.streams && ev.streams[0] ? ev.streams[0] : new MediaStream([ev.track]);
       if (ses.srcObject === akis) return;
       ses.srcObject = akis;
+      const x = SES.oda.find(o => o.sekme === sekme);
+      sesUzakUygula(ses, x && x.kid, false);
       ses.play().catch(() => {});
       sesOlcuSil(sekme);
       sesOlcuEkle(sekme, akis);
@@ -26700,7 +27501,8 @@ service cloud.firestore {
       o.an.getByteTimeDomainData(o.buf);
       let top = 0;
       for (let i = 0; i < o.buf.length; i++) { const v = (o.buf[i] - 128) / 128; top += v * v; }
-      const sus = sekme === SES.sekme ? SES.sustu : !!(SES.oda.find(x => x.sekme === sekme) || {}).sustu;
+      const kisi = sekme === SES.sekme ? null : SES.oda.find(x => x.sekme === sekme) || {};
+      const sus = kisi ? !!(kisi.sustu || kisi.sagir) : !sesmIzinli();
       if (!sus && Math.sqrt(top / o.buf.length) > 0.02) o.son = s;
       const konusuyor = s - o.son < 400;
       if (konusuyor !== SES.konusan.has(sekme)) { degisti = true; if (konusuyor) SES.konusan.add(sekme); else SES.konusan.delete(sekme); }
@@ -26718,8 +27520,11 @@ service cloud.firestore {
     else if (a === 'ayril') sesAyril(false);
     else if (a === 'sustur') sesSusturDegis();
     else if (a === 'dene') sesTeklifEt(b.dataset.sekme);
+    else if (a === 'kisi') sesKisiMenuTikla(b, 'ses', b.dataset.sekme, '', '');
+    else if (a === 'sagir') sesSagirDegis();
+    else if (a === 'ayar') sesAyarAc();
   });
-  document.addEventListener('click', e => { if (SES.acik && !e.target.closest('.ses-wrap')) sesPanelKapat(); });
+  document.addEventListener('click', e => { if (SES.acik && !e.target.closest('.ses-wrap, #sesKisiMenu, #sesAyarModal')) sesPanelKapat(); });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && SES.acik) { const ici = el('sesPanel').contains(document.activeElement); sesPanelKapat(); if (ici) { e.stopPropagation(); el('sesBtn').focus(); } }
   }, true);
@@ -26978,15 +27783,72 @@ service cloud.firestore {
     if (ayni(d, dun)) return 'dün ' + shSaat(ms);
     try { return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: d.getFullYear() === b.getFullYear() ? undefined : 'numeric' }) + ' ' + shSaat(ms); } catch (e) { return shSaat(ms); }
   }
-  // Mesaj metni: kaçışlı; http(s) bağlantıları tıklanır (yeni sekmede, başvuran bilgisi gitmeden)
-  const shMetinHTML = s => esc(s).replace(/\bhttps?:\/\/[^\s<>"']+/g, u => {
-    const a = u.replace(/[.,;:!?)\]]+$/, '');
-    return '<a href="' + a + '" target="_blank" rel="noopener noreferrer nofollow">' + a + '</a>' + u.slice(a.length);
-  });
+  /* Mesaj metni: kaçışlı. Biçim: ```kod bloğu```, `kod`, **kalın**, *eğik*, ~~üstü çizili~~, @kullanıcı (alanın üyesiyse vurgulanır);
+     http(s) bağlantıları tıklanır (yeni sekmede, başvuran bilgisi gitmeden). Kod ve bağlantının içinde biçim uygulanmaz. */
+  const SH_TEPKILER = ['👍', '❤️', '😂', '😮', '😢', '🎉', '✅', '👀'];
+  const SH_ANMA_RE = /(^|[\s(])@([A-Za-z0-9][A-Za-z0-9._-]{2,31})/g;
+  function shBenAd() { const a = SH && SH.acik, u = a && a.uyeler.find(x => x.id === a.ben.id); return u ? u.ad : ''; }
+  function shAnmaCoz(ad) {   // "@ali." gibi sonda kalan noktalama kullanıcı adına katılmaz
+    const L = SH && SH.acik ? SH.acik.uyeler : [];
+    let a = ad.toLowerCase();
+    for (;;) {
+      if (L.some(u => u.ad === a)) return a;
+      if (a.length <= 3 || !/[._-]$/.test(a)) return '';
+      a = a.slice(0, -1);
+    }
+  }
+  function shMetinHTML(s) {
+    const yer = [], koy = h => '\u0000' + (yer.push(h) - 1) + '\u0000';
+    let t = esc(String(s || '').replace(/\u0000/g, ''));
+    t = t.replace(/```(?:[A-Za-z0-9+#.-]{1,20}(?=\n))?\n?([\s\S]*?)\n?```\n?/g, (x, k) => k.trim() ? koy('<code class="sh-kod-blok">' + k + '</code>') : x);
+    t = t.replace(/`([^`\n]{1,400})`/g, (x, k) => koy('<code class="sh-kod">' + k + '</code>'));
+    t = t.replace(/\bhttps?:\/\/(?:(?!&lt;|&gt;)[^\s<>"'\u0000])+/g, u => {
+      const a = u.replace(/(?:[.,;:!?)\]]|&amp;)+$/, '');
+      return koy('<a href="' + a + '" target="_blank" rel="noopener noreferrer nofollow">' + a + '</a>') + u.slice(a.length);
+    });
+    const benAd = shBenAd();
+    t = t.replace(SH_ANMA_RE, (x, on, ad) => {
+      const a = shAnmaCoz(ad);
+      return a ? on + koy('<span class="sh-anma' + (a === benAd ? ' ben' : '') + '">@' + a + '</span>') + ad.slice(a.length) : x;
+    });
+    t = t.replace(/\*\*(?=\S)([^*\n]*?\S)\*\*/g, '<strong>$1</strong>');
+    t = t.replace(/(^|[^*\w])\*(?=\S)([^*\n]*?\S)\*(?![*\w])/g, '$1<em>$2</em>');
+    t = t.replace(/(^|[^\p{L}\p{N}_])_(?=\S)([^_\n]*?\S)_(?![\p{L}\p{N}_])/gu, '$1<em>$2</em>');   // _italik_ (kelime içindeki alt çizgi sayılmaz)
+    t = t.replace(/~~(?=\S)([^~\n]*?\S)~~/g, '<s>$1</s>');
+    for (let i = 0; i < 3 && t.indexOf('\u0000') >= 0; i++) t = t.replace(/\u0000(\d+)\u0000/g, (x, n) => yer[+n] || '');
+    return t.replace(/\u0000/g, '');
+  }
+  function shAnmaVar(m) {   // mesajda benden söz ediliyor mu (kendi mesajım sayılmaz)
+    const ben = shBenAd();
+    if (!ben || !SH.acik || m.kid === SH.acik.ben.id || m.metin.indexOf('@') < 0) return false;
+    for (const x of m.metin.matchAll(SH_ANMA_RE)) if (shAnmaCoz(x[2]) === ben) return true;
+    return false;
+  }
   function shMesajTemiz(m) {
     if (!m || typeof m !== 'object' || !(+m.id > 0)) return null;
+    const tepkiler = {};
+    if (m.tepkiler && typeof m.tepkiler === 'object') for (const e of SH_TEPKILER) {
+      const L = Array.isArray(m.tepkiler[e]) ? m.tepkiler[e].filter(x => typeof x === 'string' && SAFE_UID.test(x)).slice(0, 500) : [];
+      if (L.length) tepkiler[e] = L;
+    }
+    let yanit = null;
+    if (m.yanit && typeof m.yanit === 'object' && +m.yanit.id > 0) yanit = m.yanit.silindi ? { id: +m.yanit.id, silindi: true }
+      : { id: +m.yanit.id, kid: String(m.yanit.kid || ''), gorunen: String(m.yanit.gorunen || '?').slice(0, 60), metin: String(m.yanit.metin || '').replace(/\u0000/g, '').slice(0, 160) };
     return { id: +m.id, kanal: String(m.kanal || ''), kid: String(m.kid || ''), ad: String(m.ad || '').slice(0, 40),
-      gorunen: String(m.gorunen || m.ad || '?').slice(0, 60), metin: String(m.metin || '').slice(0, 4000), zaman: +m.zaman || 0, duzenlendi: +m.duzenlendi || 0 };
+      gorunen: String(m.gorunen || m.ad || '?').slice(0, 60), metin: String(m.metin || '').replace(/\u0000/g, '').slice(0, 4000), zaman: +m.zaman || 0,
+      duzenlendi: +m.duzenlendi || 0, sabit: +m.sabit || 0, tepkiler, yanit };
+  }
+  const shGunAnahtar = ms => { const d = new Date(ms); return d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate(); };
+  function shGunAdi(ms) {
+    const b = new Date(), dun = new Date(); dun.setDate(b.getDate() - 1);
+    if (shGunAnahtar(ms) === shGunAnahtar(+b)) return 'Bugün';
+    if (shGunAnahtar(ms) === shGunAnahtar(+dun)) return 'Dün';
+    const d = new Date(ms);
+    try { return d.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: d.getFullYear() === b.getFullYear() ? undefined : 'numeric' }); } catch (e) { return ''; }
+  }
+  function shKimler(L) {   // tepki verenlerin adları
+    const a = SH.acik, ad = id => id === a.ben.id ? 'Sen' : ((a.uyeler.find(u => u.id === id) || {}).gorunen || 'Ayrılan biri');
+    return L.slice(0, 10).map(ad).join(', ') + (L.length > 10 ? ' ve ' + (L.length - 10) + ' kişi daha' : '');
   }
   function shPaketTemiz(r) {
     if (!r || !r.alan || !SH_ID.test(r.alan.id || '')) return null;
@@ -27052,7 +27914,7 @@ service cloud.firestore {
   function shKapat() {
     el('sohbetModal').classList.remove('open');
     shAkisKapat();
-    SH.duzenle = 0;
+    SH.duzenle = 0; SH.tepkiSec = 0; shAnmaKapat();
     shDugme();
   }
   function shCizTek(h) {
@@ -27072,6 +27934,7 @@ service cloud.firestore {
   async function shAlanAc(id) {
     shAkisKapat();
     SH.acik = null; SH.kanal = ''; SH.mesajlar = []; SH.duzenle = 0; SH.uyelerAcik = false;
+    SH.yazanlar.clear(); SH.yanit = null; SH.tepkiSec = 0; SH.sabitAcik = false; SH.sabitler = null; SH.anma = null;
     shCizTek('<p class="sh-bos">Yükleniyor…</p>');
     let p;
     try { p = shPaketTemiz(await srvApi('GET', 'alan/' + id, null, 10000)); }
@@ -27094,14 +27957,18 @@ service cloud.firestore {
     g.className = 'sh-govde' + (SH.uyelerAcik ? ' uyeler' : '');
     g.innerHTML = '<nav class="sh-sol" id="shSol" aria-label="Alan ve kanallar"></nav>' +
       '<section class="sh-orta" aria-label="Mesajlar"><div class="sh-ust" id="shUst"></div>' +
+      '<div class="sh-sabit-panel" id="shSabitPanel" role="region" aria-label="Sabitlenmiş mesajlar" hidden></div>' +
       '<div class="sh-mesajlar" id="shMesajlar" role="log" aria-live="polite" aria-relevant="additions"></div>' +
       '<div class="sh-ses-cubuk" id="shSesCubuk" role="group" aria-label="Sesli bağlantı" hidden></div>' +
-      '<form class="sh-yaz" data-shform="yaz" novalidate><textarea class="modal-tags-input" id="shYazi" rows="1" maxlength="4000" aria-label="Mesaj" placeholder="Mesaj yaz"></textarea>' +
-      '<button class="modal-btn primary" type="submit">Gönder</button></form></section>' +
+      '<div class="sh-yanit-cubuk" id="shYanitCubuk" hidden></div>' +
+      '<form class="sh-yaz" data-shform="yaz" novalidate><div class="sh-anma-liste" id="shAnmaListe" role="listbox" aria-label="Anılacak kişi" hidden></div>' +
+      '<textarea class="modal-tags-input" id="shYazi" rows="1" maxlength="4000" aria-label="Mesaj" placeholder="Mesaj yaz"></textarea>' +
+      '<button class="modal-btn primary" type="submit">Gönder</button></form>' +
+      '<div class="sh-yaziyor" id="shYaziyor"></div></section>' +
       '<aside class="sh-sag" id="shSag" aria-label="Üyeler"></aside>';
     el('shBaslik').textContent = a.alan.ad;
     el('shUyeAc').hidden = false;
-    shCizSol(); shCizUst(); shCizSag(); shCizMesajlar(true); shsCubukCiz();
+    shCizSol(); shCizUst(); shCizSag(); shCizMesajlar(true); shsCubukCiz(); shYanitCiz(); shSabitCiz(); shYaziyorCiz();
   }
   function shCizSol() {
     const a = SH.acik, n = el('shSol');
@@ -27117,7 +27984,12 @@ service cloud.firestore {
       '" type="button" data-sh="kanal" data-id="' + k.id + '"' + (k.id === SH.kanal ? ' aria-current="true"' : '') + '><span class="kare" aria-hidden="true">#</span>' + esc(k.ad) + '</button>').join('');
     if (a.alan.yonetebilir) h += '<button class="sh-kanal sh-kanal-ekle" type="button" data-sh="kanal-ekle">+ Yazılı kanal</button>';
     h += shSesliHTML(a);
+    const st = n.scrollTop, sl = n.scrollLeft, f = document.activeElement && n.contains(document.activeElement) ? document.activeElement : null;
+    const imza = y => [y.dataset.sh || '', y.dataset.id || '', y.dataset.sekme || '', y.id || ''].join('|'), fa = f ? imza(f) : '';
     n.innerHTML = h;
+    n.scrollTop = st; n.scrollLeft = sl;   // liste yenilenince kaydırma yeri ve odak kaybolmasın
+    if (fa) { const x = [...n.querySelectorAll('button, select')].find(y => imza(y) === fa); if (x) x.focus({ preventScroll: true }); }
+    if (SESM.menu && SESM.menu.kim === 'shs' && !sesKisiBul(SESM.menu)) sesKisiMenuKapat();
   }
   /* Sesli kanallar: tıklayınca girilir; içindekiler altında (konuşan yeşil halkalı), benim bağlantı durumum yanlarında */
   function shSesliHTML(a) {
@@ -27134,7 +28006,7 @@ service cloud.firestore {
       if (yon) x += '<span class="sh-sesli-yon"><button class="sh-x" type="button" data-sh="sesli-ad" data-id="' + k.id + '" title="Adını değiştir" aria-label="' + escAttr(k.ad) + ' kanalının adını değiştir">&#9998;</button>' +
         '<button class="sh-x" type="button" data-sh="sesli-sil" data-id="' + k.id + '" title="Kanalı sil" aria-label="' + escAttr(k.ad) + ' sesli kanalını sil">&times;</button></span>';
       x += '</div>';
-      if (oda.length) x += '<ul class="sh-ses-liste" aria-label="' + escAttr(k.ad) + ' kanalındakiler">' + oda.map(p => shsKisiHTML(p, benim, 'li')).join('') + '</ul>';
+      if (oda.length) x += '<ul class="sh-ses-liste" aria-label="' + escAttr(k.ad) + ' kanalındakiler">' + oda.map(p => shsKisiHTML(p, benim, 'li', k.id, a.alan.id)).join('') + '</ul>';
       return x;
     }).join('');
     if (yon) h += '<button class="sh-kanal sh-kanal-ekle" type="button" data-sh="sesli-ekle">+ Sesli kanal</button>';
@@ -27144,8 +28016,10 @@ service cloud.firestore {
   function shCizUst() {
     const a = SH.acik, n = el('shUst'), k = a && a.kanallar.find(x => x.id === SH.kanal);
     if (!n) return;
-    n.innerHTML = '<b># ' + esc(k ? k.ad : '') + '</b>' + (k && a.alan.yonetebilir
-      ? '<button class="link-btn" type="button" data-sh="kanal-ad">Adını değiştir</button>' + (shYazili(a).length > 1 ? '<button class="link-btn sh-tehlike" type="button" data-sh="kanal-sil">Kanalı sil</button>' : '') : '');
+    n.innerHTML = '<b># ' + esc(k ? k.ad : '') + '</b>' +
+      (k ? '<button class="sh-ust-dugme" type="button" id="shSabitDugme" data-sh="sabitler" aria-controls="shSabitPanel" aria-expanded="' + !!SH.sabitAcik + '" title="Sabitlenmiş mesajlar">' + ICO_SABIT + '<span>Sabitler</span></button>' : '') +
+      (k && a.alan.yonetebilir ? '<button class="sh-ust-dugme" type="button" data-sh="kanal-ad" title="Kanalın adını değiştir" aria-label="Kanalın adını değiştir">' + ICO_KALEM + '</button>' +
+        (shYazili(a).length > 1 ? '<button class="sh-ust-dugme tehlike" type="button" data-sh="kanal-sil" title="Kanalı sil" aria-label="Kanalı sil">' + ICO_COP + '</button>' : '') : '');
     const y = el('shYazi');
     if (y) y.placeholder = k ? '#' + k.ad + ' kanalına yaz' : 'Mesaj yaz';
   }
@@ -27169,21 +28043,39 @@ service cloud.firestore {
     el('shUyeAc').setAttribute('aria-expanded', SH.uyelerAcik);
   }
   function shMesajHTML(m, onceki, yon, benId) {
-    const ilk = !onceki || onceki.kid !== m.kid || m.zaman - onceki.zaman > 5 * 60000;
-    const ben = m.kid === benId;
-    let h = '<div class="sh-m' + (ilk ? ' ilk' : '') + '" data-m="' + m.id + '">';
+    const ilk = !onceki || onceki.kid !== m.kid || m.zaman - onceki.zaman > 5 * 60000 || !!m.yanit;
+    const ben = m.kid === benId, sec = SH.tepkiSec === m.id;
+    let h = '<div class="sh-m' + (ilk ? ' ilk' : '') + (m.yanit ? ' yanitli' : '') + (shAnmaVar(m) ? ' bahsetti' : '') + (sec ? ' secili' : '') + '" data-m="' + m.id + '">';
+    if (m.yanit) h += m.yanit.silindi ? '<div class="sh-yanit-alinti silindi">Yanıtlanan mesaj silindi</div>'
+      : '<button class="sh-yanit-alinti" type="button" data-sh="yanit-git" data-id="' + m.yanit.id + '" title="Yanıtlanan mesaja git">' +
+        '<span class="av" style="background:' + uidColor(m.yanit.kid || '?') + '" aria-hidden="true">' + esc(initials(m.yanit.gorunen)) + '</span>' +
+        '<b>' + esc(m.yanit.gorunen) + '</b><span class="metin">' + esc(m.yanit.metin.replace(/\s+/g, ' ')) + '</span></button>';
     h += ilk ? '<span class="av" style="background:' + uidColor(m.kid || '?') + '" aria-hidden="true">' + esc(initials(m.gorunen)) + '</span>' +
-               '<div class="sh-m-bas"><b>' + esc(m.gorunen) + '</b><time datetime="' + escAttr(new Date(m.zaman).toISOString()) + '">' + esc(shZaman(m.zaman)) + '</time></div>'
+               '<div class="sh-m-bas"><b>' + esc(m.gorunen) + '</b><time datetime="' + escAttr(new Date(m.zaman).toISOString()) + '" title="' + escAttr(shZaman(m.zaman)) + '">' + esc(shSaat(m.zaman)) + '</time></div>'
              : '<span class="sh-m-saat" aria-hidden="true">' + esc(shSaat(m.zaman)) + '</span>';
     if (SH.duzenle === m.id) {
       h += '<div class="sh-m-metin"><textarea class="modal-tags-input sh-duz-kutu" id="shDuzKutu" maxlength="4000" aria-label="Mesajı düzenle">' + esc(m.metin) + '</textarea>' +
         '<div class="sh-duz-acts"><button class="modal-btn" type="button" data-sh="duz-vazgec">Vazgeç</button><button class="modal-btn primary" type="button" data-sh="duz-kaydet">Kaydet</button></div></div>';
-    } else {
-      h += '<div class="sh-m-metin">' + shMetinHTML(m.metin) + (m.duzenlendi ? ' <span class="sh-duz">(düzenlendi)</span>' : '') + '</div>';
-      if (ben || yon) h += '<div class="sh-m-eylem">' + (ben ? '<button type="button" data-sh="duzenle">Düzenle</button>' : '') + '<button type="button" class="sil" data-sh="sil">Sil</button></div>';
+      return h + '</div>';
     }
+    h += '<div class="sh-m-metin">' + shMetinHTML(m.metin) + (m.duzenlendi ? ' <span class="sh-duz">(düzenlendi)</span>' : '') +
+      (m.sabit ? '<span class="sh-sabit-isaret" role="img" aria-label="Sabitlenmiş mesaj" title="Sabitlenmiş mesaj">' + ICO_SABIT + '</span>' : '') + '</div>';
+    const T = SH_TEPKILER.filter(e => m.tepkiler[e]);
+    if (T.length) h += '<div class="sh-tepkiler">' + T.map(e => {
+      const L = m.tepkiler[e], bende = L.includes(benId), kim = shKimler(L);
+      return '<button class="sh-tepki' + (bende ? ' ben' : '') + '" type="button" data-sh="tepki" data-emoji="' + e + '" aria-pressed="' + bende + '" title="' + escAttr(kim) + '" aria-label="' + escAttr(e + ' ' + L.length + ': ' + kim) + '">' + e + '<span>' + L.length + '</span></button>';
+    }).join('') + '</div>';
+    h += '<div class="sh-m-eylem" role="toolbar" aria-label="Mesaj eylemleri">' + (sec
+      ? SH_TEPKILER.map(e => '<button type="button" class="emoji" data-sh="tepki" data-emoji="' + e + '" aria-label="' + e + ' tepkisi">' + e + '</button>').join('') +
+        '<button type="button" data-sh="tepki-kapat" title="Kapat" aria-label="Kapat">&times;</button>'
+      : '<button type="button" data-sh="tepki-sec" title="Tepki ver" aria-label="Tepki ver">' + ICO_TEPKI + '</button>' +
+        '<button type="button" data-sh="yanitla" title="Yanıtla" aria-label="Yanıtla">' + ICO_YANIT + '</button>' +
+        (yon ? '<button type="button" data-sh="sabitle" aria-pressed="' + !!m.sabit + '" title="' + (m.sabit ? 'Sabitlemeyi kaldır' : 'Sabitle') + '" aria-label="' + (m.sabit ? 'Sabitlemeyi kaldır' : 'Sabitle') + '">' + ICO_SABIT + '</button>' : '') +
+        (ben ? '<button type="button" data-sh="duzenle" title="Düzenle" aria-label="Düzenle">' + ICO_KALEM + '</button>' : '') +
+        (ben || yon ? '<button type="button" class="sil" data-sh="sil" title="Sil" aria-label="Sil">' + ICO_COP + '</button>' : '')) + '</div>';
     return h + '</div>';
   }
+  /* Mesaj listesi: gün ayraçları, kanalı açtığında okumadığın ilk mesajın üstünde "Yeni mesajlar" çizgisi (oraya kaydırılır) */
   function shCizMesajlar(altaIn, eskiYukseklik) {
     const n = el('shMesajlar');
     if (!n || !SH.acik) return;
@@ -27192,11 +28084,22 @@ service cloud.firestore {
     let h = SH.dahaVar ? '<button class="modal-btn sh-daha" type="button" data-sh="daha">Daha eski mesajlar</button>' : '';
     if (SH.yukleniyor && !SH.mesajlar.length) h += '<p class="sh-bos">Yükleniyor…</p>';
     else if (!SH.mesajlar.length) h += '<p class="sh-bos"><b># ' + esc(k ? k.ad : '') + '</b> kanalında henüz mesaj yok.<br>İlk mesajı sen yaz.</p>';
-    else h += SH.mesajlar.map((m, i) => shMesajHTML(m, SH.mesajlar[i - 1], yon, benId)).join('');
+    else {
+      let onceki = null, cizgi = false;
+      for (const m of SH.mesajlar) {
+        if (!onceki || shGunAnahtar(onceki.zaman) !== shGunAnahtar(m.zaman)) { h += '<div class="sh-gun" role="separator">' + esc(shGunAdi(m.zaman)) + '</div>'; onceki = null; }
+        if (!cizgi && SH.yeniSinir > 0 && m.id > SH.yeniSinir && m.kid !== benId) { cizgi = true; h += '<div class="sh-yeni-cizgi" id="shYeniCizgi" role="separator">Yeni mesajlar</div>'; onceki = null; }
+        h += shMesajHTML(m, onceki, yon, benId);
+        onceki = m;
+      }
+    }
     n.innerHTML = h;
+    const cizgi = SH.yeniGit && !SH.yukleniyor ? el('shYeniCizgi') : null;
     if (eskiYukseklik != null) n.scrollTop = n.scrollHeight - eskiYukseklik + ustten;   // eskiler yüklendi: yer kaymasın
+    else if (cizgi) n.scrollTop = Math.max(0, cizgi.offsetTop - 70);
     else if (altaIn || altta) n.scrollTop = n.scrollHeight;
     else n.scrollTop = ustten;
+    if (!SH.yukleniyor) SH.yeniGit = false;
     if (SH.duzenle) { const d = el('shDuzKutu'); if (d) { d.focus(); d.setSelectionRange(d.value.length, d.value.length); } }
     shOkunduIsaretle();
   }
@@ -27208,10 +28111,12 @@ service cloud.firestore {
   }
   async function shKanalAc(id) {
     SH.kanal = id; SH.mesajlar = []; SH.dahaVar = false; SH.duzenle = 0; SH.yukleniyor = true;
+    SH.yeniSinir = +shOkunan()[id] || 0; SH.yeniGit = true;   // okumadığın ilk mesajın üstüne çizgi
+    SH.yanit = null; SH.tepkiSec = 0; SH.sabitAcik = false; SH.sabitler = null; shAnmaKapat();
     const kL = localJSON('pref:sh-kanal', {}) || {};
     if (typeof kL === 'object') { kL[SH.acik.alan.id] = id; localSet('pref:sh-kanal', JSON.stringify(kL)); }
     if (SH.uyelerAcik) { SH.uyelerAcik = false; el('shGovde').classList.remove('uyeler'); }
-    shCizSol(); shCizUst(); shCizSag(); shCizMesajlar(true);
+    shCizSol(); shCizUst(); shCizSag(); shCizMesajlar(true); shYanitCiz(); shSabitCiz(); shYaziyorCiz();
     const alan = SH.acik.alan.id;
     try {
       const r = await srvApi('GET', 'alan/' + alan + '/kanal/' + id + '/mesaj', null, 10000);
@@ -27220,6 +28125,7 @@ service cloud.firestore {
       SH.dahaVar = !!r.dahaVar;
     } catch (e) { if (SH.kanal === id) shHata(e, 'Mesajlar yüklenemedi.'); if (e && e.status === 404) return shTazele(false); }
     SH.yukleniyor = false;
+    if (!SH.mesajlar.some(m => m.id > SH.yeniSinir && m.kid !== SH.acik.ben.id)) SH.yeniSinir = 0;
     shCizMesajlar(true);
     shCizSol();
     if (!shDokunmatik.matches) { const y = el('shYazi'); if (y) y.focus(); }
@@ -27234,16 +28140,19 @@ service cloud.firestore {
       SH.mesajlar = eski.concat(SH.mesajlar);
       SH.dahaVar = !!r.dahaVar;
       shCizMesajlar(false, n.scrollHeight);
-    } catch (e) { shHata(e, 'Eski mesajlar yüklenemedi.'); }
+      return true;
+    } catch (e) { shHata(e, 'Eski mesajlar yüklenemedi.'); return false; }
   }
   function shMesajGeldi(m) {
     m = shMesajTemiz(m);
     if (!m || !SH.acik) return;
+    if (SH.yazanlar.delete(m.kid)) shYaziyorCiz();
     const k = SH.acik.kanallar.find(x => x.id === m.kanal);
     if (k) k.son = Math.max(k.son, m.id);
     const L = SH.liste && SH.liste.find(a => a.id === SH.acik.alan.id);
     if (L) L.son = Math.max(L.son, m.id);
     if (m.kanal === SH.kanal && !SH.mesajlar.some(x => x.id === m.id)) {
+      if (!SH.yeniSinir && m.kid !== SH.acik.ben.id && (document.hidden || !shAcikMi()) && SH.mesajlar.length) SH.yeniSinir = SH.mesajlar[SH.mesajlar.length - 1].id;
       SH.mesajlar.push(m);
       SH.mesajlar.sort((x, y) => x.id - y.id);
       shCizMesajlar(m.kid === SH.acik.ben.id);
@@ -27257,20 +28166,158 @@ service cloud.firestore {
     const y = el('shYazi'), metin = y ? y.value.trim() : '';
     if (!metin || !SH.acik || !SH.kanal) return;
     if (metin.length > 4000) return showSnack('Mesaj en fazla 4000 karakter olabilir (' + metin.length + ').');
-    y.value = ''; shYaziBoyu();
-    const alan = SH.acik.alan.id, kanal = SH.kanal;
+    y.value = ''; shYaziBoyu(); shAnmaKapat();
+    const alan = SH.acik.alan.id, kanal = SH.kanal, yanit = SH.yanit;
+    SH.yanit = null; shYanitCiz(); SH.yeniSinir = 0; SH.yazmaSon = 0;
     SH.gonderim = (SH.gonderim || Promise.resolve()).then(async () => {
       try {
-        const r = await srvApi('POST', 'alan/' + alan + '/kanal/' + kanal + '/mesaj', { metin }, 10000);
+        const r = await srvApi('POST', 'alan/' + alan + '/kanal/' + kanal + '/mesaj', { metin, yanit: yanit ? yanit.id : undefined }, 10000);
         if (SH.acik && SH.acik.alan.id === alan) shMesajGeldi(r.mesaj);   // akış daha önce getirdiyse ikinci kez eklenmez
       } catch (e) {
         shHata(e, 'Mesaj gönderilemedi.');
         const y2 = el('shYazi');
-        if (y2 && !y2.value.trim() && SH.kanal === kanal) { y2.value = metin; shYaziBoyu(); }
+        if (y2 && !y2.value.trim() && SH.kanal === kanal) { y2.value = metin; shYaziBoyu(); if (yanit && !SH.yanit) { SH.yanit = yanit; shYanitCiz(); } }
       }
     });
   }
   function shYaziBoyu() { const y = el('shYazi'); if (!y) return; y.style.height = 'auto'; y.style.height = Math.min(y.scrollHeight + 2, 152) + 'px'; }
+  /* Değişen mesaj (düzenleme, tepki, sabitleme): listede ve onu yanıtlayanların alıntısında güncellenir */
+  function shMesajDegisti(x) {
+    const m = shMesajTemiz(x);
+    if (!m || !SH.acik) return;
+    const i = SH.mesajlar.findIndex(y => y.id === m.id);
+    for (const y of SH.mesajlar) if (y.yanit && y.yanit.id === m.id && !y.yanit.silindi) y.yanit.metin = m.metin.slice(0, 160);
+    if (i >= 0 && SH.duzenle !== m.id) { SH.mesajlar[i] = m; shCizMesajlar(false); }
+    if (SH.sabitAcik && m.kanal === SH.kanal) shSabitYukle();
+  }
+  /* Bir mesaja git (yanıt alıntısı, sabitler): yüklü değilse eski sayfalar yüklenir */
+  async function shMesajaGit(id) {
+    if (!(id > 0) || !SH.acik) return;
+    const kanal = SH.kanal;
+    for (let i = 0; i < 20 && !SH.mesajlar.some(m => m.id === id) && SH.dahaVar && SH.mesajlar.length && SH.mesajlar[0].id > id; i++) {
+      if (!(await shDahaEski()) || SH.kanal !== kanal) return;
+    }
+    const x = document.querySelector('#shMesajlar [data-m="' + id + '"]');
+    if (!x) return showSnack('Mesaj bulunamadı; silinmiş olabilir.');
+    x.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    x.classList.remove('parla'); void x.offsetWidth; x.classList.add('parla');
+  }
+  /* Yanıt çubuğu: yazma kutusunun üstünde "X kişisine yanıt" */
+  function shYanitCiz() {
+    const c = el('shYanitCubuk'), n = el('shMesajlar');
+    if (!c) return;
+    const altta = n && n.scrollHeight - n.scrollTop - n.clientHeight < 80;
+    c.hidden = !SH.yanit;
+    c.innerHTML = SH.yanit ? ICO_YANIT + '<span><b>' + esc(SH.yanit.gorunen) + '</b> kişisine yanıt: ' + esc(SH.yanit.metin.replace(/\s+/g, ' ').slice(0, 140)) + '</span>' +
+      '<button class="sh-x" type="button" data-sh="yanit-iptal" title="Yanıtı bırak" aria-label="Yanıtı bırak">&times;</button>' : '';
+    if (altta && n) n.scrollTop = n.scrollHeight;
+  }
+  /* Sabitlenmiş mesajlar: başlıktaki düğmeyle açılan liste */
+  async function shSabitYukle() {
+    const alan = SH.acik && SH.acik.alan.id, kanal = SH.kanal;
+    if (!alan || !kanal) return;
+    try {
+      const r = await srvApi('GET', 'alan/' + alan + '/kanal/' + kanal + '/sabit', null, 10000);
+      if (!SH.acik || SH.acik.alan.id !== alan || SH.kanal !== kanal) return;
+      SH.sabitler = (Array.isArray(r.mesajlar) ? r.mesajlar : []).map(shMesajTemiz).filter(Boolean);
+    } catch (e) { if (SH.kanal !== kanal) return; SH.sabitler = []; if (SH.sabitAcik) shHata(e, 'Sabit mesajlar yüklenemedi.'); }
+    shSabitCiz();
+  }
+  function shSabitCiz() {
+    const p = el('shSabitPanel'), d = el('shSabitDugme');
+    if (d) d.setAttribute('aria-expanded', String(!!SH.sabitAcik));
+    if (!p) return;
+    p.hidden = !SH.sabitAcik;
+    if (!SH.sabitAcik) { if (p.firstChild) p.innerHTML = ''; return; }
+    const L = SH.sabitler, yon = SH.acik && SH.acik.alan.yonetebilir;
+    p.innerHTML = '<div class="sh-sabit-bas">Sabitlenmiş mesajlar</div>' + (L == null ? '<p class="sh-bos">Yükleniyor…</p>'
+      : !L.length ? '<p class="sh-bos">Bu kanalda sabit mesaj yok.' + (yon ? '<br>Bir mesajın üzerine gelip iğne düğmesine bas.' : '') + '</p>'
+      : L.map(m => '<div class="sh-sabit-oge"><div class="ust"><b>' + esc(m.gorunen) + '</b><time>' + esc(shZaman(m.zaman)) + '</time>' +
+          '<button class="link-btn" type="button" data-sh="sabit-git" data-id="' + m.id + '">Git</button>' +
+          (yon ? '<button class="link-btn sh-tehlike" type="button" data-sh="sabit-kaldir" data-id="' + m.id + '">Kaldır</button>' : '') +
+          '</div><div class="metin">' + shMetinHTML(m.metin) + '</div></div>').join(''));
+  }
+  /* "Yazıyor…": yazarken en çok 3 sn'de bir haber verilir; gelen haber 6 sn geçerli (mesaj gelince silinir) */
+  function shYaziyorGonder() {
+    const y = el('shYazi');
+    if (!y || !y.value.trim() || !SH.acik || !SH.kanal) return;
+    const s = Date.now();
+    if (s - (SH.yazmaSon || 0) < 3000) return;
+    SH.yazmaSon = s;
+    srvApi('POST', 'alan/' + SH.acik.alan.id + '/kanal/' + SH.kanal + '/yaziyor', {}, 8000).catch(() => {});
+  }
+  function shYaziyorGeldi(x) {
+    if (!x || !SH.acik || !SH_ID.test(x.kanal || '') || !SAFE_UID.test(x.kid || '') || x.kid === SH.acik.ben.id) return;
+    SH.yazanlar.set(x.kid, { kanal: x.kanal, gorunen: String(x.gorunen || '?').slice(0, 60), t: Date.now() });
+    shYaziyorCiz();
+  }
+  function shYaziyorCiz() {
+    clearTimeout(SH.yaziyorSure);
+    const s = Date.now();
+    for (const [k, v] of SH.yazanlar) if (s - v.t > 6000) SH.yazanlar.delete(k);
+    const L = [...SH.yazanlar.values()].filter(v => v.kanal === SH.kanal).map(v => '<b>' + esc(v.gorunen) + '</b>');
+    const n = el('shYaziyor');
+    if (n) n.innerHTML = !L.length ? '' : L.length === 1 ? L[0] + ' yazıyor…' : L.length === 2 ? L[0] + ' ve ' + L[1] + ' yazıyor…' : 'Birkaç kişi yazıyor…';
+    if (SH.yazanlar.size) SH.yaziyorSure = setTimeout(shYaziyorCiz, 1500);
+  }
+  /* @ yazınca alanın üyeleri önerilir: oklarla seçilir, Enter / Tab ile eklenir, Escape ile kapanır */
+  function shAnmaBak() {
+    const y = el('shYazi'), L = el('shAnmaListe');
+    if (!y || !L || !SH.acik) return;
+    if (y.selectionStart !== y.selectionEnd) return shAnmaKapat();
+    const once = y.value.slice(0, y.selectionStart), m = /(^|[\s(])@([A-Za-z0-9._-]{0,32})$/.exec(once);
+    if (!m) return shAnmaKapat();
+    const q = m[2].toLowerCase(), qa = m[2].toLocaleLowerCase('tr-TR');
+    const uy = SH.acik.uyeler.filter(u => u.id !== SH.acik.ben.id &&
+      (u.ad.startsWith(q) || u.gorunen.toLocaleLowerCase('tr-TR').split(/\s+/).some(p => p.startsWith(qa)))).slice(0, 6);
+    if (!uy.length) return shAnmaKapat();
+    SH.anma = { bas: once.length - m[2].length - 1, son: y.selectionStart, L: uy, i: 0 };
+    L.hidden = false;
+    L.innerHTML = uy.map((u, i) => '<button type="button" class="sh-anma-oge" role="option" data-anma="' + i + '" tabindex="-1">' +
+      '<span class="av" style="background:' + uidColor(u.id) + '" aria-hidden="true">' + esc(initials(u.gorunen)) + '</span><span>' + esc(u.gorunen) + ' <small>@' + esc(u.ad) + '</small></span></button>').join('');
+    shAnmaIsaretle();
+  }
+  function shAnmaIsaretle() {
+    const L = el('shAnmaListe');
+    if (!L || !SH.anma) return;
+    L.querySelectorAll('[data-anma]').forEach(b => { const s = +b.dataset.anma === SH.anma.i; b.classList.toggle('sec', s); b.setAttribute('aria-selected', String(s)); if (s) b.scrollIntoView({ block: 'nearest' }); });
+  }
+  function shAnmaKapat() {
+    SH.anma = null;
+    const L = el('shAnmaListe');
+    if (L && !L.hidden) { L.hidden = true; L.innerHTML = ''; }
+  }
+  function shAnmaSec(i) {
+    const A = SH.anma, y = el('shYazi');
+    if (!A || !y || !A.L[i]) return;
+    const ek = '@' + A.L[i].ad + ' ';
+    y.value = y.value.slice(0, A.bas) + ek + y.value.slice(A.son);
+    const p = A.bas + ek.length;
+    shAnmaKapat();
+    y.focus(); y.setSelectionRange(p, p); shYaziBoyu();
+  }
+  /* Escape: önce açık küçük şeyler kapanır (öneri listesi, tepki seçici, sabitler, yanıt), sonra pencere */
+  function shKucukKapat() {
+    if (SH.anma) { shAnmaKapat(); return true; }
+    if (SH.tepkiSec) { SH.tepkiSec = 0; shCizMesajlar(false); return true; }
+    if (SH.sabitAcik) { SH.sabitAcik = false; shSabitCiz(); return true; }
+    if (SH.yanit) { SH.yanit = null; shYanitCiz(); return true; }
+    return false;
+  }
+  /* Tepki ver / geri al: hemen görünür; sunucunun cevabı (ve akış) doğrusunu getirir, olmazsa geri alınır */
+  async function shTepki(m, e) {
+    if (!m || !SH.acik || !SH_TEPKILER.includes(e)) return;
+    const alan = SH.acik.alan.id, me = SH.acik.ben.id;
+    const cevir = () => {
+      const L = (m.tepkiler[e] || []).slice(), i = L.indexOf(me);
+      if (i >= 0) L.splice(i, 1); else L.push(me);
+      if (L.length) m.tepkiler[e] = L; else delete m.tepkiler[e];
+    };
+    SH.tepkiSec = 0;
+    cevir(); shCizMesajlar(false);
+    try { const r = await srvApi('POST', 'alan/' + alan + '/mesaj/' + m.id, { tepki: e }, 10000); shMesajDegisti(r.mesaj); }
+    catch (x) { cevir(); shCizMesajlar(false); shHata(x, 'Tepki verilemedi.'); }
+  }
   async function shTazele(mesajlarDa) {   // alanın kanalları / üyeleri değişti ya da akış yeniden bağlandı
     if (!SH.acik) return;
     const alan = SH.acik.alan.id;
@@ -27317,19 +28364,20 @@ service cloud.firestore {
     es.addEventListener('open', () => { if (!ilk && bu()) shTazele(true); ilk = false; });
     es.addEventListener('mesaj', ev => { if (bu()) shMesajGeldi(srvJSON(ev.data)); });
     es.addEventListener('duyuru', ev => { const x = srvJSON(ev.data); if (x) duyuruGeldi(x.duyuru); });
-    es.addEventListener('mesaj-degisti', ev => {
-      const m = shMesajTemiz(srvJSON(ev.data));
-      if (!m || !bu()) return;
-      const i = SH.mesajlar.findIndex(x => x.id === m.id);
-      if (i >= 0 && SH.duzenle !== m.id) { SH.mesajlar[i] = m; shCizMesajlar(false); }
-    });
+    es.addEventListener('mesaj-degisti', ev => { if (bu()) shMesajDegisti(srvJSON(ev.data)); });
+    es.addEventListener('yaziyor', ev => { if (bu()) shYaziyorGeldi(srvJSON(ev.data)); });
     es.addEventListener('mesaj-silindi', ev => {
       const x = srvJSON(ev.data);
       if (!x || !bu()) return;
       const n = SH.mesajlar.length;
+      let alinti = false;
       SH.mesajlar = SH.mesajlar.filter(m => m.id !== +x.id);
+      for (const m of SH.mesajlar) if (m.yanit && m.yanit.id === +x.id && !m.yanit.silindi) { m.yanit = { id: +x.id, silindi: true }; alinti = true; }
       if (SH.duzenle === +x.id) SH.duzenle = 0;
-      if (SH.mesajlar.length !== n) shCizMesajlar(false);
+      if (SH.tepkiSec === +x.id) SH.tepkiSec = 0;
+      if (SH.yanit && SH.yanit.id === +x.id) { SH.yanit = null; shYanitCiz(); }
+      if (SH.mesajlar.length !== n || alinti) shCizMesajlar(false);
+      if (SH.sabitAcik) shSabitYukle();
     });
     ['kanallar', 'uyeler', 'alan'].forEach(t => es.addEventListener(t, () => { if (bu()) shTazele(false); }));
     es.addEventListener('cevrimici', ev => {
@@ -27371,6 +28419,32 @@ service cloud.firestore {
           SH.mesajlar = SH.mesajlar.filter(x => x.id !== m.id); shCizMesajlar(false);
           return;
         }
+        case 'tepki-sec':
+          if (m) { SH.tepkiSec = SH.tepkiSec === m.id ? 0 : m.id; shCizMesajlar(false); const x = el('shMesajlar').querySelector('.sh-m.secili .emoji'); if (x) x.focus({ preventScroll: true }); }
+          return;
+        case 'tepki-kapat': SH.tepkiSec = 0; shCizMesajlar(false); return;
+        case 'tepki': return shTepki(m, b.dataset.emoji);
+        case 'yanitla': if (m) { SH.yanit = { id: m.id, gorunen: m.gorunen, metin: m.metin }; shYanitCiz(); const y = el('shYazi'); if (y) y.focus(); } return;
+        case 'yanit-iptal': SH.yanit = null; shYanitCiz(); return;
+        case 'yanit-git': return shMesajaGit(+b.dataset.id);
+        case 'sabitle': {
+          if (!m) return;
+          const r = await srvApi('POST', 'alan/' + alan + '/mesaj/' + m.id, { sabit: !m.sabit }, 10000);
+          shMesajDegisti(r.mesaj);
+          showSnack(m.sabit ? 'Sabitleme kaldırıldı.' : 'Mesaj sabitlendi; başlıktaki Sabitler düğmesinden görülür.');
+          return;
+        }
+        case 'sabitler': SH.sabitAcik = !SH.sabitAcik; if (SH.sabitAcik) { SH.sabitler = null; shSabitYukle(); } shSabitCiz(); return;
+        case 'sabit-git': SH.sabitAcik = false; shSabitCiz(); return shMesajaGit(+b.dataset.id);
+        case 'sabit-kaldir': {
+          const r = await srvApi('POST', 'alan/' + alan + '/mesaj/' + (+b.dataset.id), { sabit: false }, 10000);
+          shMesajDegisti(r.mesaj);
+          return shSabitYukle();
+        }
+        case 'kisi': return sesKisiMenuTikla(b, 'shs', b.dataset.sekme, b.dataset.alan, b.dataset.kanal);
+        case 'ses-sagir': return sesSagirDegis();
+        case 'ses-ayar': return sesAyarAc();
+        case 'ses-konus': return;
         case 'kanal-ekle': {
           const ad = await soruSor('Yeni kanalın adı:\nÖrnek: duyurular, toplantı, fikirler', '', { uzunluk: 40 });
           if (!ad || !ad.trim()) return;
@@ -27484,6 +28558,8 @@ service cloud.firestore {
   }
   el('shGovde').addEventListener('click', e => {
     const b = e.target.closest('[data-sh]');
+    if (SH.sabitAcik && !e.target.closest('#shSabitPanel, [data-sh="sabitler"]')) { SH.sabitAcik = false; shSabitCiz(); }
+    if (SH.tepkiSec && !(b && /^tepki/.test(b.dataset.sh))) { SH.tepkiSec = 0; shCizMesajlar(false); }
     if (b) { e.preventDefault(); shEylem(b.dataset.sh, b); return; }
     // Dokunmatik ekranda mesaja dokununca eylemleri (Düzenle / Sil) ve saati görünür
     const m = e.target.closest('.sh-m');
@@ -27521,13 +28597,26 @@ service cloud.firestore {
     if (SH_ID.test(v) && (!SH.acik || v !== SH.acik.alan.id)) shAlanAc(v);
   });
   el('shGovde').addEventListener('keydown', e => {
+    if (e.target.id === 'shYazi' && SH.anma && !e.isComposing) {   // @ önerisi açık
+      const A = SH.anma;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); A.i = (A.i + (e.key === 'ArrowDown' ? 1 : A.L.length - 1)) % A.L.length; shAnmaIsaretle(); return; }
+      if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab') { e.preventDefault(); shAnmaSec(A.i); return; }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shAnmaKapat(); return; }
+    }
+    if (e.target.id === 'shYazi' && e.key === 'Escape' && SH.yanit) { e.preventDefault(); e.stopPropagation(); SH.yanit = null; shYanitCiz(); return; }
+    if (e.target.id === 'shYazi' && e.key === 'ArrowUp' && !e.target.value && !shDokunmatik.matches && SH.acik) {   // boş kutuda ↑: son mesajını düzenle
+      const son = [...SH.mesajlar].reverse().find(m => m.kid === SH.acik.ben.id);
+      if (son) { e.preventDefault(); SH.duzenle = son.id; shCizMesajlar(false); return; }
+    }
     if (e.target.id === 'shYazi' && e.key === 'Enter' && !e.shiftKey && !e.isComposing && !shDokunmatik.matches) { e.preventDefault(); shGonder(); }
     if (e.target.id === 'shDuzKutu') {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !shDokunmatik.matches) { e.preventDefault(); shDuzKaydet(); }
       else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); SH.duzenle = 0; shCizMesajlar(false); }
     }
   });
-  el('shGovde').addEventListener('input', e => { if (e.target.id === 'shYazi') shYaziBoyu(); });
+  el('shGovde').addEventListener('input', e => { if (e.target.id === 'shYazi') { shYaziBoyu(); shAnmaBak(); shYaziyorGonder(); } });
+  el('shGovde').addEventListener('mousedown', e => { const o = e.target.closest('[data-anma]'); if (o) { e.preventDefault(); shAnmaSec(+o.dataset.anma); } });   // odak kutuda kalır
+  el('shGovde').addEventListener('focusout', e => { if (e.target.id === 'shYazi') setTimeout(() => { if (document.activeElement !== el('shYazi')) shAnmaKapat(); }, 150); });
   el('shBtn').addEventListener('click', shAc);
   el('shKapat').addEventListener('click', shKapat);
   el('sohbetModal').addEventListener('click', e => { if (e.target === el('sohbetModal')) shKapat(); });
@@ -27536,10 +28625,11 @@ service cloud.firestore {
     el('shGovde').classList.toggle('uyeler', SH.uyelerAcik);
     shCizSag();
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && shAcikMi() && !SH.duzenle) shKapat(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && shAcikMi() && !SH.duzenle && !shKucukKapat()) shKapat(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && shAcikMi()) shOkunduIsaretle(); });
   SH = { liste: null, kurabilir: false, acik: null, kanal: '', mesajlar: [], dahaVar: false, yukleniyor: false, gonderim: null,
-         es: null, duzenle: 0, uyelerAcik: false, zamanlayici: null, ben: '' };
+         es: null, duzenle: 0, uyelerAcik: false, zamanlayici: null, ben: '',
+         yanit: null, tepkiSec: 0, sabitAcik: false, sabitler: null, yazanlar: new Map(), yaziyorSure: 0, yazmaSon: 0, anma: null, yeniSinir: 0, yeniGit: false };
   // Pencere kapalıyken yeni mesaj noktası için arada bir bakılır (sekme öndeyken, 90 sn'de bir; çok hafif bir istek)
   setInterval(() => { if (SRV.ok && srvMe() && !document.hidden && !shAcikMi()) shListeYukle(); }, 90000);
   if (SRV.ok && srvMe()) shListeYukle();
@@ -27554,7 +28644,7 @@ service cloud.firestore {
   const ICO_HOPARLOR = '<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.2h2.4L8.3 3.4v9.2L4.9 9.8H2.5z"/><path d="M10.6 5.6a3.4 3.4 0 0 1 0 4.8M12.4 3.9a5.8 5.8 0 0 1 0 8.2"/></svg>';
   function shsTemizOda(L) {
     return (Array.isArray(L) ? L : []).filter(x => x && SES_SEKME_RE.test(x.sekme || '') && SAFE_UID.test(x.kid || '')).slice(0, 20)
-      .map(x => ({ sekme: x.sekme, kid: x.kid, gorunen: String(x.gorunen || '').slice(0, 60), sustu: !!x.sustu, at: +x.at || 0 }))
+      .map(x => ({ sekme: x.sekme, kid: x.kid, gorunen: String(x.gorunen || '').slice(0, 60), sustu: !!x.sustu, sagir: !!x.sagir, yonSustu: !!x.yonSustu, at: +x.at || 0 }))
       .sort((a, b) => a.at - b.at);
   }
   function shsTemizSes(s) {   // { kanal: [kişi] }
@@ -27571,22 +28661,26 @@ service cloud.firestore {
       : ad === 'NotReadableError' ? 'Mikrofon açılamadı: başka bir uygulama kullanıyor olabilir.'
       : 'Mikrofon açılamadı' + (e && e.message ? ': ' + e.message : '.');
   }
-  /* Bir kişi satırı: kanal listesinde (li) ya da bağlantı çubuğunda yalnız yuvarlak (av) */
-  function shsKisiHTML(p, benim, bicim) {
-    const benId = SH.ben || (srvMe() || {}).id || '';
-    const ad = p.sekme === SHS.sekme ? 'Sen' : p.kid === benId ? 'Sen (başka sekme)' : p.gorunen || '?';
+  /* Bir kişi: kanal listesinde satır (li) ya da bağlantı çubuğunda yalnız yuvarlak (av). Tıklayınca kişi menüsü açılır
+     (ses düzeyi, benim için sustur; yöneticiye herkes için sustur / kanaldan çıkar). */
+  function shsKisiHTML(p, benim, bicim, kanal, alan) {
+    const benId = SH.ben || (srvMe() || {}).id || '', buSekme = p.sekme === SHS.sekme;
+    const ad = buSekme ? 'Sen' : p.kid === benId ? 'Sen (başka sekme)' : p.gorunen || '?';
     const av = '<span class="av" style="background:' + uidColor(p.kid) + '" aria-hidden="true">' + esc(initials(p.gorunen || '?')) + '</span>';
     const kon = SHS.konusan.has(p.sekme) ? ' konusuyor' : '';
-    if (bicim === 'av') return '<span class="ses-kisi sh-ses-av' + kon + '" data-sessekme="' + escAttr(p.sekme) + '" title="' + escAttr(ad + (p.sustu ? ' (sessiz)' : '')) + '">' + av + '</span>';
-    let durum = p.sustu ? '<span class="ses-durum" title="Mikrofonu kapalı">' + ICO_MIC_KAPALI + '</span>' : '';
-    if (benim && SHS.icinde && p.sekme !== SHS.sekme) {
+    const menu = ' data-sh="kisi" data-kisi-menu data-sekme="' + escAttr(p.sekme) + '" data-kanal="' + escAttr(kanal || '') + '" data-alan="' + escAttr(alan || '') + '" aria-haspopup="dialog"';
+    if (bicim === 'av') return '<button type="button" class="sh-ses-av' + kon + '" data-sessekme="' + escAttr(p.sekme) + '"' + menu +
+      ' title="' + escAttr(ad + (p.yonSustu ? ' (yönetici susturdu)' : p.sagir ? ' (hoparlörü kapalı)' : p.sustu ? ' (sessiz)' : '')) + '" aria-label="' + escAttr(ad + ': ses düzeyi ve susturma') + '">' + av + '</button>';
+    let durum = '';
+    if (benim && SHS.icinde && !buSekme) {
       const es = SHS.esler.get(p.sekme), d = es ? es.durum : 'baglaniyor';
       if (d === 'kurulamadi' || d === 'koptu') durum = '<span class="ses-durum kotu" title="' + escAttr(d === 'koptu' ? 'Bağlantı koptu; ağ geri gelirse kendiliğinden düzelebilir.' : 'Doğrudan bağlantı kurulamadı. Bazı mobil veri ağları ya da sıkı güvenlik duvarları buna izin vermez; Wi-Fi ile denemek çoğu zaman çözer.') + '">' + (d === 'koptu' ? 'koptu' : 'kurulamadı') + '</span>';
       else if (d !== 'bagli') durum = '<span class="ses-durum">bağlanıyor…</span>';
     }
-    return '<li class="ses-kisi' + kon + '" data-sessekme="' + escAttr(p.sekme) + '">' + av + '<span class="ses-ad">' + esc(ad) + '</span>' + durum + '</li>';
+    return '<li class="ses-kisi' + kon + '" data-sessekme="' + escAttr(p.sekme) + '"><button type="button" class="ses-kisi-btn"' + menu +
+      ' title="' + escAttr(buSekme ? 'Ses ayarların' : ad + ': ses düzeyi ve susturma') + '">' + av + '<span class="ses-ad">' + esc(ad) + '</span></button>' + sesIsaretHTML(p, buSekme) + durum + '</li>';
   }
-  /* Yazma kutusunun üstündeki çubuk: hangi kanaldayım, kimler var, sustur / ayrıl */
+  /* Yazma kutusunun üstündeki çubuk (tek satır): hangi kanaldayım, kimler var; sustur / hoparlör / ayarlar / ayrıl */
   function shsCubukCiz() {
     const n = el('shSesCubuk');
     if (!n) return;
@@ -27600,12 +28694,22 @@ service cloud.firestore {
     }
     const odak = document.activeElement && n.contains(document.activeElement) ? document.activeElement.dataset.sh : null;
     const kotu = [...SHS.esler.values()].filter(e => e.durum === 'kurulamadi' || e.durum === 'koptu').length;
+    const oda = shsOda(), kapali = SESM.sustu || SESM.sagir || SESM.yonSustu;
+    const alt = kotu ? '<small class="kotu">' + kotu + ' kişiyle bağlantı kurulamadı</small>' : SESM.yonSustu ? '<small class="kotu">Yönetici seni susturdu</small>'
+      : '<small>' + esc(SHS.kanalAd) + ' · ' + esc(SHS.alanAd) + '</small>';
+    const micAd = SESM.yonSustu ? 'Yönetici seni susturdu' : kapali ? 'Mikrofonu aç' : 'Sustur';
+    const hopAd = SESM.sagir ? 'Hoparlörü aç' : 'Hoparlörü kapat';
     n.innerHTML = '<span class="sh-ses-ico">' + ICO_HOPARLOR + '</span>' +
-      '<div class="sh-ses-bilgi"><b>' + (SHS.katiliyor ? 'Bağlanıyor…' : 'Sesli bağlı') + '</b><small>' + esc(SHS.kanalAd) + ' · ' + esc(SHS.alanAd) + '</small></div>' +
-      '<div class="sh-ses-kisiler" aria-label="Kanaldakiler">' + shsOda().map(p => shsKisiHTML(p, true, 'av')).join('') + '</div>' +
-      (kotu ? '<span class="ses-durum kotu">' + kotu + ' kişiyle bağlantı kurulamadı · <button class="link-btn" type="button" data-sh="ses-dene">yeniden dene</button></span>' : '') +
-      '<button class="modal-btn" type="button" data-sh="ses-sustur" aria-pressed="' + SHS.sustu + '"' + (SHS.katiliyor ? ' disabled' : '') + '>' + (SHS.sustu ? ICO_MIC + 'Mikrofonu aç' : ICO_MIC_KAPALI + 'Sustur') + '</button>' +
-      '<button class="modal-btn danger" type="button" data-sh="ses-ayril">Ayrıl</button>';
+      '<div class="sh-ses-bilgi"><b>' + (SHS.katiliyor ? 'Bağlanıyor…' : 'Sesli bağlı') + '</b>' + alt + '</div>' +
+      '<div class="sh-ses-kisiler" aria-label="Kanaldakiler">' + oda.slice(0, 4).map(p => shsKisiHTML(p, true, 'av', SHS.kanal, SHS.alan)).join('') +
+      (oda.length > 4 ? '<span class="sh-ses-fazla" title="' + escAttr(oda.slice(4).map(p => p.gorunen || '?').join(', ')) + '">+' + (oda.length - 4) + '</span>' : '') + '</div>' +
+      '<div class="sh-ses-dugmeler">' +
+      (SESAYAR.kip === 'bas' && SHS.icinde ? '<button class="ses-konus" type="button" data-sh="ses-konus" data-ptt aria-pressed="false" title="' + escAttr('Basılı tuttuğun sürece sesin gider (' + sesTusAdi(SESAYAR.basTus) + ' tuşu da olur)') + '">' + ICO_MIC + '<span>Konuş</span></button>' : '') +
+      (kotu ? '<button class="ses-ikon-btn" type="button" data-sh="ses-dene" title="Bağlantıyı yeniden dene" aria-label="Bağlantıyı yeniden dene">' + ICO_YENILE + '</button>' : '') +
+      '<button class="ses-ikon-btn' + (kapali ? ' kapali' : '') + '" type="button" data-sh="ses-sustur" aria-pressed="' + kapali + '"' + (SHS.katiliyor ? ' disabled' : '') + ' title="' + micAd + '" aria-label="' + micAd + '">' + (kapali ? ICO_MIC_KAPALI : ICO_MIC) + '</button>' +
+      '<button class="ses-ikon-btn' + (SESM.sagir ? ' kapali' : '') + '" type="button" data-sh="ses-sagir" aria-pressed="' + SESM.sagir + '" title="' + (SESM.sagir ? hopAd : hopAd + ': kimseyi duymazsın, mikrofonun da kapanır') + '" aria-label="' + hopAd + '">' + (SESM.sagir ? ICO_KULAKLIK_KAPALI : ICO_KULAKLIK) + '</button>' +
+      '<button class="ses-ikon-btn" type="button" data-sh="ses-ayar" title="Ses ayarları: gürültü azaltma, mikrofon, bas-konuş" aria-label="Ses ayarları">' + ICO_AYAR + '</button>' +
+      '<button class="ses-ikon-btn ayril" type="button" data-sh="ses-ayril" title="Sesli kanaldan ayrıl" aria-label="Sesli kanaldan ayrıl">' + ICO_AYRIL + '</button></div>';
     if (odak) { const b = n.querySelector('[data-sh="' + odak + '"]'); if (b) b.focus(); }
   }
   function shsCiz() {
@@ -27631,13 +28735,13 @@ service cloud.firestore {
     Object.assign(SHS, { alan, kanal, alanAd: SH.acik ? SH.acik.alan.ad : '', kanalAd: k ? k.ad : '', katiliyor: true, icinde: false, odalar: SH.acik ? SH.acik.ses : {}, yeniden: [] });
     shsCiz();
     try {
-      SHS.akis = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
+      SHS.akis = await sesmAc('shs');   // mikrofon ses işlemeden (gürültü süzgeçleri) geçer
     } catch (e) {
-      if (SHS.katiliyor && SHS.alan === alan) { shsAyril(true); showSnack(shsMikHata(e)); }
+      if (SHS.katiliyor && SHS.alan === alan) { shsAyril(true); if (!e || e.name !== 'IptalError') showSnack(shsMikHata(e)); }
       return;
     }
     if (!SHS.katiliyor || SHS.alan !== alan) { if (SHS.akis && !SHS.icinde && !SHS.katiliyor) shsBirak(); return; }   // bu arada vazgeçildi
-    SHS.akis.getAudioTracks().forEach(tr => { tr.enabled = !SHS.sustu; });
+    sesmUygula();
     shsOlcuEkle(SHS.sekme, SHS.akis);
     try { await shsAkisAc(alan); }
     catch (e) { if (SHS.katiliyor && SHS.alan === alan) { shsAyril(true); showSnack('Sunucuyla canlı bağlantı kurulamadı; yeniden dene.'); } return; }
@@ -27646,7 +28750,7 @@ service cloud.firestore {
   async function shsSunucuyaGir() {
     const alan = SHS.alan, kanal = SHS.kanal;
     let r;
-    try { r = await srvApi('POST', shsYol(), { sekme: SHS.sekme, eylem: 'katil', sustu: SHS.sustu }, 10000); }
+    try { r = await srvApi('POST', shsYol(), { sekme: SHS.sekme, eylem: 'katil', sustu: SESM.sustu || SESM.sagir, sagir: SESM.sagir }, 10000); }
     catch (e) {
       if (SHS.alan === alan && SHS.kanal === kanal && (SHS.katiliyor || SHS.icinde)) {
         const vardi = SHS.yeniden.length > 0;   // içerideyken (yeniden girerken) kanal silindiyse
@@ -27693,7 +28797,8 @@ service cloud.firestore {
   }
   function shsBirak() {   // bağlantılar, mikrofon ve ses ölçümü kapanır
     for (const s of [...SHS.esler.keys()]) shsEsKapat(s);
-    if (SHS.akis) { SHS.akis.getTracks().forEach(tr => tr.stop()); SHS.akis = null; }
+    SHS.akis = null;
+    if (SESM.kim === 'shs') sesmKapat();
     for (const s of [...SHS.olcum.keys()]) shsOlcuSil(s);
     clearInterval(SHS.olcer); SHS.olcer = null;
     if (SHS.actx) { SHS.actx.close().catch(() => {}); SHS.actx = null; }
@@ -27701,11 +28806,9 @@ service cloud.firestore {
   }
   function shsSusturDegis() {
     if (!SHS.icinde) return;
-    SHS.sustu = !SHS.sustu;
-    if (SHS.akis) SHS.akis.getAudioTracks().forEach(tr => { tr.enabled = !SHS.sustu; });
-    const ben = shsOda().find(x => x.sekme === SHS.sekme);
-    if (ben) ben.sustu = SHS.sustu;
-    srvApi('POST', shsYol(), { sekme: SHS.sekme, eylem: 'durum', sustu: SHS.sustu }, 8000).catch(() => {});
+    if (SESM.yonSustu) return showSnack('Alanın yöneticisi seni bu kanalda susturdu; susturmayı yalnız bir yönetici kaldırabilir.');
+    sesmSusturAyarla(!(SESM.sustu || SESM.sagir));
+    sesDurumGonder();
     shsCiz();
   }
   /* Sunucudan: alanın sesli kanallarında kimler var. Kanaldan çıkanlarla bağlantı kapanır; beni çıkarmışsa yeniden girilir */
@@ -27715,7 +28818,17 @@ service cloud.firestore {
     const icinde = new Set(shsOda().map(x => x.sekme));
     for (const s of [...SHS.esler.keys()]) if (!icinde.has(s)) shsEsKapat(s);
     if (SHS.icinde && !SHS.katiliyor && !icinde.has(SHS.sekme)) { shsYenidenGir(); return; }
+    const ben = shsOda().find(x => x.sekme === SHS.sekme), ys = !!(SHS.icinde && ben && ben.yonSustu);
+    if (ys !== SESM.yonSustu && SESM.kim === 'shs') {   // yönetici susturdu / kaldırdı: mikrofon bu tarayıcıda da kapanır
+      SESM.yonSustu = ys; sesmUygula();
+      showSnack(ys ? 'Alanın yöneticisi seni bu sesli kanalda susturdu.' : SESM.sustu ? 'Yönetici susturmanı kaldırdı; mikrofonunu açabilirsin.' : 'Yönetici susturmanı kaldırdı; mikrofonun yeniden açık.');
+    }
+    sesUzaklariUygula();
     shsCiz();
+  }
+  function shsYonCevap(alan, ses) {   // yöneticinin susturma / çıkarma isteğine sunucunun cevabı
+    if (SHS.alan === alan && SHS.icinde) shsOdalarGeldi(ses);
+    else if (SH.acik && SH.acik.alan.id === alan) { SH.acik.ses = shsTemizSes(ses); shCizSol(); }
   }
 
   /* Sesli bağlantının canlı akışı: yalnız sesli kanallar ve sinyaller dinlenir. İlk açılınca çözülür. */
@@ -27736,6 +28849,12 @@ service cloud.firestore {
       es.addEventListener('ses', ev => { if (bu() && (SHS.icinde || SHS.katiliyor)) shsOdalarGeldi(srvJSON(ev.data)); });
       es.addEventListener('sinyal', ev => { if (bu()) shsSinyalGeldi(srvJSON(ev.data)); });
       es.addEventListener('alan-silindi', () => { if (bu()) { shsAyril(true); showSnack('Sesli kanalın olduğu alan silindi.'); } });
+      es.addEventListener('ses-atildi', ev => {   // yönetici beni kanaldan çıkardı: yeniden girmeye çalışılmaz
+        if (!bu()) return;
+        const x = srvJSON(ev.data) || {};
+        shsAyril(true);
+        showSnack((x.kim ? String(x.kim).slice(0, 60) : 'Alanın yöneticisi') + ' seni "' + String(x.kanalAd || 'sesli').slice(0, 40) + '" kanalından çıkardı; ' + (+x.dk || 2) + ' dakika sonra yeniden girebilirsin.');
+      });
       es.onerror = () => {
         if (!acildi) { acildi = true; clearTimeout(sure); if (SHS.es === es) SHS.es = null; try { es.close(); } catch (e) {} red(new Error('bağlantı')); return; }
         if (es.readyState !== 2 || !bu()) return;   // tarayıcı kendisi yeniden bağlanıyor
@@ -27771,6 +28890,8 @@ service cloud.firestore {
       const akis = ev.streams && ev.streams[0] ? ev.streams[0] : new MediaStream([ev.track]);
       if (ses.srcObject === akis) return;
       ses.srcObject = akis;
+      const x = shsOda().find(o => o.sekme === sekme);
+      sesUzakUygula(ses, x && x.kid, !!(x && x.yonSustu));
       ses.play().catch(() => {});
       shsOlcuSil(sekme);
       shsOlcuEkle(sekme, akis);
@@ -27860,7 +28981,8 @@ service cloud.firestore {
       o.an.getByteTimeDomainData(o.buf);
       let top = 0;
       for (let i = 0; i < o.buf.length; i++) { const v = (o.buf[i] - 128) / 128; top += v * v; }
-      const sus = sekme === SHS.sekme ? SHS.sustu : !!(shsOda().find(x => x.sekme === sekme) || {}).sustu;
+      const kisi = sekme === SHS.sekme ? null : shsOda().find(x => x.sekme === sekme) || {};
+      const sus = kisi ? !!(kisi.sustu || kisi.sagir || kisi.yonSustu) : !sesmIzinli();
       if (!sus && Math.sqrt(top / o.buf.length) > 0.02) o.son = s;
       const konusuyor = s - o.son < 400;
       if (konusuyor !== SHS.konusan.has(sekme)) { degisti = true; if (konusuyor) SHS.konusan.add(sekme); else SHS.konusan.delete(sekme); }
@@ -28445,7 +29567,7 @@ service cloud.firestore {
     'uyari': 'Yöneticilere uyarı gitti', 'uyari-duzeldi': 'Uyarı: düzeldi',
     'alan-kuruldu': 'Sohbet alanı kuruldu', 'alan-silindi': 'Sohbet alanı silindi', 'alan-uye-eklendi': 'Sohbet alanına eklendi',
     'alan-uye-cikarildi': 'Sohbet alanından çıkarıldı', 'alan-ayrildi': 'Sohbet alanından ayrıldı', 'alan-kanal-silindi': 'Sohbet kanalı silindi',
-    'alan-mesaj-silindi': 'Sohbet mesajını yönetici sildi', 'yonetici-kodu': 'Yönetici giriş kodu', 'yonetici-kodu-hatali': 'Hatalı yönetici giriş kodu',
+    'alan-mesaj-silindi': 'Sohbet mesajını yönetici sildi', 'alan-ses-susturuldu': 'Sesli kanalda yönetici susturdu', 'alan-ses-susturma-kalkti': 'Sesli kanalda susturma kaldırıldı', 'alan-ses-cikarildi': 'Sesli kanaldan yönetici çıkardı', 'yonetici-kodu': 'Yönetici giriş kodu', 'yonetici-kodu-hatali': 'Hatalı yönetici giriş kodu',
     'hesap-silindi-yonetici': 'Hesabı yönetici sildi', 'gorunen-degisti': 'Görünen adı değiştirildi', 'sifre-degissin': 'Şifresini değiştirmesi istendi',
     'sifre-degissin-kaldirildi': 'Şifre değiştirme isteği kaldırıldı', 'ekip-silindi': 'Ekip silindi', 'alan-kurucu-degisti': 'Sohbet alanının kurucusu değişti', 'duyuru': 'Duyuru' };
   const ADM_YAZILAN = /^(giris-hatali|totp-hatali|yonetici-kodu-hatali|kilitlendi)$/;   // kim: yazılan kullanıcı adı (hesap olmayabilir)

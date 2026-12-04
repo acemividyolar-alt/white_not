@@ -69,7 +69,7 @@ Hesabınla ilgili çoğu talebi uygulamadan kendin yapabilirsin (aşağıda "Hak
   <tr><td>Tanınan cihazlar (tarayıcı bilgisi)</td><td>Yeni bir cihazdan girilince haber vermek</td><td>Hesap silinene kadar</td></tr>
   <tr><td>Güvenlik kayıtları: giriş denemeleri, IP adresi, zaman</td><td>Hesapların ve sunucunun saldırılara karşı korunması</td><td>180 gün</td></tr>
   <tr><td>Ekip içerikleri: notlar, görevler, şemalar, yorumlar ve değişiklik geçmişi</td><td>Hizmetin kendisi: ekibinle birlikte çalışman</td><td>Ekip ya da içerik silinene kadar</td></tr>
-  <tr><td>Sohbet alanı mesajları, alan üyelikleri (kimin kimi eklediği)</td><td>Sohbet alanlarında yazışma; yalnız alanın üyeleri görür</td><td>Mesaj, kanal ya da alan silinene kadar</td></tr>
+  <tr><td>Sohbet alanı mesajları, mesajlara verilen tepkiler ve sabitlemeler, alan üyelikleri (kimin kimi eklediği)</td><td>Sohbet alanlarında yazışma; yalnız alanın üyeleri görür</td><td>Mesaj, kanal ya da alan silinene kadar</td></tr>
 </table>
 <p>Hukuki sebep: hizmetin sunulması için gerekli olması (KVKK m. 5/2-c) ve hesapların güvenliği için veri sorumlusunun
 meşru menfaati (m. 5/2-f). E-posta adresini eklemek isteğe bağlıdır.</p>
@@ -87,6 +87,10 @@ meşru menfaati (m. 5/2-f). E-posta adresini eklemek isteğe bağlıdır.</p>
   <li>Sesli sohbette (ekibin sesli odası ve sohbet alanlarının sesli kanalları) ses kişiler arasında doğrudan ve şifreli gider (WebRTC);
     sunucudan geçmez, kaydedilmez. Bağlantıyı kurmak için tarayıcın <b>Cloudflare</b>'in STUN sunucusuna kendi IP adresini sorar;
     bağlantı doğrudan olduğu için aynı odadakiler birbirinin IP adresini görebilir.</li>
+  <li>Ses ayarların (mikrofon / hoparlör seçimi, gürültü süzgeçleri, ses kapısı, bas-konuş tuşu, efekt) ve kişilere verdiğin
+    ses düzeyleri ya da "benim için sustur" seçimin yalnız kendi cihazında (tarayıcıda) saklanır, sunucuya gönderilmez.
+    Sohbet alanında "yazıyor…" haberi yalnız o an alandakilere iletilir, hiçbir yere kaydedilmez. Alanın yöneticisinin sesli
+    kanalda birini herkes için susturması ya da kanaldan çıkarması güvenlik kayıtlarına yazılır.</li>
   <li>Şema konsolu ve .db dışa aktarma için SQLite motoru ilk kullanımda <b>cdnjs</b> ya da <b>jsDelivr</b>'den indirilir; bu indirmede IP adresin o sağlayıcıya gider.</li>
   <li>Veriler satılmaz, reklam ya da profil çıkarma için kullanılmaz. Sitede reklam, izleme ya da analitik aracı yoktur.</li>
 </ul>
@@ -111,7 +115,7 @@ proje gibi) tarayıcının yerel deposunda durur ve sunucuya gönderilmez. Rekla
 <p>KVKK m. 11 gereği; verilerinin işlenip işlenmediğini öğrenme, bilgi isteme, amacını öğrenme, aktarıldığı kişileri bilme,
 eksik ya da yanlışsa düzeltilmesini, silinmesini isteme, itiraz etme ve zarara uğradıysan giderilmesini isteme hakların var.</p>
 <ul>
-  <li><b>Verilerimi indir:</b> Ekip → Hesap → Verilerin ve hesabın → <b>Verilerimi indir</b> (tek JSON dosyası).</li>
+  <li><b>Verilerimi indir:</b> Ekip → Hesap → Verilerin ve hesabın → <b>Verilerimi indir</b> (tek JSON dosyası; sohbet mesajların ve verdiğin tepkiler de içindedir).</li>
   <li><b>Düzeltme:</b> görünen adını ve e-posta adresini Hesap bölümünden değiştirirsin.</li>
   <li><b>Silme:</b> Ekip → Hesap → <b>Hesabımı sil</b>.</li>
   <li>Diğer talepler için yukarıdaki iletişim adresine yaz; en geç 30 gün içinde cevaplanır.</li>

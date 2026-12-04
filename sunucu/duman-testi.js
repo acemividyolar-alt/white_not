@@ -65,6 +65,9 @@ function powCoz(p) {
   adim = 'sql-isci';   // SQL konsolunun ek işlevleri ve işçisi: betik olarak sunulmalı (yoksa işçi açılmaz)
   r = await iste('GET', '/sql-isci.js');
   if (r.kod !== 200 || !/javascript/.test(r.baslik.get('content-type') || '') || r.metin.indexOf('function wnSqlIslevleri') < 0) gecmedi('sql-isci.js ' + r.kod + ' ' + (r.baslik.get('content-type') || ''));
+  adim = 'ses-isleyici';   // sesli odaların gürültü kapısı (AudioWorklet): betik olarak sunulmalı (yoksa ses kapısı çalışmaz)
+  r = await iste('GET', '/ses-isleyici.js');
+  if (r.kod !== 200 || !/javascript/.test(r.baslik.get('content-type') || '') || r.metin.indexOf("registerProcessor('wn-kapi'") < 0) gecmedi('ses-isleyici.js ' + r.kod + ' ' + (r.baslik.get('content-type') || ''));
 
   // 2) Geçici hesap: sürümün kendi komut satırıyla, yalnız kopyada açılır
   adim = 'hesap';
