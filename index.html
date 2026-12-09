@@ -5265,10 +5265,15 @@
   function updateInstallUI() { document.querySelectorAll('.install-only').forEach(n => { n.hidden = isInstalled(); }); }
   async function installApp() {
     if (installEvt) {
-      const e = installEvt; installEvt = null;
-      e.prompt();
-      try { const r = await e.userChoice; if (r && r.outcome === 'accepted') showSnack('White Note yükleniyor…'); } catch (err) {}
-      return;
+      // prompt() yalnız kullanıcının dokunuşundan hemen sonra çalışır; reddedilirse olay saklı kalır, aşağıdaki yönergeler açılır
+      const e = installEvt;
+      let oldu = true;
+      try { await e.prompt(); } catch (err) { oldu = false; }
+      if (oldu) {
+        installEvt = null;
+        try { const r = await e.userChoice; if (r && r.outcome === 'accepted') showSnack('White Note yükleniyor…'); } catch (err) {}
+        return;
+      }
     }
     const ua = navigator.userAgent;
     const os = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios' : /Android/.test(ua) ? 'android' : 'desktop';
@@ -24011,7 +24016,12 @@
       .replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/[âà]/g, 'a').replace(/[îì]/g, 'i').replace(/[ûù]/g, 'u')
       .replace(/[^a-z0-9#@>+ ]+/g, ' ').replace(/\s+/g, ' ').trim();
   }
-  const ydKelimeler = s => ydNorm(s).split(' ').filter(t => t.length >= 2 && !YD_DURAK.has(t));
+  /* Sorudaki kelimeler ve yan yana iki kelime ("alt_gorev", "sesli_kanal"): iki kelimelik konular daha kesin bulunur.
+     Anahtar kelimelerde iki kelimelik ifade alt çizgiyle yazılır. */
+  function ydKelimeler(s) {
+    const t = ydNorm(s).split(' ').filter(t => t.length >= 2 && !YD_DURAK.has(t));
+    return t.concat(t.slice(1).map((w, i) => t[i] + '_' + w));
+  }
   /* Hazır bilgi: s = öneri olarak görünen soru, k = anahtar kelimeler, c = cevap (yalnız bu sayfanın yazdığı metin),
      g = cevabın altındaki düğmeler ([ad, iş]), b = sonra önerilecek konular. Eşitlikte listede önce gelen kazanır:
      özel konular üstte, genel olanlar altta. */
@@ -24021,35 +24031,199 @@
     const sema = f => async () => { await setView('schema'); f(); };
     const akis = f => async () => { await setView('flow'); f(); };
     const telefon = () => matchMedia('(max-width: 760px)').matches;
+    // Komut paletindeki bir işi adıyla çalıştırır (ad değişirse wn-test-yardimci.js yakalar)
+    const pk = t => async () => { const c = paletteCommands().find(x => x.title === t); if (c) await c.run(); };
+    const takvimMod = m => async () => { await setView('calendar'); setCalMode(m); };
+    const ekipVar = () => !!(cloud && cloud.on);
     ydListe = [
+      // ---- Sorunlar (önce bakılır: "çalışmıyor, gelmiyor" gibi sorular buraya düşsün) ----
+      { id: 'sorun', s: 'Bir sorun mu var?', k: 'sorun sorunu sorunlar problem hata bozuk bozuldu takildi donuyor acilmiyor',
+        c: 'Sık karşılaşılan sorunlar:<ul><li><b>Notlarım görünmüyor</b>: başka projede, açık bir aramada ya da ekip alanında olabilirsin.</li><li><b>Bildirim gelmiyor</b>: tarayıcı izni ve açık bir sekme gerekir.</li><li><b>Mikrofon çalışmıyor</b>: tarayıcının mikrofon izni ve doğru aygıt.</li><li><b>Değişiklik ekibe gitmiyor</b>: Ekip düğmesindeki noktanın rengine bak.</li><li><b>Şifremi unuttum</b>, <b>eski sürüm görünüyor</b>, <b>depo dolu</b>.</li></ul>Aşağıdan birini seç ya da sorunu kendi cümlenle yaz.',
+        g: () => [], b: ['sorun-kayip', 'sorun-bildirim', 'sorun-mikrofon', 'sorun-esitleme', 'sifre-unuttum', 'sorun-surum'] },
+      { id: 'sorun-kayip', s: 'Notlarım kayboldu, ne yapmalıyım?', k: 'kayboldu kayip gitti gorunmuyor goremiyorum bulamiyorum bosaldi notlarim gorevlerim yapmaliyim ucmus',
+        c: 'Sırayla bak:<ul><li><b>Doğru projede misin?</b> Soldaki listeden (telefonda <b>☰</b>) öteki projelere bak; <b>Her yerde ara</b> bütün projelerde arar.</li><li><b>Arama ya da süzgeç açık mı?</b> Listenin üstündeki arama kutusunu temizle, öncelik süzgecini <b>Her öncelik</b> yap.</li><li><b>Ekip alanına mı geçtin?</b> Ekip penceresinde <b>Çalışma alanı → Kişisel → Aç</b>; kişisel notların orada.</li><li><b>Sildin mi?</b> <b>Çöp kutusu</b> silinenleri 30 gün tutar.</li><li><b>Daha eski bir hâl mi lazım?</b> <b>Otomatik yedekler</b> bu cihazdaki eski kopyalardan geri getirir.</li><li><b>Başka tarayıcı ya da cihaz mı?</b> Kişisel alan yalnız kaydedildiği tarayıcıdadır; öteki cihazda JSON yedeği indirip burada yükle.</li></ul>',
+        g: () => [['Her yerde ara', () => openGs('')], ['Çöp kutusu', () => openTrash()], ['Otomatik yedekler', () => handleExportAction('oto-yedek')]], b: ['cop', 'oto-yedek', 'veri'] },
+      { id: 'sorun-bildirim', s: 'Hatırlatma bildirimi gelmiyor', k: 'bildirim bildirimi bildirimler gelmiyor gelmedi cikmiyor engellendi titresim hatirlatmalar calismiyor',
+        c: 'Şunlara bak:<ul><li><b>Hatırlatmalar açık mı?</b> Takvim\'deki düğme <b>Hatırlatma açık</b> yazmalı.</li><li><b>Tarayıcı izin verdi mi?</b> Adres çubuğundaki kilit (site ayarları) simgesinden bu site için <b>Bildirimler → İzin ver</b> seç, sonra <b>Hatırlat</b>\'a yeniden bas.</li><li><b>Sekme ya da uygulama açık mı?</b> Bildirimi sayfanın kendisi gösterir; tarayıcı tamamen kapalıyken gelmez. Telefonda uygulama olarak yüklemek ve pil tasarrufunda tarayıcıyı kısıtlamamak işe yarar.</li><li><b>Görevin tarihi var mı?</b> Görev başına hatırlatmalar son tarihe göre kurulur.</li><li><b>Ekipte</b> görev hatırlatması yalnız göreve atananlara (atanan yoksa herkese) gider.</li></ul>',
+        g: () => [['Takvimi aç', git('calendar')]], b: ['tarih', 'yukle'] },
+      { id: 'sorun-mikrofon', s: 'Mikrofonum çalışmıyor', k: 'mikrofonum calismiyor duyulmuyor duymuyor duyamiyorum sesim gitmiyor yanki cizirti kulaklik',
+        c: 'Mikrofon iki yerde kullanılır:<ul><li><b>Sesle yazma</b>: yalnız Chrome ve Edge\'de çalışır, internet ister. İlk kullanımda tarayıcı izin sorar; reddettiysen adres çubuğundaki kilit simgesinden <b>Mikrofon → İzin ver</b> seç.</li><li><b>Sesli kanal</b>: alttaki çubukta mikrofonun susturulmuş olmasın. <b>Ses ayarları</b>\'nda doğru mikrofonu seç; <b>ses kapısı</b> açıksa eşiği düşür, <b>bas-konuş</b> açıksa konuşurken tuşa basılı tut. Bir yönetici seni herkes için susturmuş da olabilir.</li><li><b>Karşıdakini duymuyorsan</b>: hoparlörün kapalı olmasın; kişinin adına dokunup sesini aç ve "benim için sustur"u kaldır.</li><li>Başka bir program (toplantı uygulaması vb.) mikrofonu tutuyorsa kapat.</li></ul>',
+        g: () => [], b: ['sesli-kanal', 'ses'] },
+      { id: 'sorun-esitleme', s: 'Değişikliklerim ekibe gitmiyor', k: 'esitlenmiyor esitleme gitmiyor gonderilmiyor kaydedilmiyor kaydedilmedi senkron nokta gri kirmizi degisikliklerim degisiklik',
+        c: 'Üstteki <b>Ekip</b> düğmesindeki nokta durumu söyler: <b>yeşil</b> = kaydedildi, <b>sarı</b> = kaydediliyor, <b>gri</b> = çevrimdışı, <b>kırmızı</b> = sorun var.<ul><li>Bağlantı yokken yaptıkların sıraya alınır, bağlantı gelince kendiliğinden gönderilir; sayfayı kapatmadan önce noktanın yeşile dönmesini bekle.</li><li>Ekipte <b>Okur</b> rolündeysen değişiklik yapamazsın: ekran ekibin hâline geri döner.</li><li>Arkadaşın görmüyorsa aynı ekipte ve aynı projede olduğunuzdan emin olun.</li><li><b>GitHub</b> ayrı çalışır: bir projeyi ilk kez <b>Kaydet</b>\'le elle göndermen gerekir, sonrası kendiliğinden kaydedilir.</li></ul>',
+        g: () => [['Ekip penceresi', () => openTeamPanel()]], b: ['ekip', 'github', 'internet'] },
+      { id: 'sorun-surum', s: 'Yeni sürüm gelince yenilemeli miyim?', k: 'surum surumu guncelleme guncelle guncel yenile yenilemeli yenileme sayfa sayfayi onbellek cache',
+        c: 'Yeni sürüm yayınlanınca uygulama bunu kendisi fark eder (en sık 15 dakikada bir bakar) ve uygun bir anda <b>kendiliğinden yenilenir</b>; beklemek istemezsen alttaki nottaki <b>Şimdi yenile</b>\'ye bas. Yenilemek notlarına dokunmaz. Hâlâ eski görünüyorsa sekmeyi (ya da yüklü uygulamayı) tamamen kapatıp yeniden aç.',
+        g: () => [], b: ['sorun', 'yukle'] },
+      { id: 'depo-dolu', s: 'Depo dolu uyarısı ne demek?', k: 'depo dolu doldu kalmadi kota kapasite mb kullanilan boyut sigmiyor',
+        c: 'Kişisel alan, tarayıcının bu siteye ayırdığı yere kaydedilir; ne kadar kullandığın durum satırında (<b>Kullanılan alan</b>) yazar. Yer dolunca son değişiklik kaydedilemez ve uyarı çıkar. Çoğunlukla <b>büyük kapak resimleri</b> yüzündendir:<ul><li>Önce bir <b>JSON yedeği</b> indir ki hiçbir şey kaybolmasın.</li><li>Gereksiz kapak resimlerini kaldır (kartı aç → <b>Kapağı kaldır</b>).</li><li><b>Çöp kutusunu boşalt</b>.</li></ul>',
+        g: () => [['JSON yedeği indir', () => handleExportAction('json-export')], ['Çöp kutusu', () => openTrash()]], b: ['kapak', 'yedek'] },
+      { id: 'sifre-unuttum', s: 'Şifremi unuttum', k: 'sifremi unuttum unuttu sifirla sifirlama giremiyorum yapamiyorum kilitlendi',
+        c: 'Ekip penceresindeki girişte <b>Şifremi unuttum</b>\'a bas:<ul><li>Kullanıcı adını ya da hesabına eklediğin e-postayı yaz. Hesabında doğrulanmış bir e-posta varsa oraya <b>6 haneli bir kod</b> gelir (15 dakika geçerli; gelmezse istenmeyen / spam klasörüne bak).</li><li>Kodu ve yeni şifreni yazınca şifren değişir.</li><li>E-postan yoksa ya da kod gelmiyorsa bir <b>yönetici</b> Yönetim bölümünden sana yeni şifre verebilir.</li></ul>Google hesabıyla girilen ekiplerde şifre Google\'dadır; orada e-postayla hesap açtıysan aynı düğme sıfırlama bağlantısı gönderir.',
+        g: () => [['Ekip penceresi', () => openTeamPanel()]], b: ['iki-adim', 'hesap'] },
+      { id: 'iki-adim', s: 'İki adımlı doğrulama nasıl açılır?', k: 'iki adimli dogrulama 2fa totp authenticator aegis haneli kurtarma kodu kodlari telefonum yanimda',
+        c: 'Ekip penceresinde <b>Hesap → İki adımlı doğrulama</b>: telefonunda bir doğrulama uygulaması aç (Google Authenticator, Microsoft Authenticator, Aegis…), ekrandaki QR kodu okut ve uygulamanın verdiği 6 haneli kodu yaz. Bundan sonra girişte şifreden sonra bu kod da sorulur.<ul><li><b>Kurtarma kodlarını</b> mutlaka bir yere kaydet: bir daha gösterilmezler.</li><li>Telefonun yanında değilse girişte <b>Telefonum yanımda değil: kurtarma kodu kullan</b>\'a bas; her kurtarma kodu bir kez kullanılır.</li></ul>',
+        g: () => [['Ekip penceresi', () => openTeamPanel()]], b: ['hesap', 'sifre-unuttum'] },
+      { id: 'hesap', s: 'Hesabımı nasıl yönetirim?', k: 'hesap hesabim hesabimi yonetirim eposta posta adresim adresimi degistir mail oturum oturumlar oturumlarim cikis silmek kapat sifreyi',
+        c: 'Ekip penceresinde <b>Hesap</b> bölümü:<ul><li><b>E-posta</b>: ekle ve doğrula; şifre sıfırlama kodu ve güvenlik bildirimleri (yeni cihazdan giriş, şifre değişikliği) buraya gelir.</li><li><b>Şifreyi değiştir</b> ve <b>İki adımlı doğrulama</b>.</li><li><b>Oturumlarım</b>: hangi cihazlarda açık olduğunu görür, ötekileri kapatırsın.</li><li><b>Çıkış yap</b>.</li><li><b>Hesabımı sil</b>: hesap 14 gün sonra kalıcı silinir, bu sürede giriş yapıp vazgeçebilirsin. Kişisel alandaki notların bu cihazda kalır.</li></ul>',
+        g: () => [['Ekip penceresi', () => openTeamPanel()]], b: ['iki-adim', 'roller'] },
+      // ---- Ekip ----
+      { id: 'ekip-kur', s: 'Kendi ekibimi nasıl kurarım?', k: 'ekibimi kurarim kurmak kendi olustur firebase kopyala ekip_kur ekip_olustur ekip_ac',
+        c: 'Ekip penceresinde giriş yaptıktan sonra <b>Yeni ekip kur</b> kutusuna ekibin adını yazıp <b>Kur</b>\'a bas; ekibin sahibi sen olursun. Sonra <b>Ekip arkadaşı davet et</b> ile davet oluşturursun. Ekip projeleri sunucuda durur, kişisel alanın ayrı kalır; <b>Kişisel projelerimi bu ekibe kopyala</b> ile istediklerini ekibe taşırsın. <b>Çalışma alanı</b> listesinden kişisel alanla ekipler arasında geçersin.',
+        g: () => [['Ekip penceresi', () => openTeamPanel()]], b: ['davet', 'roller'] },
+      { id: 'davet', s: 'Ekibe nasıl davet ederim?', k: 'davet davetiye kodu katil katilmak katilirim arkadasimi cagir',
+        c: '<b>Ekip sahibi ya da yöneticisi</b>, Ekip penceresindeki <b>Ekip arkadaşı davet et</b> bölümünde rolü (Üye, Okur ya da Yönetici), davetin geçerlilik süresini (1, 7, 30 gün) ve kaç kişinin kullanabileceğini seçip <b>Davet oluştur</b>\'a basar. Kod yalnız bir kez gösterilir; sadece davet ettiğin kişiyle paylaş.<ul><li>Hesabı olmayan, girişte davet koduyla hesap açar.</li><li>Hesabı olan, <b>Davet koduyla bir ekibe katıl</b> kutusuna kodu yazar.</li></ul>Google hesabıyla (Firebase) kurulan ekiplerde davet bir <b>bağlantıdır</b>: açıp giriş yapan ekibe katılır.',
+        g: () => [['Ekip penceresi', () => openTeamPanel()]], b: ['roller', 'ekip'] },
+      { id: 'roller', s: 'Ekipte roller ne işe yarar?', k: 'rol roller rolu yetki yetkiler sahip sahibi uye okur devret sahiplik ayril ayrilmak',
+        c: 'Ekipte dört rol var:<ul><li><b>Ekip sahibi</b>: ekibin adını değiştirir, sahipliği başka birine devreder. Ekipten ayrılmak için önce sahipliği devretmelidir.</li><li><b>Yönetici</b>: üye davet eder, üyeleri yönetir.</li><li><b>Üye</b>: projeleri düzenler.</li><li><b>Okur</b>: yalnız okur, değişiklik yapamaz.</li></ul>Davet oluştururken rolü seçersin; Yönetici rolünü yalnız sahip verebilir. Ekipten çıkmak için Ekip penceresinde <b>Ekipten ayrıl</b>.',
+        g: () => [['Ekip penceresi', () => openTeamPanel()]], b: ['davet', 'yonetim'] },
+      { id: 'atama', s: 'Görevi birine nasıl atarım?', k: 'ata atama atarim atanan atananlar sorumlu kisiye birine atanmamis gorevlendir',
+        c: 'Ekip alanında görevi aç, <b>Atananlar</b> bölümünden kişileri seç. Aramaya yazarak süzersin:<ul><li><b>@ben</b>: sana atananlar</li><li><b>@atanmamis</b>: kimseye atanmamış görevler</li><li><b>@kullanıcıadı</b>: o kişinin görevleri</li></ul>Komut paletindeki <b>Ekip: Bana atananlar</b> aynısını yapar. Görevin hatırlatmaları ona atananlara gider.',
+        g: () => ekipVar() ? [['Bana atananlar', pk('Ekip: Bana atananlar')]] : [['Ekip penceresi', () => openTeamPanel()]], b: ['yorum', 'ekip'] },
+      { id: 'yorum', s: 'Yorumda birinden nasıl bahsederim?', k: 'yorum yorumda yorumlar yorumla bahset bahsetme bahsederim bahsedenler mention tartis',
+        c: 'Ekip alanında kartın penceresinde ve şemadaki tabloların penceresinde <b>Yorumlar</b> var. Yorumda <b>@kullanıcıadı</b> yazarsan o kişiye haber gider. Senden bahsedilenleri <b>Senden bahsedenler</b> toplar; <b>Etkinlik geçmişi</b> ekipte kimin ne yaptığını gösterir (ikisi de Ekip penceresinde ve komut paletinde).',
+        g: () => ekipVar() ? [['Senden bahsedenler', () => openActivity('ment')], ['Etkinlik geçmişi', () => openActivity('act')]] : [['Ekip penceresi', () => openTeamPanel()]], b: ['atama', 'gecmis'] },
+      { id: 'yonetim', s: 'Yönetim bölümü ne işe yarar?', k: 'yonetim admin sunucu kullanicilar duyuru smtp kayitlar engelli davetsiz',
+        c: '<b>Yönetim</b>, White Note sunucusunu yöneten kişiler içindir (ekip rolleriyle karışmasın); girişte e-postaya gelen tek kullanımlık bir kod ister. Orada <b>kullanıcıları</b> (yeni kullanıcı, şifre verme, engelleme), <b>ekipleri</b>, <b>sohbet alanlarını</b>, <b>davetsiz hesap açma</b> iznini, e-posta (SMTP) ayarlarını, <b>herkese duyuru</b> ve <b>kayıtları</b> yönetirsin.',
+        g: () => [], b: ['roller', 'sohbet'] },
+      { id: 'sesli-kanal', s: 'Sesli kanalda nasıl konuşurum?', k: 'sesli kanal kanalda kanala sesli_kanal konus konusurum konusma sustur susturma hoparlor gurultu kapisi ayarlari seviyesi',
+        c: 'Sohbet alanındaki bir <b>sesli kanala</b> dokunarak katılırsın. Alttaki çubukta mikrofonu <b>sustur</b>, hoparlörü kapat, <b>Ses ayarları</b> ve <b>ayrıl</b> düğmeleri var.<ul><li><b>Ses ayarları</b>: mikrofon ve hoparlör seçimi, mikrofon sesi, gürültü engelleme, yankı engelleme, otomatik ses düzeyi, uğultu süzgeci, <b>ses kapısı</b>, <b>bas-konuş</b> tuşu ve ses efekti.</li><li>Kanaldaki birine dokununca onun ses düzeyini ayarlar ya da yalnız kendin için susturursun.</li><li>Alanın yöneticileri birini herkes için susturabilir ya da kanaldan çıkarabilir.</li></ul>Görüşme şifreli gider ve kaydedilmez.',
+        g: () => { const b = el('shBtn'); return b && !b.hidden ? [['Sohbeti aç', () => b.click()]] : [['Ekip penceresi', () => openTeamPanel()]]; }, b: ['sohbet', 'sorun-mikrofon'] },
+      { id: 'sohbet-mesaj', s: 'Mesaja tepki verip sabitleyebilir miyim?', k: 'mesaj mesaja mesajlar mesaji tepki emoji yanitla yanit alinti sabitleyebilir sabitlenen duzenle duzenleme',
+        c: 'Evet. Mesajın üstüne gelince (telefonda mesaja dokununca) çıkan düğmelerle <b>tepki</b> ekler, <b>yanıtlar</b>, <b>sabitler</b>, kendi mesajını <b>düzenler</b> ya da <b>silersin</b>. <b>Üyeler</b> listesi alanda kimlerin olduğunu gösterir. Alanın adını değiştirmek, alanı silmek ya da alandan ayrılmak alanın menüsündedir.',
+        g: () => { const b = el('shBtn'); return b && !b.hidden ? [['Sohbeti aç', () => b.click()]] : [['Ekip penceresi', () => openTeamPanel()]]; }, b: ['sohbet', 'sesli-kanal'] },
+      // ---- Görevler, liste ve pano ----
+      { id: 'tekrar', s: 'Tekrarlayan görev nasıl kurulur?', k: 'tekrar tekrarla tekrarlayan tekrarlanan rutin duzenli haftalik aylik yillik',
+        c: 'Göreve önce <b>son tarih</b> ver, sonra pencerenin <b>Tekrar</b> kutusundan seç: <b>Her gün, Hafta içi her gün, Her hafta, Her ay, Her yıl</b>. Görevi tamamlayınca bir sonraki tarihe yenisi kendiliğinden açılır. Takvim dosyası (.ics) olarak dışa aktarınca tekrarlar da yazılır.',
+        g: () => [['Takvimi aç', git('calendar')]], b: ['tarih', 'gun-plan'] },
+      { id: 'gun-plan', s: 'Günümü saat saat nasıl planlarım?', k: 'saat saati saatini saatli sure gunumu plan planla planlarim blok dakika ajanda gorev_saati',
+        c: 'Görev penceresinde son tarihin yanına <b>saat</b> ve <b>süre</b> (15 dk – 4 saat) ver. Takvim\'in <b>Gün</b> görünümünde görevler saatlerine yerleşir: kartı yukarı / aşağı sürükleyince saati 15 dakikalık adımlarla değişir, <b>Tüm gün</b>\'e bırakınca saati kalkar. <b>Ay</b> ya da <b>Hafta</b> görünümünde kartı başka güne sürükleyerek tarihini değiştirirsin.',
+        g: () => [['Gün görünümü', takvimMod('day')]], b: ['tekrar', 'tarih'] },
+      { id: 'alt-gorev', s: 'Görevi alt görevlere bölebilir miyim?', k: 'alt altgorev alt_gorev bol bolebilir parcala madde maddeler checklist kontrol listesi',
+        c: 'Evet. Görevin penceresindeki <b>Alt görevler</b> bölümüne adımları tek tek ekle; bittikçe işaretlersin. Not açıklamasında <b>- [ ] iş</b> yazarak da yapılacak maddesi oluşturabilirsin.',
+        g: () => [['Listeye git', git('list')]], b: ['gorev', 'bicim'] },
+      { id: 'oncelik', s: 'Görevlere öncelik nasıl verilir?', k: 'oncelik oncelikli onemli acil yuksek orta dusuk onceligine',
+        c: 'Görevin penceresinde <b>Öncelik</b>: Yüksek, Orta ya da Düşük. Listenin üstündeki kutularla yalnız bir önceliği gösterirsin (<b>Her öncelik</b> hepsini) ve <b>Önceliğe göre</b> sıralarsın. <b>Seç</b> ile birçok göreve birlikte öncelik verilir.',
+        g: () => [['Listeye git', git('list')]], b: ['sabitle', 'toplu'] },
+      { id: 'kapak', s: 'Karta resim ekleyebilir miyim?', k: 'resim resmi fotograf foto gorsel kapak kapagi image jpg jpeg karta ekleyebilir',
+        c: 'Evet. Kartı aç → <b>Kapak resmi → Resim seç</b>. Resim kartın üstünde görünür; <b>Kapağı kaldır</b> ile silinir. Resimler bu cihazın deposuna kaydedilir: çok sayıda büyük resim depoyu doldurabilir.',
+        g: () => [['Listeye git', git('list')]], b: ['depo-dolu', 'bicim'] },
+      { id: 'not-bag', s: 'Notları birbirine nasıl bağlarım?', k: 'bagla baglarim baglamak baglantili birbirine backlink wiki referans bagli baglananlar',
+        c: 'Not açıklamasına <b>[[</b> yaz: not başlıkları önerilir, <b>Enter</b> ya da <b>Tab</b> ile seçersin. Bağlantıya tıklayınca o not açılır. Bağlanan notun penceresinde <b>Bu nota bağlananlar</b> listesi çıkar; böylece iki yönde dolaşırsın.',
+        g: () => [['Not ekle', () => focusComposer()]], b: ['bicim', 'etiket'] },
+      { id: 'gecmis', s: 'Notun eski hâline dönebilir miyim?', k: 'gecmis gecmisi hali haline onceki donebilir dondur fark farklar kim degistirdi',
+        c: 'Evet. Kartın penceresindeki <b>Geçmiş</b> düğmesi kartın önceki hâllerini gösterir: farkları görür, eski bir hâline dönersin. Ekip alanında kimin ne zaman değiştirdiği de görünür. Bütün kişisel alanı eski bir güne döndürmek için <b>Otomatik yedekler</b>\'i kullan.',
+        g: () => [['Otomatik yedekler', () => handleExportAction('oto-yedek')]], b: ['oto-yedek', 'cop'] },
+      { id: 'tasi-proje', s: 'Notu başka projeye nasıl taşırım?', k: 'tasi tasirim tasimak projeye baska baska_projeye projeye_tasi',
+        c: 'Liste\'de <b>Seç</b>\'e bas, taşımak istediğin kartları seç, alttaki çubuktaki <b>Başka projeye taşı</b> kutusundan hedef projeyi seç.',
+        g: () => [['Listeye git', git('list')]], b: ['toplu', 'proje'] },
+      { id: 'gorunum-kaydet', s: 'Arama ve süzgeçlerimi kaydedebilir miyim?', k: 'kayitli gorunumu kaydet kaydedebilir gorunumu_kaydet filtreyi_kaydet suzgeci_kaydet aramayi_kaydet arama aramami suzgec suzgeclerimi filtre filtreler yildiz favori',
+        c: 'Evet. Liste\'de arama, tarih süzgeci, öncelik ya da sıralama değiştirince <b>☆ Görünümü kaydet</b> çıkar; bir ad ver. Kaydettiğin görünüm listenin üstünde ★ düğmesi olarak durur: dokununca aynı arama ve süzgeçler gelir, yeniden dokununca kalkar; × ile silersin. Görünümler bu cihazda saklanır.',
+        g: () => [['Listeye git', git('list')]], b: ['ara', 'oncelik'] },
+      { id: 'pano-sutun', s: 'Pano sütunlarını nasıl düzenlerim?', k: 'sutun sutunlar sutunlari sutunlarini rengi rengini siniri wip limit adlandir duzenlerim',
+        c: 'Sütun başlığına tıklayıp adını değiştirirsin. Başlıktaki <b>⋯</b> menüsünde <b>Yeniden adlandır</b>, sütunun <b>rengi</b>, <b>Kart sınırı</b> (o sütunda en çok kaç kart olsun; aşılınca uyarır ama kart yine taşınır) ve <b>Sütunu sil</b> (içindeki kartlar ilk sütuna geçer) var. Sütunları başlığından tutup sürükleyerek sıralarsın; <b>+ Sütun ekle</b> yenisini açar.',
+        g: () => [['Panoyu aç', git('board')]], b: ['pano', 'pano-sablon'] },
+      { id: 'pano-sablon', s: 'Hazır pano şablonları neler?', k: 'hazir sablonu sablonlari kanban takibi sinav donemi okuma',
+        c: '<b>Pano şablonu</b> düğmesi hazır sütun düzenleri verir: <b>Kanban, Ödev takibi, Proje, Sınav dönemi, Haftalık plan, Hata takibi, Okuma listesi</b>. Kendi düzenini <b>☆ Bu panoyu şablon olarak kaydet</b> ile saklar, başka projelerde kullanırsın.',
+        g: () => [['Panoyu aç', git('board')]], b: ['pano-sutun', 'pano'] },
+      // ---- Takvim ----
+      { id: 'ders-prog', s: 'Ders programını nasıl kurarım?', k: 'ders dersler program programi programini ders_program derslik ogretmen sinif okul',
+        c: 'Takvim\'de <b>Program</b> sekmesine geç. Bir hücreye dokunup dersin adını, dersliğini ya da öğretmenini yaz; hafta boyunca tabloda görünür. Bir derse dokununca <b>Bu derse ödev ekle</b> ile o derse bağlı görev açarsın.',
+        g: () => [['Ders programı', takvimMod('tt')]], b: ['takvim', 'not-ort'] },
+      { id: 'ics', s: 'Google Takvim ile aktarım yapabilir miyim?', k: 'ics ical google outlook apple etkinlik etkinlikleri aktarim dosyasi ics_dosyasi google_takvim',
+        c: '<b>İçe almak:</b> Google Takvim, Outlook ya da Apple Takvim\'den bir <b>.ics</b> dosyası indir; Dışa / İçe aktar menüsünde <b>Takvim dosyası yükle (.ics)</b> ile etkinlikler görev olarak gelir. Aynı dosyayı yeniden yüklersen kopya oluşmaz.<br><b>Dışa vermek:</b> aynı menüde <b>Takvim dosyası (.ics)</b>: son tarihli görevler tekrarları ve hatırlatmalarıyla öteki takvime aktarılır.',
+        g: () => [['Takvim dosyası yükle', () => handleExportAction('ics-import')], ['Takvim dosyası indir', () => handleExportAction('proj-ics')]], b: ['takvim', 'disa'] },
+      // ---- Şema ----
+      { id: 'sema-tablo', s: 'Tabloya alan nasıl eklenir?', k: 'alan alani alanlar tabloya kolon indeks index pk primary unique null otomatik artan tur tipi varchar integer text',
+        c: 'Tabloya çift tıkla (ya da başlığındaki <b>⋯</b> düğmesine bas): tablo penceresi açılır.<ul><li><b>+ Alan</b>: yeni alan; adını ve türünü (INTEGER, TEXT, REAL…) seç.</li><li><b>PK</b> ana anahtar · <b>AI</b> otomatik artan · <b>NN</b> boş olamaz · <b>UQ</b> tekrar edemez.</li><li><b>+ İndeks</b>: aramaları hızlandırır; UNIQUE işaretlersen o alanlar birlikte tekrar edemez.</li><li><b>Açıklama</b>: SQL\'e yorum satırı olarak yazılır.</li></ul>',
+        g: () => [['Şemayı aç', git('schema')]], b: ['iliski', 'sql-cikti'] },
+      { id: 'iliski', s: 'Tablolar arasında ilişki nasıl kurulur?', k: 'iliski iliskiler iliskisi foreign key yabanci fk coga bire references arasinda',
+        c: 'Bir tablodaki alanı (ör. <b>ogrenci_id</b>) tutup öteki tablonun ana anahtarına (ör. <b>ogrenci.id</b>) <b>sürükleyip bırak</b>: FOREIGN KEY kurulur, aralarına çizgi çekilir. Tablo penceresindeki <b>İlişkiler</b> bölümü bunları listeler. İlişkiyi seçip <b>Delete</b> ile ya da sağ tıklayıp <b>İlişkiyi sil</b> ile kaldırırsın. Hedef alan PRIMARY KEY ya da UNIQUE değilse şema uyarır.',
+        g: () => [['Şemayı aç', git('schema')]], b: ['sema-tablo', 'sema-uyari'] },
+      { id: 'sql-cikti', s: 'Şemadan SQL kodunu nasıl alırım?', k: 'sql semadan kodunu create mysql postgresql postgres server lehce dialect drop alter degisiklikler betik script',
+        c: 'Şema\'da <b>SQL</b> düğmesi şemayı CREATE TABLE komutlarına çevirir.<ul><li><b>Lehçe</b>: SQLite, MySQL, PostgreSQL ya da SQL Server.</li><li><b>Seçenekler</b>: IF NOT EXISTS, önce DROP, yabancı anahtarlara indeks, BEGIN / COMMIT, STRICT.</li><li><b>Değişiklikler</b>: son kaydettiğin sürümden bu yana gereken ALTER komutları (<b>sürüm olarak kaydet</b> yeni başlangıç noktası yapar).</li><li><b>SQLite\'ta dene</b>, kopyala ya da <b>.sql / .db / .sqlite</b> olarak indir.</li></ul>',
+        g: () => [['SQL penceresi', pk('Şema: SQL…')]], b: ['konsol', 'sql-ice'] },
+      { id: 'sql-ice', s: 'Elimdeki SQL dosyasını şemaya aktarabilir miyim?', k: 'aktarabilir elimdeki mevcut veritabanini dosyasini dosyasi import tersine semaya yapistir',
+        c: 'Evet. Şema\'da <b>Dosya → SQLite / SQL dosyası aç</b>: bir .sql betiği ya da .db / .sqlite veritabanı seç ya da SQL\'i kutuya yapıştır. CREATE TABLE komutlarından tablolar, alanlar ve ilişkiler çizilir; mevcut şemaya ne olacağını (eklensin mi, yerine mi geçsin) sen seçersin.',
+        g: () => [['Dosya menüsü', sema(() => el('erFileBtn').click())]], b: ['sql-cikti', 'sema'] },
+      { id: 'sema-uyari', s: 'Şemadaki uyarılar ne anlama geliyor?', k: 'uyari uyarilar uyarisi hatalar normal normallestirme normalizasyon 1nf 2nf 3nf ipucu ipuclari',
+        c: 'Şema ve Akış, çizimin altında sorunlu yerleri listeler. <b>Kırmızı</b> olanlar çalışmayı engeller (ör. adı boş tablo, iki kez tanımlı alan, Akış\'ta Başla şeklinin olmaması), <b>sarı</b> olanlar çalışır ama muhtemelen yanlıştır (ör. PRIMARY KEY\'i olmayan tablo). Şema ayrıca <b>tasarım ipuçları</b> verir: tekrar eden alanlar (telefon1, telefon2: 1. normal form), bileşik anahtarın yalnız bir parçasına bağlı alan (2. normal form) gibi. Bunlar öneridir, hata değil.',
+        g: () => [['Şemayı aç', git('schema')]], b: ['sema-tablo', 'iliski'] },
+      { id: 'odev-cikti', s: 'Ödev çıktısı nasıl alınır?', k: 'odev ciktisi teslim rapor sozlugu sozluk hoca',
+        c: '<b>Şema:</b> Dosya → <b>Ödev çıktısı / veri sözlüğü</b>: diyagramı, tabloları, alanları, açıklamaları ve SQL\'i yazdırılabilir bir sayfada toplar; yazdır penceresinde <b>PDF olarak kaydet</b> seçersin. <b>Veri sözlüğü (.md)</b> aynı bilgiyi Markdown olarak verir.<br><b>Akış:</b> Dosya → <b>Ödev çıktısı</b>: şemayı, algoritmayı ve istersen seçtiğin dildeki kodu birlikte yazdırır.',
+        g: () => [['Şema ödev çıktısı', sema(() => openErHw())], ['Akış ödev çıktısı', akis(() => flFileAction('homework'))]], b: ['disa', 'sql-cikti'] },
+      { id: 'geri-al', s: 'Yaptığımı nasıl geri alırım?', k: 'al undo ctrl yinele redo yaptigimi bozdum',
+        c: '<ul><li><b>Akış ve Şema</b>: <b>Ctrl+Z</b> geri al, <b>Ctrl+Y</b> yinele; araç çubuğunda geri al / yinele düğmeleri de var.</li><li><b>Silinen kart</b>: hemen alttaki bildirimde <b>Geri al</b>; sonradan <b>Çöp kutusu</b>.</li><li><b>Kartın eski bir hâli</b>: kartın penceresindeki <b>Geçmiş</b>.</li><li><b>Daha eski bir gün</b>: <b>Otomatik yedekler</b>.</li></ul>',
+        g: () => [['Çöp kutusu', () => openTrash()], ['Otomatik yedekler', () => handleExportAction('oto-yedek')]], b: ['cop', 'gecmis'] },
+      // ---- Akış ----
+      { id: 'akis-sekil', s: 'Akış şekilleri ne anlama gelir?', k: 'sekilleri sekli karar dongu karar_sekli anlami anlama giris cikis islem oval paralelkenar baklava dikdortgen',
+        c: '<ul><li><b>Başla / Bitir</b>: algoritmanın başı ve sonu.</li><li><b>Giriş</b>: kullanıcıdan değer alır: <code>Oku a, b</code>.</li><li><b>İşlem</b>: hesap ya da atama: <code>toplam = a + b</code>.</li><li><b>Karar</b>: koşul: <code>a &gt; b</code>; <b>Evet</b> ve <b>Hayır</b> diye iki ok çıkar.</li><li><b>Döngü</b>: sayaçlı tekrar: <code>i = 1 .. 10</code>.</li><li><b>Çıkış</b>: ekrana yazar: <code>Yaz "Sonuç:", toplam</code>.</li><li><b>Alt program</b>: projedeki başka bir akış şemasını adıyla çalıştırır.</li><li><b>Bağlantı</b>: uzak iki yeri ok çizmeden birleştirir (aynı harf).</li><li><b>Not</b>: açıklama; akışa katılmaz.</li></ul>',
+        g: () => [['Şekil yardımı', akis(() => el('flHelpBtn').click())]], b: ['akis', 'yazim'] },
+      { id: 'yazim', s: 'Algoritma yazım kuralları neler?', k: 'yazim kurali kurallari kurallar eger degilse iken tekrarla olana dizi metin mod div karekok sozdizimi syntax',
+        c: 'Algoritma kutusunda her satır bir adımdır:<ul><li><code>Oku a, b</code> giriş · <code>Yaz "Toplam:", t</code> çıkış · <code>t = a + b</code> işlem</li><li><code>Eğer a &gt; b ise</code> … <code>Değilse</code> … (içini girintile)</li><li><code>İken i &lt;= n</code> koşullu döngü · <code>İçin i = 1 .. n</code> sayaçlı döngü · <code>Tekrarla</code> … <code>i &gt; 10 olana kadar</code></li><li><code>Adım 4: Eğer x &gt; 0 ise Adım 6\'ya git</code> gibi numaralı biçim de olur.</li><li>Diziler (<code>A = [3, 1, 2]</code>, <code>A[i]</code>), metin işlevleri (<code>uzunluk(s)</code>, <code>parça(s, 1, 3)</code>) ve <code>mod, div, karekök( ), rastgele(1, 6)</code> kullanılabilir.</li></ul>Tam liste Algoritma penceresindeki <b>Yazım kuralları</b>\'nda.',
+        g: () => [['Algoritma penceresi', akis(() => flFileAction('fromtext'))]], b: ['algoritma', 'akis-sekil'] },
+      { id: 'akis-duzen', s: 'Akışta kopyalama ve çoklu seçim nasıl yapılır?', k: 'kopyala kopyalama yapistir cogalt coklu secim yakinlastir uzaklastir zoom mini harita yan yana',
+        c: 'Akış\'ta:<ul><li><b>Shift + tıkla</b> çoklu seçim, <b>Shift + boş yerde sürükle</b> dikdörtgenle seçim (telefonda araç çubuğundaki çoklu seçim düğmesi), <b>Ctrl+A</b> hepsi.</li><li><b>Ctrl+C / Ctrl+X / Ctrl+V</b> kopyala / kes / yapıştır, <b>Ctrl+D</b> çoğalt, <b>Delete</b> sil.</li><li><b>Ctrl + tekerlek</b> yakınlaştırır; <b>Mini harita</b> büyük şemada yerini gösterir.</li><li><b>Adım no</b> şekillerin yanına adım numarası yazar; <b>Yan yana</b> solda algoritma yazısını, sağda şemayı gösterir: yazdıkça şema kendiliğinden çizilir.</li></ul>',
+        g: () => [['Akışı aç', git('flow')]], b: ['akis', 'akis-coklu'] },
+      { id: 'akis-coklu', s: 'Birden fazla akış şeması açabilir miyim?', k: 'birden fazla birden_fazla sekme sekmeler acabilir cogalt adini',
+        c: 'Evet. Akış\'ın üstündeki <b>sekmeler</b> aynı projedeki akış şemalarıdır. <b>Dosya → Yeni akış şeması</b> yenisini açar, <b>Dosya → Çoğalt</b> kopyalar; seçili sekmeye <b>çift tıklayınca</b> adını değiştirirsin. Bir şemayı ötekinden <b>Alt program</b> şekliyle çağırabilirsin.',
+        g: () => [['Yeni akış şeması', akis(() => flFileAction('newchart'))]], b: ['alt-program', 'akis-duzen'] },
+      { id: 'alt-program', s: 'Alt program (fonksiyon) nasıl yazılır?', k: 'alt alt_program fonksiyon fonksiyonu function prosedur cagir cagirmak recursive ozyineleme ozyinelemeli parametre dondur return faktoriyel',
+        c: 'Alt program, projedeki <b>başka bir akış şemasıdır</b> (sekme). Ana şemada <b>Alt program</b> şekline o şemanın adını yaz.<ul><li>Parametresiz alt program ana şemanın değişkenlerini kullanır.</li><li>Değer alan ve döndüren alt programda Başla\'ya <code>Başla(a, b)</code>, sona <code>Bitir(sonuc)</code> ya da <code>Döndür sonuc</code> yaz; çağırırken <code>s = Topla(x, 5)</code>. İfadelerde de çağrılır: <code>Yaz Faktoriyel(5)</code>.</li><li>Kendini çağırabilir (özyineleme), en fazla 100 derinliğe kadar.</li><li>Çalıştırırken <b>İçine gir</b> alt programın içinde adım adım ilerler.</li></ul>',
+        g: () => [['Yeni akış şeması', akis(() => flFileAction('newchart'))]], b: ['akis-coklu', 'calistir'] },
+      { id: 'izleme', s: 'İzleme tablosu nedir?', k: 'izleme trace degiskenler degerleri alistirma csv',
+        c: 'Akış\'ı <b>Çalıştır</b>\'dığında yandaki <b>İzleme tablosu</b> her adımda değişkenlerin değerini bir satır olarak yazar (kâğıt üzerinde yapılan "trace table"). <b>Kopyala</b> ya da <b>CSV</b> ile alırsın. <b>Alıştırma</b>da tabloyu sen doldurursun, uygulama doğru mu diye kontrol eder.',
+        g: () => [['İzleme tablosu alıştırması', akis(() => openFlExercise())]], b: ['calistir', 'akis-test'] },
+      { id: 'akis-test', s: 'Akışımı test senaryolarıyla deneyebilir miyim?', k: 'testler senaryo senaryolari senaryolariyla girdi girdiler beklenen deneyebilir',
+        c: 'Evet. Akış\'ta <b>Dosya → Test senaryoları</b>: <b>+ Yeni test</b> ile girdileri (her satıra bir değer; Giriş adımlarına sırayla verilir) ve <b>beklenen çıktıyı</b> yaz. <b>Hepsini çalıştır</b> her testi baştan çalıştırıp ekrana yazılanı beklenenle satır satır karşılaştırır. <b>Son çalıştırmadan test oluştur</b> az önceki çalıştırmayı teste çevirir. Testler şemayla birlikte saklanır.',
+        g: () => [['Test senaryoları', akis(() => flFileAction('tests'))]], b: ['calistir', 'izleme'] },
+      { id: 'gif', s: 'Çalıştırmayı GIF olarak kaydedebilir miyim?', k: 'gif animasyon animasyonlu video kaydedebilir sunum hareketli',
+        c: 'Evet. Akış\'ta <b>GIF olarak kaydet</b> (komut paletinde de var): algoritmanın adım adım çalışması hareketli bir resim olur; ödevine ya da sunumuna koyarsın.',
+        g: () => [['GIF olarak kaydet', akis(() => openFlGif())]], b: ['calistir', 'odev-cikti'] },
+      // ---- Genel ----
+      { id: 'oto-yedek', s: 'Otomatik yedekler nasıl çalışır?', k: 'otomatik yedekler yedekleri kopya kopyalar eski dun dunku dunku_hali gecen',
+        c: 'Kişisel alanının (projeler, notlar, pano, şema, akış) kopyası bu cihazda kendiliğinden alınır: değişiklik oldukça en sık yarım saatte bir. Son kopyalar, son iki haftanın her günü ve son iki ayın her haftası için birer kopya saklanır. Pencereden bir kopya seçip geri getirirsin; <b>Şimdi yedekle</b> hemen bir kopya alır.<br><b>Dikkat:</b> kopyalar aynı tarayıcıda durur; tarayıcının site verilerini silersen onlar da gider. Önemli şeyler için ara sıra <b>JSON yedeği</b> indir.',
+        g: () => [['Otomatik yedekler', () => handleExportAction('oto-yedek')], ['JSON yedeği indir', () => handleExportAction('json-export')]], b: ['yedek', 'cop'] },
+      { id: 'paylas', s: 'Başka uygulamadan paylaşabilir miyim?', k: 'paylasim paylasabilir uygulamadan share whatsapp gonder tarayicidan',
+        c: 'Telefonda (Android) White Note\'u uygulama olarak yüklediysen, başka bir uygulamada <b>Paylaş → White Note</b> seç: paylaşılan yazı ya da bağlantı ekleme kutusuna gelir, kaydetmeden önce düzeltebilirsin. Bir kartı dışarı göndermek için kartın penceresindeki <b>Paylaş</b> düğmesini kullan (telefon destekliyorsa çıkar).',
+        g: () => (isInstalled() ? [] : [['Uygulama olarak yükle', () => installApp()]]), b: ['yukle', 'telefon-kul'] },
+      { id: 'tarayici', s: 'Hangi tarayıcıda çalışır?', k: 'tarayici tarayicida chrome edge firefox safari opera desteklenen destekliyor uyumlu',
+        c: 'Güncel <b>Chrome, Edge, Firefox ve Safari</b>\'de, telefonda da bilgisayarda da çalışır. Bazı özellikler tarayıcıya bağlı:<ul><li><b>Sesle yazma</b> yalnız Chrome ve Edge\'de (konuşman yazıya çevrilmek için Google ya da Microsoft\'a gider).</li><li><b>Uygulama olarak yükleme</b>: Chrome ve Edge\'de; iPhone\'da yalnız Safari\'de <b>Paylaş → Ana Ekrana Ekle</b>.</li><li><b>Bildirimler</b> tarayıcının izin vermesine bağlı.</li></ul>',
+        g: () => [], b: ['yukle', 'ses'] },
+      { id: 'telefon-kul', s: 'Telefonda nasıl kullanılır?', k: 'telefonda mobil cep dokunmatik basili parmak',
+        c: '<ul><li>Projeler sol üstteki <b>☰</b> menüsünde.</li><li>Yeni not ya da görev: sağ alttaki <b>+</b>.</li><li>Pano\'da kartı sürüklemek için karta <b>basılı tut</b>, sonra kaydır; basılı tutmadan kaydırırsan sayfa kayar.</li><li>Akış\'ta şekiller alttaki şeritte; çoklu seçim için araç çubuğundaki düğme.</li><li>Uygulama olarak yüklersen tam ekran açılır, internetsiz de çalışır.</li></ul>',
+        g: () => [], b: ['yukle', 'paylas'] },
+      { id: 'konular', s: 'Neler sorabilirim?', k: 'neler sorabilirim konular konu icerik biliyorsun ozellikler ozellik',
+        c: 'Uygulamadaki hemen her şeyi sorabilirsin. Örneğin:<ul><li><b>Liste ve görevler</b>: not ekleme, etiket, öncelik, son tarih, tekrar, hatırlatma, alt görev</li><li><b>Pano ve Takvim</b>: sütunlar, şablonlar, gün planı, ders programı, .ics</li><li><b>Şema</b>: tablo, alan, ilişki, SQL, konsol, ödev çıktısı</li><li><b>Akış</b>: şekiller, algoritma yazımı, çalıştırma, izleme tablosu, testler, koda çevirme</li><li><b>Veri</b>: yedek, otomatik yedek, çöp kutusu, gizlilik</li><li><b>Ekip ve sohbet</b>: davet, roller, atama, yorum, sesli kanal, şifre ve hesap</li><li><b>Sorunlar</b>: kaybolan notlar, gelmeyen bildirim, çalışmayan mikrofon</li></ul>',
+        g: () => [], b: ['gorunumler', 'not-ekle', 'sorun', 'yedek', 'akis', 'ekip'] },
       { id: 'not-ort', s: 'Finalden kaç almalıyım?', k: 'ortalama ortalamasi vize final harf agno gno kredi gecme almaliyim hesapla puan donem',
-        c: '<b>Not ortalaması</b> penceresinde derslerini, vize / final ağırlıklarını ve kredilerini girersin; dönem ortalamanı, harf notunu ve dersi geçmek için <b>finalden kaç alman gerektiğini</b> hesaplar.',
+        c: '<b>Not ortalaması</b> penceresi iki türlü hesaplar: <b>üniversite</b> (4\'lük sistem, kredi ağırlıklı) ve <b>lise</b> (100\'lük, ders saati ağırlıklı). Derslerini, vize / final ağırlıklarını ve kredilerini girersin; dönem ortalamanı, harf notunu ve dersi geçmek için <b>finalden kaç alman gerektiğini</b> gösterir. Girdiğin notlar yalnız bu cihazda kalır.',
         g: () => [['Not ortalamasını aç', () => grAc()]], b: ['takvim', 'not-ekle'] },
-      { id: 'konsol', s: 'SQL sorgusu nasıl çalıştırırım?', k: 'sorgu sorgula select konsol sqlite insert query mysql postgresql calistir',
-        c: 'Şema\'da <b>Konsol</b>\'u aç, sorgunu yaz, <b>Ctrl+Enter</b>\'a bas (bir kısmını seçtiysen yalnız o çalışır). Şemadaki tablolar gerçek bir SQLite veritabanında kurulur: INSERT ile veri ekleyip SELECT ile sorgularsın. MySQL, PostgreSQL ve SQL Server yazımı da çoğunlukla anlaşılır.',
+      { id: 'konsol', s: 'SQL sorgusu nasıl çalıştırırım?', k: 'sorgu sorgula select konsol sqlite insert query mysql postgresql calistir ornek_veri veri_ekle',
+        c: 'Şema\'da <b>Konsol</b>\'u aç, sorgunu yaz, <b>Ctrl+Enter</b>\'a bas (bir kısmını seçtiysen yalnız o çalışır). Şemadaki tablolar gerçek bir SQLite veritabanında kurulur: INSERT ile veri ekleyip SELECT ile sorgularsın. MySQL, PostgreSQL ve SQL Server yazımı da çoğunlukla anlaşılır.<br>Konsolda ayrıca <b>Örnek veri ekle</b>, <b>Sorgu oluşturucu</b>, <b>Geçmiş</b> ve <b>Kayıtlı sorgular</b> var; uzun süren sorguyu <b>Durdur</b> ya da <b>Esc</b> keser. <b>Verileri şemaya kaydet</b> eklediğin satırları şemayla saklar; veritabanını <b>.db</b> olarak da indirirsin.',
         g: () => [['Konsolu aç', sema(() => el('erConsoleBtn').click())], ['Örnek veritabanı', sema(() => openOrnekModal())]], b: ['sema', 'disa'] },
-      { id: 'algoritma', s: 'Yazdığım algoritmadan şema çıkar mı?', k: 'algoritma algoritmadan yazili adim adimlar metin yazdim cevir olustur sozde pseudo python',
-        c: 'Evet. Akış\'ta <b>Algoritma</b> düğmesine bas ya da <b>Dosya → Algoritmadan oluştur</b>: "Başla, Oku a, b, Eğer a &gt; b ise …" gibi adımları (ya da Python kodunu) yaz, akış şeması kendiliğinden çizilir. Tersi de olur: çizdiğin şema numaralı adımlara çevrilir.',
-        g: () => [['Algoritmadan oluştur', akis(() => flFileAction('fromtext'))]], b: ['kod', 'calistir'] },
-      { id: 'kod', s: 'Akışı koda çevirebilir miyim?', k: 'kod koda kodu cevir program programla c# java javascript c++ python csharp yazilim',
-        c: 'Evet. Akış\'ta <b>Dosya → Koda çevir</b>: çizdiğin şema <b>C#, Java, C, C++, JavaScript ya da Python</b> koduna çevrilir; kopyalayıp kullanırsın.',
+      { id: 'algoritma', s: 'Yazdığım algoritmadan şema çıkar mı?', k: 'algoritma algoritmadan yazili adimlar yazdim yazdigim cikar cikarir cevir olustur sozde pseudo python koddan koddan_akis koddan_sema',
+        c: 'Evet. Akış\'ta <b>Algoritma</b> düğmesine bas ya da <b>Dosya → Algoritmadan oluştur</b>: "Başla, Oku a, b, Eğer a &gt; b ise …" gibi adımları (ya da Python kodunu) yaz, akış şeması kendiliğinden çizilir. Tersi de olur: çizdiğin şema numaralı adımlara çevrilir. <b>Python, C#, Java, C</b> ya da <b>C++</b> kodunu yapıştırırsan o da akış şemasına çevrilir. Nasıl yazılacağı pencerenin <b>Yazım kuralları</b> bölümünde.',
+        g: () => [['Algoritmadan oluştur', akis(() => flFileAction('fromtext'))]], b: ['yazim', 'kod', 'calistir'] },
+      { id: 'kod', s: 'Akışı koda çevirebilir miyim?', k: 'kod koda kodu cevir program programla c# java javascript c++ python csharp yazilim sozde_kod',
+        c: 'Evet. Akış\'ta <b>Dosya → Koda çevir</b>: çizdiğin şema <b>C#, Java, C, C++, JavaScript, Python</b> ya da <b>sözde kod</b>a çevrilir; kopyalayıp kullanırsın. Tersi için (koddan şema) <b>Algoritma</b> penceresine kodu yapıştır.',
         g: () => [['Koda çevir', akis(() => flFileAction('code'))]], b: ['calistir', 'algoritma'] },
-      { id: 'calistir', s: 'Akışı adım adım nasıl çalıştırırım?', k: 'calistir adim izle izleme degisken hata ayikla debug kesme noktasi breakpoint test',
-        c: 'Akış\'ta <b>Çalıştır</b>\'a bas: algoritma adım adım ilerler, değişkenlerin değeri ve ekrana yazılanlar yanda görünür; giriş adımında senden değer ister. Bir şekli seçip <b>F9</b> ile kesme noktası koyarsın. Test senaryoları ve izleme tablosu alıştırması için komut paletine "Akış" yaz.',
-        g: () => [['Akışı aç', git('flow')]], b: ['kod', 'akis'] },
-      { id: 'tarih', s: 'Son tarih ve hatırlatma nasıl konur?', k: 'tarih tarihi son teslim hatirlat hatirlatma hatirlatici bildirim alarm saat deadline zaman unutma',
-        c: 'Görevi aç (karta dokun) ve <b>son tarih</b> seç; görev Takvim\'de o güne düşer. Kartın içindeki <b>Hatırlat</b> bölümünden o göreve hatırlatma kurarsın. Takvim\'deki <b>Hatırlat</b> düğmesi tarayıcı bildirimlerini açar; zamanı gelen görevler için haber verilir.',
-        g: () => [['Takvimi aç', git('calendar')]], b: ['takvim', 'gorev'] },
-      { id: 'takvim', s: 'Takvim ve ders programı', k: 'takvim ders program programi hafta ay gun okul cizelge',
-        c: 'Takvim\'in <b>Ay / Hafta / Gün</b> sekmeleri tarihli görevleri gösterir; bir güne dokunup <b>Bu güne görev ekle</b> ile tarihli görev açarsın. <b>Program</b> sekmesinde haftalık <b>ders programını</b> kurarsın. <b>Tüm projeler</b> işaretliyse bütün projelerin görevleri birlikte görünür.',
-        g: () => [['Takvimi aç', git('calendar')], ['Ders programı', async () => { await setView('calendar'); setCalMode('tt'); }]], b: ['tarih', 'not-ort'] },
-      { id: 'pano', s: 'Pano nasıl kullanılır?', k: 'pano sutun sutunlar kanban surukle tasi durum yapilacak yapiliyor bitti',
-        c: 'Pano görevlerini sütunlara dizer (ör. Yapılacak, Yapılıyor, Bitti). Kartı <b>sürükleyip</b> başka sütuna bırakınca durumu değişir. <b>+ Sütun ekle</b> ile yeni sütun açarsın; sütun başlığındaki <b>⋯</b> sütunun ayarlarını açar. <b>Pano şablonu</b> hazır sütun düzenleri verir.',
-        g: () => [['Panoyu aç', git('board')]], b: ['gorev', 'toplu'] },
+      { id: 'calistir', s: 'Akışı adım adım nasıl çalıştırırım?', k: 'calistir adim izle izleme degisken hata ayikla debug kesme noktasi breakpoint test hiz hizi yavas hizli',
+        c: 'Akış\'ta <b>Çalıştır</b>\'a bas: panelde <b>Oynat, Geri, Adım, İçine gir, Dışarı çık, Baştan</b> düğmeleri ve hız seçimi (Yavaş, Normal, Hızlı, Anında) var. Değişkenlerin değeri ve ekrana yazılanlar yanda görünür; Giriş adımında senden değer ister. Bir şekli seçip <b>F9</b> ile kesme noktası koyarsın: çalıştırma orada durur. <b>İzleme tablosu</b>, <b>Test senaryoları</b> ve <b>GIF olarak kaydet</b> de buradan.',
+        g: () => [['Akışı aç', git('flow')], ['Çalıştır', pk('Akış: Çalıştır')]], b: ['izleme', 'akis-test', 'kod'] },
+      { id: 'tarih', s: 'Son tarih ve hatırlatma nasıl konur?', k: 'tarih tarihi son teslim hatirlat hatirlatma hatirlatici bildirim alarm deadline zaman unutma son_tarih hatirlatma_kur hatirlatma_ekle',
+        c: 'Görevi aç (karta dokun) ve <b>son tarih</b> seç (istersen saat ve süre de); görev Takvim\'de o güne düşer. Kartın <b>Hatırlat</b> bölümünden göreve en çok 5 hatırlatma eklersin: <b>Saatinde, 10 dk önce, 1 saat önce</b> (saatli görevde), <b>Aynı gün 08:00</b>, <b>1 gün / 2 gün / 1 hafta önce 20:00</b> ya da özel bir tarih ve saat. Takvim\'deki <b>Hatırlat</b> düğmesi bildirimleri açar; açıkken bugün, yarın ve gecikmiş görevler için de haber verilir. Bildirimdeki düğmelerle <b>10 dk ertele, 1 saat ertele</b> ya da <b>Bitti</b> dersin. Bildirim için sekme ya da uygulama açık olmalı.',
+        g: () => [['Takvimi aç', git('calendar')]], b: ['sorun-bildirim', 'tekrar', 'gun-plan'] },
+      { id: 'takvim', s: 'Takvim nasıl kullanılır?', k: 'takvim takvime hafta ay gun cizelge tum_projeler',
+        c: 'Takvim\'in <b>Ay / Hafta / Gün</b> sekmeleri tarihli görevleri gösterir; bir güne dokunup <b>Bu güne görev ekle</b> ile tarihli görev açarsın. <b>Program</b> sekmesinde haftalık <b>ders programını</b> kurarsın. <b>Tüm projeler</b> işaretliyse bütün projelerin görevleri birlikte görünür. Kartı başka güne sürükleyince tarihi değişir; Google Takvim ya da Outlook ile .ics dosyasıyla aktarım yapılır.',
+        g: () => [['Takvimi aç', git('calendar')], ['Ders programı', takvimMod('tt')]], b: ['ders-prog', 'gun-plan', 'ics'] },
+      { id: 'pano', s: 'Pano nasıl kullanılır?', k: 'pano kanban surukle tasi durum yapilacak yapiliyor bitti',
+        c: 'Pano görevlerini sütunlara dizer (ör. Yapılacak, Yapılıyor, Bitti). Kartı <b>sürükleyip</b> başka sütuna bırakınca durumu değişir. <b>+ Sütun ekle</b> ile yeni sütun açarsın; sütun başlığındaki <b>⋯</b> sütunun ayarlarını açar. <b>Pano şablonu</b> hazır sütun düzenleri verir. Telefonda kartı sürüklemek için karta basılı tut.',
+        g: () => [['Panoyu aç', git('board')]], b: ['pano-sutun', 'pano-sablon', 'gorev'] },
       { id: 'akis', s: 'Akış şeması nasıl çizilir?', k: 'akis semasi cizim ciz algoritma sekil sekiller karar dongu basla bitir ok baglanti flowchart diyagram',
         c: 'Akış\'ta şeritten (bilgisayarda solda, telefonda altta) bir şekle dokun: <b>Başla, Giriş, İşlem, Karar, Döngü, Çıkış, Bitir</b>. Önce bir şekli seçersen yenisi altına eklenip bağlanır. Şeklin kenarındaki noktadan tutup sürükleyerek ok çizersin; iki kez dokununca yazısını düzenlersin. Hangi şeklin ne işe yaradığını <b>?</b> düğmesi anlatır.',
         g: () => [['Akışı aç', git('flow')], ['Şekiller ne işe yarar?', akis(() => el('flHelpBtn').click())]], b: ['algoritma', 'calistir', 'kod'] },
-      { id: 'sema', s: 'Şema (SQL) nasıl kullanılır?', k: 'sema sql tablo tablolar veritabani iliski foreign key anahtar er create alan',
+      { id: 'sema', s: 'Şema (SQL) nasıl kullanılır?', k: 'sema sql tablo tablolar veritabani er create',
         c: '<b>Şema</b> bir veritabanı tasarımcısıdır. <b>+ Tablo</b> ile tablo ekle, alanlarını yaz. Bir alanı tutup başka tablodaki alana <b>bırakınca</b> ilişki (FOREIGN KEY) kurulur. <b>SQL</b> düğmesi şemayı CREATE TABLE komutlarına çevirir; <b>Konsol</b> şemayı gerçek bir SQLite\'ta çalıştırır. Hazır bir örnekle başlamak için <b>Örnek veritabanı aç</b>.',
         g: () => [['Şemayı aç', git('schema')], ['Örnek veritabanı', sema(() => openOrnekModal())]], b: ['konsol', 'disa'] },
       { id: 'sablon', s: 'Hazır şablon var mı?', k: 'sablon sablonu kalip hazir ornek toplanti odev plan',
@@ -24061,22 +24235,22 @@
       { id: 'toplu', s: 'Birden çok kartı birlikte seçebilir miyim?', k: 'toplu sec secim secmek coklu birden hepsi tumu tumunu',
         c: 'Listede <b>Seç</b>\'e bas, kartlara dokunarak seç (ya da <b>Tümünü seç</b>). Alttaki çubuktan hepsini birlikte <b>tamamlar, etiketler, öncelik ya da son tarih verir, başka projeye taşır</b> ya da silersin. Bitirmek için × ya da <b>Esc</b>.',
         g: () => [['Listeye git', git('list')]], b: ['sabitle', 'etiket'] },
-      { id: 'sabitle', s: 'Notları nasıl sıralar ya da sabitlerim?', k: 'sabitle sabit pin sirala siralama eski yeni oncelik duzen ustte',
+      { id: 'sabitle', s: 'Notları nasıl sıralar ya da sabitlerim?', k: 'sabitle sabit pin sirala siralama siralamayi siralamasi eski yeni duzen ustte',
         c: 'Karttaki <b>Sabitle</b> notu listenin en üstünde tutar. Listenin üstündeki kutulardan <b>sıralamayı</b> (yeni → eski, eski → yeni…) ve <b>öncelik süzgecini</b> seçersin. Pano\'da kartları sürükleyerek sıralarsın.',
         g: () => [['Listeye git', git('list')]], b: ['toplu', 'ara'] },
-      { id: 'bicim', s: 'Yazıyı nasıl biçimlendiririm?', k: 'kalin italik baslik madde liste yapilacak checklist markdown bicim bicimlendir format link baglanti',
+      { id: 'bicim', s: 'Yazıyı nasıl biçimlendiririm?', k: 'kalin italik baslik madde liste yapilacak checklist markdown bicim bicimlendir format link baglanti yaz',
         c: 'Notun açıklamasında küçük bir araç çubuğu var: <b>kalın</b>, <i>italik</i>, başlık, madde, yapılacak maddesi, kod. Markdown da yazabilirsin: <b>**kalın**</b>, <b>- [ ] iş</b>. <b>[[</b> yazınca başka bir notun adı önerilir; seçince iki not birbirine bağlanır.',
         g: () => [['Not ekle', () => focusComposer()]], b: ['ses', 'sablon'] },
       { id: 'ses', s: 'Sesle not yazabilir miyim?', k: 'ses sesle sesli dikte mikrofon mikrofonla konus konusarak soyle soyleyerek yaz yazmak',
         c: 'Destekleyen tarayıcılarda (Chrome, Edge) not açıklamasındaki <b>mikrofon</b> düğmesi konuştuğunu yazıya çevirir.' + (SPEECH ? '' : ' <small>Bu tarayıcı sesle yazmayı desteklemiyor.</small>'),
         g: () => SPEECH ? [['Sesle not yaz', () => dictateNew()]] : [], b: ['bicim', 'not-ekle'] },
       { id: 'cop', s: 'Sildiğim notu geri getirebilir miyim?', k: 'sil sildim silinen silindi geri getir kurtar cop kutusu yanlislikla kaybettim kayboldu',
-        c: 'Sildikten hemen sonra alttaki bildirimde <b>Geri al</b>\'a basabilirsin. Sonradan fark ettiysen <b>Çöp kutusu</b>\'na bak (bilgisayarda sol altta, telefonda ☰ menüsünde); oradan geri getirirsin. Eski bir hâle dönmek için <b>Otomatik yedekler</b> de var.',
-        g: () => [['Çöp kutusu', () => openTrash()], ['Otomatik yedekler', () => handleExportAction('oto-yedek')]], b: ['yedek', 'veri'] },
-      { id: 'yedek', s: 'Nasıl yedek alırım?', k: 'yedek yedekle yedekleme geri yukle json tasi tasima baska cihaz kurtar',
+        c: 'Sildikten hemen sonra alttaki bildirimde <b>Geri al</b>\'a basabilirsin. Sonradan fark ettiysen <b>Çöp kutusu</b>\'na bak (bilgisayarda sol altta, telefonda ☰ menüsünde): silinen notlar, görevler, akış şemaları ve projeler orada <b>30 gün</b> durur, <b>Geri al</b> silindiği yere koyar. Eski bir hâle dönmek için <b>Otomatik yedekler</b> de var.',
+        g: () => [['Çöp kutusu', () => openTrash()], ['Otomatik yedekler', () => handleExportAction('oto-yedek')]], b: ['oto-yedek', 'gecmis', 'yedek'] },
+      { id: 'yedek', s: 'Nasıl yedek alırım?', k: 'yedek yedekle yedekleme geri yukle json cihaz cihaza baska_cihaz kurtar',
         c: 'Üstteki <b>Dışa / İçe aktar</b> menüsünde (oklu simge) <b>JSON yedeği indir</b> bütün projelerini tek dosyaya kaydeder; başka bir cihazda <b>JSON yedeği yükle</b> ile geri getirirsin. <b>Otomatik yedekler</b> uygulamanın kendi aldığı eski kopyalardır. Cihazlar arasında sürekli eşitleme için Ekip ya da GitHub kullanılabilir.',
-        g: () => [['Yedek indir', () => handleExportAction('json-export')], ['Yedek yükle', () => handleExportAction('json-import')], ['Otomatik yedekler', () => handleExportAction('oto-yedek')]], b: ['veri', 'github'] },
-      { id: 'disa', s: 'PDF ya da Markdown olarak nasıl alırım?', k: 'pdf yazdir cikti markdown md txt duz metin disa aktar indir word ics resim png',
+        g: () => [['Yedek indir', () => handleExportAction('json-export')], ['Yedek yükle', () => handleExportAction('json-import')], ['Otomatik yedekler', () => handleExportAction('oto-yedek')]], b: ['oto-yedek', 'veri', 'github'] },
+      { id: 'disa', s: 'PDF ya da Markdown olarak nasıl alırım?', k: 'pdf yazdir cikti markdown md txt duz metin disa aktar indir word resim png',
         c: '<b>Dışa / İçe aktar</b> menüsünden açık projeyi ya da bütün projeleri <b>Markdown, düz metin, PDF (yazdır)</b> ya da takvim dosyası (.ics) olarak alırsın. Şema ve Akış\'ın kendi <b>Dosya</b> menülerinde resim (.png / .svg), SQL ve <b>ödev çıktısı</b> seçenekleri var.',
         g: () => [['Menüyü aç', () => el('export').click()]], b: ['yedek', 'yukle'] },
       { id: 'veri', s: 'Verilerim nerede saklanıyor?', k: 'veri veriler verilerim nerede saklan saklaniyor kayit kaydet kaydediliyor bulut gizlilik kaybolur otomatik',
@@ -24089,45 +24263,45 @@
         c: 'Evet. Kişisel alan tamamen bu cihazda çalışır; bir kez açtıktan sonra internet gerekmez. Ekip, sohbet ve GitHub için bağlantı gerekir; bağlantı gelince bekleyen değişiklikler gönderilir.',
         g: () => [], b: ['yukle', 'veri'] },
       { id: 'yukle', s: 'Telefona uygulama olarak yüklenir mi?', k: 'yukle kur kurulum uygulama telefon android iphone ios masaustu ana ekran indir pwa',
-        c: 'Evet. <b>Dışa / İçe aktar → Telefona / bilgisayara yükle</b> ile uygulama gibi kurulur, internetsiz de açılır. iPhone\'da Safari\'de <b>Paylaş → Ana Ekrana Ekle</b> kullan.',
+        c: 'Evet. <b>Dışa / İçe aktar → Telefona / bilgisayara yükle</b> ile uygulama gibi kurulur, internetsiz de açılır. iPhone\'da Safari\'de <b>Paylaş → Ana Ekrana Ekle</b> kullan. Düğme çıkmıyorsa uygulama zaten yüklü olabilir ya da tarayıcın desteklemiyordur: Chrome ya da Edge menüsündeki <b>Uygulamayı yükle</b> / <b>Ana ekrana ekle</b>\'yi dene.',
         g: () => (isInstalled() ? [] : [['Şimdi yükle', () => installApp()]]), b: ['internet', 'veri'] },
-      { id: 'ekip', s: 'Ekiple nasıl birlikte çalışırım?', k: 'ekip takim birlikte ortak paylas davet arkadas grup canli uye kullanici hesap giris kaydol',
-        c: 'Üstteki <b>Ekip</b> düğmesine bas. Ekip alanı sunucuda çalışır: giriş yapınca projeleri ekibinle <b>aynı anda</b> düzenlersiniz, kimin çevrimiçi olduğunu görürsün. Hesabı olmayan biri ekipten aldığı <b>davet koduyla</b> hesap açar. Görevleri kişilere atayabilir, aramada <b>@ben</b> yazarak sana atananları süzebilirsin.',
-        g: () => [['Ekip penceresi', () => openTeamPanel()]], b: ['sohbet', 'gizlilik'] },
-      { id: 'sohbet', s: 'Sohbet ve sesli kanal', k: 'sohbet mesaj mesajlas chat kanal sesli konusma discord',
-        c: 'Ekip alanına giriş yaptıysan ve bir sohbet alanın varsa (ya da kurabiliyorsan) üstte <b>Sohbet</b> düğmesi çıkar. Sohbet alanında yazılı ve <b>sesli kanallar</b> olur. Alanı sunucu yöneticisi açar; Yönetim\'den herkesin açmasına izin verebilir.',
-        g: () => { const b = el('shBtn'); return b && !b.hidden ? [['Sohbeti aç', () => b.click()]] : [['Ekip penceresi', () => openTeamPanel()]]; }, b: ['ekip'] },
+      { id: 'ekip', s: 'Ekiple nasıl birlikte çalışırım?', k: 'ekip takim birlikte ortak calisma calisirim calismak grup canli kullanici giris kaydol',
+        c: 'Üstteki <b>Ekip</b> düğmesine bas. Ekip alanı sunucuda çalışır: giriş yapınca projeleri ekibinle <b>aynı anda</b> düzenlersiniz, kimin çevrimiçi olduğunu görürsün. Hesabı olmayan biri ekipten aldığı <b>davet koduyla</b> hesap açar. Görevleri kişilere atar, yorumlarda <b>@kullanıcıadı</b> ile birinden bahsedersin. Bağlantı koparsa değişiklikler sıraya alınır, bağlantı gelince gönderilir. Ekip penceresindeki <b>Çalışma alanı</b> listesinden kişisel alanla ekipler arasında geçersin.',
+        g: () => [['Ekip penceresi', () => openTeamPanel()]], b: ['ekip-kur', 'davet', 'roller', 'atama', 'sohbet'] },
+      { id: 'sohbet', s: 'Sohbet alanı nedir?', k: 'sohbet sohbete mesaj mesajlas chat kanal kanallar discord sohbet_alani',
+        c: 'Ekip alanına giriş yaptıysan ve bir sohbet alanın varsa (ya da kurabiliyorsan) üstte <b>Sohbet</b> düğmesi çıkar. Sohbet alanında yazılı ve <b>sesli kanallar</b> olur. Alanı sunucu yöneticisi açar; Yönetim\'den herkesin açmasına izin verebilir. Mesajlara tepki verir, yanıtlar, sabitlersin.',
+        g: () => { const b = el('shBtn'); return b && !b.hidden ? [['Sohbeti aç', () => b.click()]] : [['Ekip penceresi', () => openTeamPanel()]]; }, b: ['sesli-kanal', 'sohbet-mesaj', 'ekip'] },
       { id: 'github', s: 'GitHub ile paylaş ne işe yarar?', k: 'github git depo repo esitle senkron nokta yesil sari mavi kirmizi',
-        c: '<b>GitHub</b> düğmesi projelerini kendi GitHub deponda saklar; başka cihazdan aynı depoya bağlanınca notların gelir. Düğmedeki nokta: <b>yeşil</b> = GitHub\'daki ile aynı, <b>sarı</b> = kaydedilmemiş değişiklik var, <b>mavi</b> = GitHub\'da daha yeni hâli var, <b>kırmızı</b> = ikisi birden.',
+        c: '<b>GitHub</b> düğmesi projelerini kendi GitHub deponda saklar; başka cihazdan aynı depoya bağlanınca notların gelir. Düğmedeki nokta: <b>yeşil</b> = GitHub\'daki ile aynı, <b>sarı</b> = kaydedilmemiş değişiklik var, <b>mavi</b> = GitHub\'da daha yeni hâli var, <b>kırmızı</b> = ikisi birden.<br>Kurmak için bir GitHub deposu ve yalnız o depoya yazma izni olan bir <b>fine-grained anahtar</b> (github_pat_…) gerekir; pencere adım adım anlatır. Bir projeyi ilk kez <b>Kaydet</b>\'le elle gönderirsin, sonrası kendiliğinden kaydedilir. İki cihazda aynı anda değişiklik olursa hangisinin kalacağı sorulur.',
         g: () => [['GitHub penceresi', () => el('ghBtn').click()]], b: ['yedek', 'ekip'] },
-      { id: 'proje', s: 'Yeni proje nasıl açarım?', k: 'proje projeler projeyi sil klasor defter ayir yeniden adlandir isim',
+      { id: 'proje', s: 'Yeni proje nasıl açarım?', k: 'proje projeler projeyi sil klasor defter ayir yeniden adlandir isim adini proje_adi',
         c: 'Her proje ayrı bir defterdir (ör. her ders için bir proje). Bilgisayarda soldaki listeden, telefonda sol üstteki <b>☰</b> menüsünden projeler arasında geçersin; en alttaki kutuya ad yazıp <b>+</b> ile yeni proje açarsın. Projenin adını değiştirmek için üstteki proje adına dokun; listede projenin yanındaki <b>Projeyi sil</b> düğmesi projeyi siler.',
         g: () => [['Projeleri göster', () => { if (telefon()) openDrawer(); else el('newProj').focus(); }]], b: ['not-ekle', 'ara'] },
       { id: 'ara', s: 'Bir notu nasıl bulurum?', k: 'ara arama bul bulurum bulmak bulamiyorum filtre suz search',
         c: 'Listenin üstündeki kutu <b>bu projede</b> arar (başlık, içerik, <b>#etiket</b>). <b>Her yerde ara</b> (Ctrl+K ya da büyüteç) bütün projelerdeki notları, görevleri, tabloları ve akışları birlikte arar.',
         g: () => [['Her yerde ara', () => openGs('')]], b: ['etiket', 'komut'] },
-      { id: 'komut', s: 'Komut paleti nedir?', k: 'komut komutlar palet paleti hizli ctrl shift >',
+      { id: 'komut', s: 'Komut paleti nedir?', k: 'komut komutlar palet paleti ctrl shift >',
         c: 'Aramaya <b>&gt;</b> ile başlarsan (ya da <b>Ctrl+Shift+P</b>) komut paleti açılır: görünüm, tema, yazı boyutu, yedek, akış ve şema işleri yazarak bulunur, Enter ile çalışır.',
         g: () => [['Komut paletini aç', () => openGs('>')]], b: ['kisayol', 'ara'] },
       { id: 'kisayol', s: 'Klavye kısayolları neler?', k: 'klavye kisayol kisayollari tus tuslar ctrl',
         c: 'En kullanışlıları: <b>N</b> yeni not, <b>1–5</b> görünümler, <b>Ctrl+K</b> her yerde ara, <b>Ctrl+/</b> ya da <b>?</b> bütün kısayollar.',
         g: () => [['Bütün kısayollar', () => openKbd()]], b: ['komut'] },
-      { id: 'tema', s: 'Koyu tema ya da büyük yazı', k: 'tema koyu karanlik gece renk renkler gorunum yazi boyutu buyut kucult kontrast karsitlik erisilebilirlik goz font',
-        c: 'Üstteki <b>palet</b> simgesi (Görünüm) menüsünde açık ve koyu <b>temalar</b>, <b>yazı boyutu</b> ve <b>yüksek karşıtlık</b> var. Seçimin bu cihazda hatırlanır.',
+      { id: 'tema', s: 'Koyu tema ya da büyük yazı', k: 'tema koyu karanlik gece renk renkler gorunum yazi boyutu buyut kucult kontrast karsitlik yuksek_karsitlik erisilebilirlik goz font',
+        c: 'Üstteki <b>palet</b> simgesi (Görünüm) menüsünde <b>temalar</b> (<b>Otomatik</b>: cihazın açık / koyu ayarına uyar, <b>Gündüz</b>, <b>Kâğıt</b>, <b>Gece mavisi</b>, <b>Gece siyahı</b>, <b>Kara tahta</b>), <b>yazı boyutu</b> ve <b>yüksek karşıtlık</b> var. Seçimin bu cihazda hatırlanır; komut paletine "Tema" yazarak da seçersin.',
         g: () => [['Görünüm menüsü', () => el('themeBtn').click()]], b: ['simgeler'] },
       { id: 'simgeler', s: 'Üstteki simgeler ne?', k: 'simge simgeler ikon ikonlar dugme dugmeler ust ustteki bulut buyutec palet ok oklar menu',
         c: 'Soldan sağa:<ul><li><b>Bulut</b>: GitHub ile paylaş.</li><li><b>İki kişi</b>: Ekip (birlikte çalışma, giriş).</li><li><b>Büyüteç</b>: her yerde ara.</li><li><b>Soru işareti</b>: bu yardımcı.</li><li><b>Palet</b>: görünüm (tema, yazı boyutu).</li><li><b>Oklar</b>: dışa / içe aktar (PDF, yedek, uygulama olarak yükle).</li></ul>Sol üstteki <b>☰</b> projeleri açar.',
         g: () => [], b: ['github', 'ekip', 'yedek'] },
-      { id: 'gorev', s: 'Not ile görev farkı ne?', k: 'gorev gorevler fark farki onay tik isaretle tamamla tamamlandi yapildi oncelik',
+      { id: 'gorev', s: 'Not ile görev farkı ne?', k: 'gorev gorevler fark farki onay tik isaretle tamamla tamamlandi yapildi',
         c: '<b>Görev</b>in başında onay kutusu vardır: işi bitirince işaretlersin, üstteki ilerleme çubuğu dolar. Görevlere <b>son tarih</b> ve <b>öncelik</b> verebilirsin; tarihi olanlar Takvim\'de görünür. <b>Not</b> ise serbest yazıdır: ders notu, fikir, bağlantı. Ekleme kutusundaki <b>Not / Görev</b> seçimiyle türünü belirlersin.',
         g: () => [['Görev ekle', () => focusComposer()]], b: ['tarih', 'pano'] },
-      { id: 'not-ekle', s: 'Nasıl not eklerim?', k: 'not notu notlar ekle ekleme yeni yaz olustur kart baslik',
+      { id: 'not-ekle', s: 'Nasıl not eklerim?', k: 'not notlar ekle ekleme yeni yaz olustur kart baslik not_ekle',
         c: '<b>Bilgisayarda:</b> Liste\'nin üstündeki kutuya bir başlık yaz, <b>Ekle</b>\'ye bas (ya da Ctrl+Enter). <b>Telefonda:</b> sağ alttaki <b>+</b> düğmesine dokun. <b>Not / Görev</b> seçimiyle türünü, <b>Şablon</b> ile hazır kalıpları seçersin. Klavyede <b>N</b> tuşu da ekleme kutusuna götürür.',
         g: () => [['Şimdi not yaz', () => focusComposer()]], b: ['gorev', 'sablon', 'bicim'] },
       { id: 'gorunumler', s: 'Liste, Pano, Şema, Akış, Takvim ne?', k: 'gorunum gorunumler sekme sekmeler liste pano sema akis takvim fark ekran ekranlar',
         c: 'Beş sekme aynı projeye farklı açılardan bakar:<ul><li><b>Liste</b>: not ve görevler alt alta.</li><li><b>Pano</b>: görevler sütunlarda; kartı sürükleyerek durumunu değiştirirsin.</li><li><b>Şema</b>: SQL tabloları ve aralarındaki ilişkiler.</li><li><b>Akış</b>: algoritma / akış şeması çizip adım adım çalıştırma.</li><li><b>Takvim</b>: son tarihi olan görevler ve ders programı.</li></ul>Klavyede <b>1–5</b> tuşlarıyla da geçersin.',
         g: () => [['Liste', git('list')], ['Pano', git('board')], ['Şema', git('schema')], ['Akış', git('flow')], ['Takvim', git('calendar')]], b: ['not-ekle', 'akis', 'sema'] },
-      { id: 'nedir', s: 'White Note nedir?', k: 'white note whitenote uygulama site tanit hakkinda amac',
+      { id: 'nedir', s: 'White Note nedir?', k: 'white note whitenote uygulama site tanit hakkinda amac uygulama_yarar',
         c: 'White Note; <b>not, görev, veritabanı şeması ve akış şemasını</b> tek yerde tutan bir defter. Öğrenciler ve küçük ekipler için yapıldı. Yazdığın her şey <b>bu cihaza kendiliğinden kaydedilir</b>, internet olmadan da çalışır. İstersen ekip kurup birlikte çalışabilir ya da GitHub\'da saklayabilirsin.',
         g: () => [], b: ['gorunumler', 'not-ekle', 'veri'] },
       { id: 'kimsin', s: 'Sen kimsin?', k: 'kimsin yardimci bot robot yapay zeka chatgpt asistan',
@@ -24138,15 +24312,32 @@
       { id: 'tesekkur', s: 'Teşekkürler', k: 'tesekkur tesekkurler sagol sagolun eyvallah tamam anladim super',
         c: 'Rica ederim! Başka bir şey olursa buradayım.', g: () => [], b: [] }
     ];
-    ydListe.forEach(g => { g._k = ydNorm(g.k).split(' ').filter(t => t.length >= 2 && !YD_DURAK.has(t)); });
+    ydListe.forEach(g => { g._k = g.k.split(/\s+/).map(w => w.split('_').map(ydNorm).join('_')).filter(t => t.length >= 2 && !YD_DURAK.has(t)); });
     return ydListe;
   }
-  // Sorudaki her kelime için en iyi eşleşme: tam aynı kelime 3, biri ötekinin başıysa (ekli hâli: "şemayı" → "şema") 2
+  /* İki kelime arasında en çok bir harf farkı var mı: eksik, fazla, farklı ya da yer değiştirmiş iki harf.
+     İlk harf aynı olmalı ("takvm" → "takvim", "hatrlatma" → "hatirlatma"). */
+  function ydBirHarf(a, b, sinir) {   // sinir: fark en geç bu sırada olabilir (kesilmiş kelimede sondaki ek farkı sayılmasın)
+    if (a === b || a[0] !== b[0] || Math.abs(a.length - b.length) > 1) return a === b;
+    let i = 0;
+    while (i < a.length && i < b.length && a[i] === b[i]) i++;
+    if (sinir !== undefined && i > sinir) return false;
+    if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+    return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+  }
+  /* Sorudaki her kelime için en iyi eşleşme: tam aynı kelime 3, biri ötekinin başıysa (ekli hâli: "şemayı" → "şema") 2,
+     yazım hatası (6+ harfli anahtar kelimede bir harf farkı; ekli hâli de: "hatrlatmayı") 1.5 */
   function ydEsles(t, liste) {
     let en = 0;
+    const ikili = t.includes('_');
     for (const w of liste) {
       if (t === w) return 3;
+      if (ikili !== w.includes('_')) continue;   // tek kelime iki kelimelik ifadeyle yalnız tam eşleşir
       if (t.length >= 3 && w.length >= 3 && (t.startsWith(w) || w.startsWith(t))) en = 2;
+      else if (!en && !ikili && w.length >= 6 && t.length >= 5) {
+        const s = w.length - 3;
+        if (ydBirHarf(t, w) || (t.length > w.length && (ydBirHarf(t.slice(0, w.length - 1), w, s) || ydBirHarf(t.slice(0, w.length), w, s) || ydBirHarf(t.slice(0, w.length + 1), w, s)))) en = 1.5;
+      }
     }
     return en;
   }
@@ -24164,6 +24355,7 @@
     return { en: en, enP: enP };
   }
   function ydKomutlar(kel) {
+    kel = kel.filter(t => !t.includes('_'));
     if (!kel.length) return [];
     let C = [];
     try { C = paletteCommands(); } catch (e) { return []; }
@@ -24192,7 +24384,7 @@
   }
   function ydOneriler(ids) {
     const L = ydBilgi(), gor = YD_GORUNUM_KONU[currentView];
-    const sec = (ids && ids.length ? ids : [gor, 'gorunumler', 'not-ekle', 'veri', 'simgeler', 'akis', 'ekip'])
+    const sec = (ids && ids.length ? ids : [gor, 'konular', 'gorunumler', 'not-ekle', 'veri', 'sorun', 'simgeler'])
       .filter((id, i, a) => id && a.indexOf(id) === i).slice(0, 6);
     el('ydOneri').innerHTML = sec.map(id => L.find(g => g.id === id)).filter(Boolean)
       .map(g => '<button type="button" class="yd-cip" data-yd="' + g.id + '">' + esc(g.s) + '</button>').join('');
@@ -24203,18 +24395,27 @@
     ydMesaj('yd', g.c, eylem);
     ydOneriler(g.b && g.b.length ? g.b : null);
   }
+  /* Soru için en uygun konu: emin (puan 1.4 ve üstü) ya da tahmin (1–1.4, çoğunlukla yazım hatası).
+     "bu ekran ne / burası ne" gibi kısa sorular açık görünümü anlatır. */
+  function ydBul(soru) {
+    const kel = ydKelimeler(soru), tek = kel.filter(t => !t.includes('_')), L = ydBilgi();
+    let { en, enP } = ydSec(kel);
+    if (enP < 3.5 && tek.length <= 2 && tek.some(t => /^(ekran|burasi|burda|burada|sayfa)/.test(t))) { en = L.find(g => g.id === YD_GORUNUM_KONU[currentView]); enP = 9; }
+    return { kel: tek, en: en, enP: enP, emin: !!en && enP >= 1.4, tahmin: !!en && enP >= 1 && enP < 1.4 };
+  }
   function ydSor(soru) {
     soru = String(soru || '').replace(/\s+/g, ' ').trim().slice(0, 200);
     if (!soru) return;
     ydMesaj('ben', esc(soru));
-    const kel = ydKelimeler(soru), L = ydBilgi();
-    let { en, enP } = ydSec(kel);
-    // "bu ekran ne / burası ne" gibi sorular açık görünümü anlatır
-    if (enP < 3.5 && kel.some(t => /^(ekran|burasi|burda|burada|sayfa)/.test(t))) { en = L.find(g => g.id === YD_GORUNUM_KONU[currentView]); enP = 9; }
-    const komut = ydKomutlar(kel);
-    if (en && enP >= 1.4) {
-      ydCevap(en);
-      if (komut.length && kel.length >= 2) ydMesaj('yd', 'Şunu da doğrudan yapabilirim:', komut.map(c => [c.title, c.run]));
+    const r = ydBul(soru), komut = ydKomutlar(r.kel);
+    if (r.emin) {
+      ydCevap(r.en);
+      if (komut.length && r.kel.length >= 2) ydMesaj('yd', 'Şunu da doğrudan yapabilirim:', komut.map(c => [c.title, c.run]));
+      return;
+    }
+    if (r.tahmin) {   // zayıf eşleşme (çoğunlukla yazım hatası): tahmin olduğunu söyleyerek cevapla
+      ydMesaj('yd', 'Bunu mu sormak istedin: <b>' + esc(r.en.s) + '</b>');
+      ydCevap(r.en);
       return;
     }
     const ara = [['Notlarımda ara: "' + soru.slice(0, 30) + '"', () => openGs(soru)]];
