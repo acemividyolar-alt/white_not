@@ -1812,14 +1812,106 @@
   /* Klavye kısayolları penceresi */
   .kbd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: 1rem 1.6rem; }
   .kbd-grid h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 0 0 0.3rem; }
-  .kbd-row { display: flex; justify-content: space-between; align-items: baseline; gap: 0.8rem; padding: 0.3rem 0; border-bottom: 1px solid var(--line); font-size: 0.85rem; }
-  .kbd-row .k { white-space: nowrap; }
-  .kbd-row .d { text-align: right; color: var(--ink-2); }
+  .kbd-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.2rem 0.8rem; padding: 0.3rem 0; border-bottom: 1px solid var(--line); font-size: 0.85rem; }
+  /* Tuşlar sığmazsa alt satıra geçer (eskiden tek satırda kalıp yandaki sütunun üstüne taşıyordu); açıklama en az 9rem */
+  .kbd-row .k { min-width: 0; max-width: 100%; line-height: 1.9; }
+  .kbd-row .k kbd, .kbd-row .k .muted { white-space: nowrap; }
+  .kbd-row .d { flex: 1 1 9rem; text-align: right; color: var(--ink-2); }
   .kbd-row kbd { margin: 0 0.1rem; }
   @media (max-width: 760px) {   /* telefonda: tuşlar üstte, açıklama altında (eskiden açıklamalar ekranın sağına taşıp okunmuyordu) */
     .kbd-row { flex-direction: column; align-items: flex-start; gap: 0.2rem; }
     .kbd-row .k { white-space: normal; line-height: 1.9; }
     .kbd-row .d { text-align: left; }
+  }
+  /* ---------- AÇIKLAMA ŞERİDİ: her görünümün ilk açılışında o görünümü kısaca anlatır ("Anladım" deyince bir daha çıkmaz).
+     Listedeki ilk açılış kartı (karsila) beş görünümü tanıtır. ---------- */
+  .wn-ipucu {
+    position: relative; display: flex; align-items: flex-start; gap: 0.7rem; flex: none;
+    margin: 0 0 0.9rem; padding: 0.75rem 2.6rem 0.8rem 0.85rem; border: 1px solid var(--line); border-left: 4px solid var(--accent);
+    border-radius: var(--r-lg); background: var(--paper); box-shadow: var(--shadow-1); font-size: 0.875rem; line-height: 1.5; color: var(--ink-2);
+  }
+  .wn-ipucu[hidden] { display: none; }
+  .wn-ipucu-ico {
+    flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--accent-soft); color: var(--accent); font-weight: 760; font-size: 0.9375rem;
+  }
+  .wn-ipucu-govde { flex: 1; min-width: 0; }
+  .wn-ipucu-govde b { color: var(--ink); }
+  .wn-ipucu-dugmeler { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.6rem; }
+  .wn-ipucu-kapat {
+    position: absolute; top: 0.35rem; right: 0.35rem; width: 34px; height: 34px; display: grid; place-items: center;
+    border: 0; border-radius: var(--r); background: transparent; color: var(--muted); font-size: 1.35rem; line-height: 1; cursor: pointer;
+  }
+  .wn-ipucu-kapat:hover { background: var(--paper-2); color: var(--ink); }
+  .wn-ipucu-gorunumler { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.4rem; margin: 0.6rem 0 0; }
+  .wn-ipucu-gorunumler button {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 0.05rem; min-height: 44px; text-align: left;
+    padding: 0.45rem 0.65rem; border: 1px solid var(--line); border-radius: var(--r); background: var(--paper-2);
+    color: var(--muted); font: inherit; font-size: 0.8125rem; line-height: 1.35; cursor: pointer;
+  }
+  .wn-ipucu-gorunumler button b { font-size: 0.875rem; color: var(--ink); }
+  .wn-ipucu-gorunumler button:hover { border-color: var(--accent); background: var(--accent-soft); }
+  /* Boş liste: "ilk notunu yaz" ve "nasıl kullanılır" düğmeleri */
+  .bos-dugmeler { display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; margin-top: 0.9rem; }
+
+  /* ---------- YARDIMCI: küçük soru-cevap penceresi (bilgisayarda sağ altta, telefonda alttan açılan sayfa) ---------- */
+  .modal-overlay.yd-overlay.open { align-items: flex-end; justify-content: flex-end; padding: 1rem; background: rgba(15, 23, 42, 0.18); }
+  .yd-overlay .modal { max-width: 400px; margin: 0; display: flex; flex-direction: column; height: min(620px, calc(100dvh - 2rem)); overflow: hidden; }
+  .yd-overlay .modal-head { align-items: center; padding-bottom: 0.75rem; border-bottom: 1px solid var(--line); }
+  .yd-avatar {
+    flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--accent); color: var(--on-accent); font-weight: 760; font-size: 1.05rem;
+  }
+  .yd-baslik { flex: 1; min-width: 0; }
+  .yd-baslik .modal-heading { padding: 0; font-size: 1.0625rem; }
+  .yd-alt { font-size: 0.75rem; color: var(--muted); }
+  .yd-akis {
+    flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0.9rem 1rem;
+    display: flex; flex-direction: column; gap: 0.6rem; background: var(--paper-2);
+  }
+  .yd-m {
+    max-width: 90%; align-self: flex-start; padding: 0.55rem 0.75rem; border: 1px solid var(--line);
+    border-radius: 14px 14px 14px 4px; background: var(--paper); color: var(--ink-2); font-size: 0.875rem; line-height: 1.5; overflow-wrap: anywhere;
+  }
+  .yd-m b { color: var(--ink); }
+  .yd-m ul { margin: 0.3rem 0 0; padding-left: 1.15rem; }
+  .yd-m small { color: var(--muted); }
+  .yd-m.ben { align-self: flex-end; border-color: var(--accent); border-radius: 14px 14px 4px 14px; background: var(--accent); color: var(--on-accent); }
+  .yd-eylem { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.55rem; }
+  .yd-oneri { display: flex; flex-wrap: wrap; gap: 0.35rem; padding: 0.6rem 1rem 0; border-top: 1px solid var(--line); }
+  .yd-oneri:empty { display: none; }
+  .yd-cip {
+    min-height: 32px; padding: 0.25rem 0.7rem; border: 1px solid var(--line-2); border-radius: 999px;
+    background: var(--paper); color: var(--ink-2); font: inherit; font-size: 0.8125rem; cursor: pointer;
+  }
+  .yd-cip:hover { border-color: var(--accent); color: var(--accent); }
+  .yd-yaz { display: flex; gap: 0.45rem; padding: 0.6rem 1rem 0.9rem; }
+  .yd-yaz input {
+    flex: 1; min-width: 0; height: 40px; padding: 0 0.75rem; border: 1px solid var(--line-2); border-radius: var(--r);
+    background: var(--paper); color: var(--ink); font: inherit; font-size: 0.9375rem;
+  }
+  .yd-yaz input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .yd-yaz .er-btn { height: 40px; padding: 0 1rem; }
+
+  @media (max-width: 760px) {
+    .wn-ipucu { margin: 0 0 0.75rem; padding: 0.6rem 2.3rem 0.65rem 0.75rem; font-size: 0.8125rem; gap: 0.55rem; }
+    .wn-ipucu-ico { display: none; }   /* dar ekranda yazıya yer kalsın */
+    .wn-ipucu-dugmeler { margin-top: 0.45rem; }
+    .wn-ipucu-dugmeler .er-btn { height: 34px; }
+    .wn-ipucu-gorunumler { grid-template-columns: 1fr 1fr; gap: 0.35rem; margin-top: 0.5rem; }
+    .wn-ipucu-gorunumler button { min-height: 0; padding: 0.35rem 0.55rem; }
+    .wn-ipucu-gorunumler button span { font-size: 0.75rem; }
+    /* Liste ve takvimde son satır (ör. "Otomatik kayıt açık…") sağ alttaki + düğmesinin altında kalmasın */
+    body:not(.view-board):not(.view-schema):not(.view-flow) .main { padding-bottom: calc(62px + 56px + 1.9rem + env(safe-area-inset-bottom, 0px)); }
+    /* Yana kayan araç çubukları ve şekil şeridi: sağ kenarda solan bir gölge "devamı var" der; sona gelince kaybolur */
+    .er-toolbar::after, .fl-stencil::after {
+      content: ''; flex: 0 0 1.75rem; align-self: stretch; position: sticky; right: 0; pointer-events: none;
+      background: linear-gradient(90deg, transparent, var(--serit-bg, var(--bg)) 85%);
+    }
+    .fl-stencil { --serit-bg: var(--paper); }
+    .modal-overlay.yd-overlay.open { padding: 0; justify-content: stretch; }
+    .yd-overlay .modal { max-width: none; height: calc(88dvh - var(--klavye, 0px)); max-height: none; overflow: hidden; }
+    .yd-yaz { padding-bottom: calc(0.9rem + env(safe-area-inset-bottom, 0px)); }
   }
   .md-tools button {
     font-size: 0.8125rem; min-width: 30px; height: 28px; padding: 0 0.4rem; cursor: pointer;
@@ -2982,6 +3074,11 @@
           </button>
           <!-- Tüm projelerde ara (Ctrl+K); masaüstünde aynı düğme kenar çubuğunda -->
           <button class="theme-btn gs-top" id="gsBtn" aria-label="Tüm projelerde ara" title="Tüm projelerde ara (Ctrl+K)"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+          <!-- Yardımcı: sorulara cevap veren küçük sohbet penceresi (internetsiz; bilgisayarda yazılı, telefonda yalnız simge) -->
+          <button class="team-btn yd-btn" id="ydBtn" type="button" aria-haspopup="dialog" title="Yardımcı: bir şey sor" aria-label="Yardımcı">
+            <span class="team-ico"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M6.25 6.2a1.8 1.8 0 0 1 3.5.55c0 1.25-1.75 1.5-1.75 2.75"/><path d="M8 11.55v.05"/></svg></span>
+            <span class="team-label">Yardım</span>
+          </button>
           <!-- Görünüm (tema): basınca tema menüsü açılır (simgeyi ve menüyü JS yazar) -->
           <div class="theme-wrap">
             <button class="theme-btn" id="themeBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="themeMenu" aria-label="Görünüm (tema)" title="Görünüm (tema)"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8a6.2 6.2 0 1 0 0 12.4c.95 0 1.45-.75 1.1-1.55-.35-.8.2-1.6 1.1-1.6h1.6a2.4 2.4 0 0 0 2.4-2.4C14.2 4.85 11.4 1.8 8 1.8z"/><circle cx="4.9" cy="7.4" r=".85" fill="currentColor" stroke="none"/><circle cx="7.3" cy="4.7" r=".85" fill="currentColor" stroke="none"/><circle cx="10.5" cy="5.4" r=".85" fill="currentColor" stroke="none"/></svg></button>
@@ -3039,6 +3136,9 @@
           b.classList.add('sel'); b.setAttribute('aria-pressed', 'true');
         })();
       </script>
+
+      <!-- Açıklama şeridi: her görünümün ilk açılışında o görünümü kısaca anlatır (JS doldurur; "Anladım" deyince bir daha çıkmaz) -->
+      <div class="wn-ipucu" id="wnIpucu" role="note" aria-label="Açıklama" hidden></div>
 
       <!-- İlerleme çubuğu (görev varsa görünür) -->
       <div class="progress-wrap" id="progressWrap" style="display:none">
@@ -3116,7 +3216,7 @@
             <label class="bulk-date" title="Son tarih ver"><input type="date" data-bulk="due" aria-label="Son tarih ver"></label>
             <select class="modal-select" data-bulk="move" aria-label="Başka projeye taşı" id="bulkMove"></select>
             <button class="er-btn" type="button" data-bulk="del">Sil</button>
-            <button class="er-btn" type="button" data-bulk="all">Hepsi</button>
+            <button class="er-btn" type="button" data-bulk="all">Tümünü seç</button>
             <button class="er-btn icon" type="button" data-bulk="close" title="Seçimi bitir" aria-label="Seçimi bitir">&times;</button>
           </div>
           <div class="status" id="status"></div>    <!-- Bilgi/uyarı satırı -->
@@ -3162,8 +3262,8 @@
             <button class="er-btn icon" id="erUndo" title="Geri al (Ctrl+Z)" aria-label="Geri al" disabled><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 3.5 2.5 6.5l3 3M2.5 6.5h7.25a3.25 3.25 0 0 1 0 6.5H7"/></svg></button>
             <button class="er-btn icon" id="erRedo" title="Yinele (Ctrl+Y)" aria-label="Yinele" disabled><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 3.5l3 3-3 3M13.5 6.5H6.25a3.25 3.25 0 0 0 0 6.5H9"/></svg></button>
             <span class="er-sep"></span>
-            <button class="er-btn" id="erLayout" title="Tabloları ilişkilerine göre otomatik diz">Yerleştir</button>
-            <button class="er-btn" id="erFit" title="Tüm şemayı ekrana sığdır">Sığdır</button>
+            <button class="er-btn" id="erLayout" title="Tabloları ilişkilerine göre otomatik diz">Otomatik diz</button>
+            <button class="er-btn" id="erFit" title="Tüm şemayı ekrana sığdır">Ekrana sığdır</button>
             <select class="er-select" id="erJump" title="Tabloya git"><option value="">Tabloya git&hellip;</option></select>
           </div>
           <div class="er-group">
@@ -3230,8 +3330,8 @@
             <button class="er-btn icon" id="flUndo" title="Geri al (Ctrl+Z)" aria-label="Geri al" disabled><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 3.5 2.5 6.5l3 3M2.5 6.5h7.25a3.25 3.25 0 0 1 0 6.5H7"/></svg></button>
             <button class="er-btn icon" id="flRedo" title="Yinele (Ctrl+Y)" aria-label="Yinele" disabled><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 3.5l3 3-3 3M13.5 6.5H6.25a3.25 3.25 0 0 0 0 6.5H9"/></svg></button>
             <span class="er-sep"></span>
-            <button class="er-btn" id="flLayout" title="Şekilleri akışa göre otomatik diz">Yerleştir</button>
-            <button class="er-btn" id="flFit" title="Tüm şemayı ekrana sığdır">Sığdır</button>
+            <button class="er-btn" id="flLayout" title="Şekilleri akışa göre otomatik diz">Otomatik diz</button>
+            <button class="er-btn" id="flFit" title="Tüm akışı ekrana sığdır">Ekrana sığdır</button>
             <button class="er-btn tgl" id="flNumBtn" type="button" aria-pressed="true" title="Şekillerin yanındaki adım numaralarını gizle / göster (Şemadan algoritmadaki Adım 1, Adım 2…)">Adım no</button>
             <button class="er-btn tgl icon" id="flSplitBtn" type="button" aria-pressed="false" aria-label="Yan yana" title="Yan yana: solda algoritma yazısı, sağda şema — yazdıkça şema kendiliğinden çizilir"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M7 2.5v11M3.5 5.5h2M3.5 8h2M3.5 10.5h2"/></svg></button>
             <button class="er-btn tgl icon" id="flMultiBtn" type="button" aria-pressed="false" aria-label="Çoklu seçim" title="Çoklu seçim: dokunduğun şekiller seçime eklenir (farede Shift + tıkla ya da Shift + sürükle)"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" rx="1" stroke-dasharray="2.2 1.8"/><path d="M8 8l6 2.2-2.6 1.1L10.3 14z" fill="currentColor"/></svg></button>
@@ -3293,7 +3393,7 @@
           <button class="er-btn" type="button" data-sel="paste" title="Yapıştır (Ctrl+V)">Yapıştır</button>
           <button class="er-btn" type="button" data-sel="dup" title="Çoğalt (Ctrl+D)">Çoğalt</button>
           <button class="er-btn" type="button" data-sel="del" title="Sil (Delete)">Sil</button>
-          <button class="er-btn" type="button" data-sel="all" title="Hepsini seç (Ctrl+A)">Hepsi</button>
+          <button class="er-btn" type="button" data-sel="all" title="Bütün şekilleri seç (Ctrl+A)">Tümünü seç</button>
         </div>
         <div class="er-canvas" id="flCanvas">
           <div class="er-sizer" id="flSizer">
@@ -3310,7 +3410,7 @@
               <div class="fl-empty-btns">
                 <button class="er-btn primary" data-flact="fromtext">Algoritmadan oluştur</button>
                 <button class="er-btn" data-flact="example">Örnek aç</button>
-                <button class="er-btn" data-flact="help">? Şekiller ne işe yarar</button>
+                <button class="er-btn" data-flact="help">Şekiller ne işe yarar?</button>
               </div>
             </div>
           </div>
@@ -3903,6 +4003,29 @@
 </div>
 
 <!-- Klavye kısayolları (Ctrl+/ ya da ?) -->
+<!-- ===================================================================
+     YARDIMCI — küçük, internetsiz soru-cevap penceresi (bilgisayarda sağ altta, telefonda alttan açılır).
+     Cevaplar bu sayfadaki hazır bilgi listesinden bulunur; soru hiçbir yere gönderilmez. İçeriği JS yazar.
+     =================================================================== -->
+<div class="modal-overlay yd-overlay" id="ydModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="yd-avatar" aria-hidden="true">?</div>
+      <div class="yd-baslik">
+        <div class="modal-heading">Yardımcı</div>
+        <div class="yd-alt">Sor, göstereyim · internetsiz çalışır</div>
+      </div>
+      <button class="modal-close" id="ydClose" aria-label="Kapat">&times;</button>
+    </div>
+    <div class="yd-akis" id="ydAkis" role="log" aria-live="polite" aria-label="Yardımcı ile konuşma"></div>
+    <div class="yd-oneri" id="ydOneri" role="group" aria-label="Önerilen sorular"></div>
+    <form class="yd-yaz" id="ydForm" autocomplete="off">
+      <input id="ydSoru" type="text" maxlength="200" enterkeyhint="send" placeholder="Bir şey sor: ör. nasıl yedek alırım?" aria-label="Sorun">
+      <button class="er-btn primary" type="submit">Sor</button>
+    </form>
+  </div>
+</div>
+
 <div class="modal-overlay" id="kbdModal">
   <div class="modal wide">
     <div class="modal-head">
@@ -4973,6 +5096,7 @@
     FONT_SIZES.forEach(f => add('Yazı boyutu: ' + f.name, () => setFontPref(f.id), fontPref === f.id ? 'seçili' : '', 'yazı büyüt küçült erişilebilirlik'));
     add('Yüksek karşıtlık: ' + (hcOn() ? 'kapat' : 'aç'), () => setHcPref(!hcOn()), '', 'erişilebilirlik kontrast renk görme');
     add('Klavye kısayolları', () => openKbd(), IS_MAC ? '⌘/' : 'Ctrl+/', 'yardım tuş');
+    add('Yardımcı: bir şey sor…', () => ydAc(), '', 'yardım soru nasıl nedir rehber anlat bot asistan');
     add('Çöp kutusu', () => openTrash(), '', 'silinenler geri getir');
     add('JSON yedeği indir', () => handleExportAction('json-export'), '', 'yedek dışa aktar kaydet');
     add('JSON yedeği yükle…', () => handleExportAction('json-import'), '', 'yedek içe aktar geri yükle');
@@ -5683,7 +5807,7 @@
 
     // Hiç öğe yoksa uygun mesaj göster
     if (mine.length === 0) {
-      el('list').innerHTML = '<div class="empty">' + (q || dueFilter || pf ? 'Aramaya uyan not ya da görev yok.' : 'Bu projede henüz not ya da görev yok.<br>Ekleme kutusuna bir başlık yazıp <b>Ekle</b>\'ye bas.') + '</div>';
+      el('list').innerHTML = '<div class="empty">' + (q || dueFilter || pf ? 'Aramaya uyan not ya da görev yok.' : 'Bu projede henüz not ya da görev yok.<div class="bos-dugmeler"><button class="er-btn primary" type="button" data-bos="ekle">+ İlk notunu yaz</button><button class="er-btn" type="button" data-bos="yardim">Nasıl kullanılır?</button></div>') + '</div>';
       return;
     }
 
@@ -8502,6 +8626,7 @@
     el('viewFlow').classList.toggle('sel', flow);
     ['viewList', 'viewBoard', 'viewSchema', 'viewFlow', 'viewCal'].forEach(id => el(id).setAttribute('aria-pressed', el(id).classList.contains('sel')));
     fabGuncelle();
+    try { ipucuGoster(view); } catch (e) {}
     if (board) renderBoard();
     if (schema) renderSchema();
     if (flow) renderFlow();
@@ -23803,7 +23928,7 @@
     ['Liste ve kartlar', [['Ctrl+Enter', 'Ekleme kutusunda: ekle'], ['[[', 'Açıklamada: not başlığı öner (Enter / Tab ile seç)'], ['Esc', 'Toplu seçimi bitir']]],
     ['Akış', [['Ctrl+Z · Ctrl+Y', 'Geri al / yinele'], ['Delete', 'Seçili şekli ya da oku sil'], ['Enter', 'Seçili şekli düzenle (çift tık da olur)'], ['F9', 'Kesme noktası koy / kaldır'],
       ['Ctrl+C · Ctrl+X · Ctrl+V · Ctrl+D', 'Kopyala / kes / yapıştır / çoğalt'], ['Ctrl+A', 'Bütün şekilleri seç'], ['Shift+tıkla', 'Çoklu seçim (Shift ile sürükle: dikdörtgen)'],
-      ['?', 'Şekiller ne işe yarar?'], ['Ctrl+tekerlek', 'Yakınlaştır / uzaklaştır']]],
+      ['?', 'Şekillerin anlamı (yardım)'], ['Ctrl+tekerlek', 'Yakınlaştır / uzaklaştır']]],
     ['Algoritma kutusu', [['Ctrl+Enter', 'Akış şemasını oluştur'], ['Enter · Shift+Enter', 'Sıradaki "Adım N:" ile / numarasız yeni satır'], ['Geri silme', 'Boş adımı siler · numaranın arkasında numarayı kaldırır'], ['Tab · Shift+Tab', 'Satırı girintile / geri al']]],
     ['Şema ve SQL konsolu', [['Ctrl+Enter', 'Konsolda çalıştır (seçili kısım varsa yalnız o)'], ['Ctrl+Z · Ctrl+Y', 'Geri al / yinele'], ['Delete', 'Seçili ilişkiyi sil'], ['Ctrl+tekerlek', 'Yakınlaştır / uzaklaştır']]]
   ];
@@ -23817,6 +23942,325 @@
   el('kbdClose').addEventListener('click', closeKbd);
   el('kbdModal').addEventListener('click', e => { if (e.target === el('kbdModal')) closeKbd(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && el('kbdModal').classList.contains('open')) { e.stopPropagation(); closeKbd(); } }, true);
+
+  /* ---------- AÇIKLAMA ŞERİTLERİ ve YARDIMCI ----------
+     • Açıklama şeridi: her görünüm ilk açılışında üstte ne işe yaradığını kısaca söyler. "Anladım" ya da × deyince o
+       görünümde bir daha çıkmaz (bu cihazda hatırlanır: pref:ipucu). Listedeki ilk açılış kartı beş görünümü tanıtır.
+     • Yardımcı: üstteki "Yardım" düğmesi (ya da komut paletinde "Yardımcı") küçük bir sohbet penceresi açar. Yazılan
+       soru, aşağıdaki hazır bilgi listesindeki anahtar kelimelerle eşleştirilir (yapay zekâ değil; internete gidilmez,
+       soru hiçbir yere gönderilmez). Cevaptaki düğmeler ilgili görünümü ya da pencereyi açar. Uyan cevap yoksa komut
+       paletindeki işlerden uyanlar önerilir. setView'dan çağrıldığı için şerit işlevi yalnız sayfa öğelerine ve
+       STORE_PREFIX'e dayanır (aşağıdaki sabitler henüz tanımlanmamış olabilir). */
+  function ipucuOkunan() {
+    try { return JSON.parse(localStorage.getItem(STORE_PREFIX + 'pref:ipucu') || '{}') || {}; } catch (e) { return {}; }
+  }
+  function ipucuOkundu(v) {
+    const o = ipucuOkunan(); o[v] = 1;
+    try { localStorage.setItem(STORE_PREFIX + 'pref:ipucu', JSON.stringify(o)); } catch (e) {}
+  }
+  function ipucuGizle() { const k = document.getElementById('wnIpucu'); if (k) { k.hidden = true; k.innerHTML = ''; delete k.dataset.v; } }
+  function ipucuGoster(v) {
+    const k = document.getElementById('wnIpucu');
+    if (!k) return;
+    const metin = {
+      board: '<b>Pano</b> görevlerini sütunlara dizer. Kartı <b>sürükleyip</b> başka sütuna bırakınca durumu değişir; <b>+ Sütun ekle</b> ya da <b>Pano şablonu</b> ile düzenini kurarsın.',
+      schema: '<b>Şema</b> veritabanı tasarlamak içindir: <b>+ Tablo</b> ile tablo ekle, bir alanı tutup başka tablodaki alana bırakarak ilişki kur. <b>SQL</b> kodunu yazar, <b>Konsol</b> şemayı gerçek bir SQLite veritabanında çalıştırır.',
+      flow: '<b>Akış</b> algoritma çizmek içindir: şeritten bir şekle dokun ya da <b>Algoritma</b>\'ya adımları yaz, akış şeması kendiliğinden çizilsin. <b>Çalıştır</b> adım adım izletir, <b>?</b> şekillerin anlamını gösterir.',
+      calendar: '<b>Takvim</b> son tarihi olan görevlerini gösterir. Bir güne dokunup o güne görev ekle; <b>Program</b> sekmesinde ders programını kur, <b>Hatırlat</b> ile bildirim al.'
+    };
+    if (ipucuOkunan()[v] || !(v === 'list' || metin[v])) { ipucuGizle(); return; }
+    let govde;
+    if (v === 'list') {
+      govde = '<b>White Note\'a hoş geldin!</b> Notların, görevlerin, veritabanı şemaların ve akış şemaların tek yerde; yazdığın her şey bu cihaza kendiliğinden kaydedilir. Beş görünüm var, birine dokunup bak:' +
+        '<div class="wn-ipucu-gorunumler">' +
+        [['list', 'Liste', 'Not ve görevler alt alta'], ['board', 'Pano', 'Görevleri sütunlarda sürükle'], ['schema', 'Şema', 'SQL tabloları ve ilişkileri'],
+          ['flow', 'Akış', 'Algoritma / akış şeması'], ['calendar', 'Takvim', 'Son tarihler, ders programı']]
+          .map(([g, b, a]) => '<button type="button" data-ip="git" data-v="' + g + '"><b>' + b + '</b><span>' + a + '</span></button>').join('') +
+        '</div>';
+    } else govde = metin[v];
+    k.className = 'wn-ipucu' + (v === 'list' ? ' karsila' : '');
+    k.dataset.v = v;
+    k.innerHTML = '<span class="wn-ipucu-ico" aria-hidden="true">' + (v === 'list' ? '&#128075;' : 'i') + '</span>' +
+      '<div class="wn-ipucu-govde">' + govde +
+      '<div class="wn-ipucu-dugmeler"><button class="er-btn primary" type="button" data-ip="tamam">Anladım</button>' +
+      '<button class="er-btn" type="button" data-ip="daha">' + (v === 'list' ? 'Yardımcıya sor' : 'Daha fazla') + '</button></div></div>' +
+      '<button class="wn-ipucu-kapat" type="button" data-ip="tamam" aria-label="Açıklamayı kapat" title="Kapat">&times;</button>';
+    k.hidden = false;
+  }
+  el('wnIpucu').addEventListener('click', e => {
+    const b = e.target.closest('[data-ip]');
+    if (!b) return;
+    const v = el('wnIpucu').dataset.v || currentView, ne = b.dataset.ip;
+    if (ne === 'tamam') { ipucuOkundu(v); ipucuGizle(); }
+    else if (ne === 'daha') ydAc(v === 'list' ? '' : YD_GORUNUM_KONU[v]);
+    else if (ne === 'git') {
+      ipucuOkundu('list');   // karşılama kartı görüldü sayılır
+      if (b.dataset.v === 'list') { ipucuGizle(); focusComposer(); }
+      else setView(b.dataset.v);
+    }
+  });
+
+  const YD_GORUNUM_KONU = { list: 'not-ekle', board: 'pano', schema: 'sema', flow: 'akis', calendar: 'takvim' };
+  // Soruda anlamı taşımayan kelimeler (Türkçe harfler sadeleştirilmiş hâlde)
+  const YD_DURAK = new Set(('nasil ne neden nedir nelerdir bir ve ile mi mu icin bu su o da de ben benim bana beni nerede nereye nereden var yok ' +
+    'miyim yapabilirim yaparim yapilir yapiyorum yap yapmak olur olarak gibi ya veya hangi sey seyi ise en cok daha acaba lutfen istiyorum ' +
+    'isterim etmek olmak olan zaman sen sana mi misin musun mudur midir icinde uzerinde kadar diye ki ama fakat').split(' '));
+  let ydListe = null, ydAcildi = false;
+  function ydNorm(s) {
+    return String(s || '').toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's')
+      .replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/[âà]/g, 'a').replace(/[îì]/g, 'i').replace(/[ûù]/g, 'u')
+      .replace(/[^a-z0-9#@>+ ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  const ydKelimeler = s => ydNorm(s).split(' ').filter(t => t.length >= 2 && !YD_DURAK.has(t));
+  /* Hazır bilgi: s = öneri olarak görünen soru, k = anahtar kelimeler, c = cevap (yalnız bu sayfanın yazdığı metin),
+     g = cevabın altındaki düğmeler ([ad, iş]), b = sonra önerilecek konular. Eşitlikte listede önce gelen kazanır:
+     özel konular üstte, genel olanlar altta. */
+  function ydBilgi() {
+    if (ydListe) return ydListe;
+    const git = v => async () => { await setView(v); };
+    const sema = f => async () => { await setView('schema'); f(); };
+    const akis = f => async () => { await setView('flow'); f(); };
+    const telefon = () => matchMedia('(max-width: 760px)').matches;
+    ydListe = [
+      { id: 'not-ort', s: 'Finalden kaç almalıyım?', k: 'ortalama ortalamasi vize final harf agno gno kredi gecme almaliyim hesapla puan donem',
+        c: '<b>Not ortalaması</b> penceresinde derslerini, vize / final ağırlıklarını ve kredilerini girersin; dönem ortalamanı, harf notunu ve dersi geçmek için <b>finalden kaç alman gerektiğini</b> hesaplar.',
+        g: () => [['Not ortalamasını aç', () => grAc()]], b: ['takvim', 'not-ekle'] },
+      { id: 'konsol', s: 'SQL sorgusu nasıl çalıştırırım?', k: 'sorgu sorgula select konsol sqlite insert query mysql postgresql calistir',
+        c: 'Şema\'da <b>Konsol</b>\'u aç, sorgunu yaz, <b>Ctrl+Enter</b>\'a bas (bir kısmını seçtiysen yalnız o çalışır). Şemadaki tablolar gerçek bir SQLite veritabanında kurulur: INSERT ile veri ekleyip SELECT ile sorgularsın. MySQL, PostgreSQL ve SQL Server yazımı da çoğunlukla anlaşılır.',
+        g: () => [['Konsolu aç', sema(() => el('erConsoleBtn').click())], ['Örnek veritabanı', sema(() => openOrnekModal())]], b: ['sema', 'disa'] },
+      { id: 'algoritma', s: 'Yazdığım algoritmadan şema çıkar mı?', k: 'algoritma algoritmadan yazili adim adimlar metin yazdim cevir olustur sozde pseudo python',
+        c: 'Evet. Akış\'ta <b>Algoritma</b> düğmesine bas ya da <b>Dosya → Algoritmadan oluştur</b>: "Başla, Oku a, b, Eğer a &gt; b ise …" gibi adımları (ya da Python kodunu) yaz, akış şeması kendiliğinden çizilir. Tersi de olur: çizdiğin şema numaralı adımlara çevrilir.',
+        g: () => [['Algoritmadan oluştur', akis(() => flFileAction('fromtext'))]], b: ['kod', 'calistir'] },
+      { id: 'kod', s: 'Akışı koda çevirebilir miyim?', k: 'kod koda kodu cevir program programla c# java javascript c++ python csharp yazilim',
+        c: 'Evet. Akış\'ta <b>Dosya → Koda çevir</b>: çizdiğin şema <b>C#, Java, C, C++, JavaScript ya da Python</b> koduna çevrilir; kopyalayıp kullanırsın.',
+        g: () => [['Koda çevir', akis(() => flFileAction('code'))]], b: ['calistir', 'algoritma'] },
+      { id: 'calistir', s: 'Akışı adım adım nasıl çalıştırırım?', k: 'calistir adim izle izleme degisken hata ayikla debug kesme noktasi breakpoint test',
+        c: 'Akış\'ta <b>Çalıştır</b>\'a bas: algoritma adım adım ilerler, değişkenlerin değeri ve ekrana yazılanlar yanda görünür; giriş adımında senden değer ister. Bir şekli seçip <b>F9</b> ile kesme noktası koyarsın. Test senaryoları ve izleme tablosu alıştırması için komut paletine "Akış" yaz.',
+        g: () => [['Akışı aç', git('flow')]], b: ['kod', 'akis'] },
+      { id: 'tarih', s: 'Son tarih ve hatırlatma nasıl konur?', k: 'tarih tarihi son teslim hatirlat hatirlatma hatirlatici bildirim alarm saat deadline zaman unutma',
+        c: 'Görevi aç (karta dokun) ve <b>son tarih</b> seç; görev Takvim\'de o güne düşer. Kartın içindeki <b>Hatırlat</b> bölümünden o göreve hatırlatma kurarsın. Takvim\'deki <b>Hatırlat</b> düğmesi tarayıcı bildirimlerini açar; zamanı gelen görevler için haber verilir.',
+        g: () => [['Takvimi aç', git('calendar')]], b: ['takvim', 'gorev'] },
+      { id: 'takvim', s: 'Takvim ve ders programı', k: 'takvim ders program programi hafta ay gun okul cizelge',
+        c: 'Takvim\'in <b>Ay / Hafta / Gün</b> sekmeleri tarihli görevleri gösterir; bir güne dokunup <b>Bu güne görev ekle</b> ile tarihli görev açarsın. <b>Program</b> sekmesinde haftalık <b>ders programını</b> kurarsın. <b>Tüm projeler</b> işaretliyse bütün projelerin görevleri birlikte görünür.',
+        g: () => [['Takvimi aç', git('calendar')], ['Ders programı', async () => { await setView('calendar'); setCalMode('tt'); }]], b: ['tarih', 'not-ort'] },
+      { id: 'pano', s: 'Pano nasıl kullanılır?', k: 'pano sutun sutunlar kanban surukle tasi durum yapilacak yapiliyor bitti',
+        c: 'Pano görevlerini sütunlara dizer (ör. Yapılacak, Yapılıyor, Bitti). Kartı <b>sürükleyip</b> başka sütuna bırakınca durumu değişir. <b>+ Sütun ekle</b> ile yeni sütun açarsın; sütun başlığındaki <b>⋯</b> sütunun ayarlarını açar. <b>Pano şablonu</b> hazır sütun düzenleri verir.',
+        g: () => [['Panoyu aç', git('board')]], b: ['gorev', 'toplu'] },
+      { id: 'akis', s: 'Akış şeması nasıl çizilir?', k: 'akis semasi cizim ciz algoritma sekil sekiller karar dongu basla bitir ok baglanti flowchart diyagram',
+        c: 'Akış\'ta şeritten (bilgisayarda solda, telefonda altta) bir şekle dokun: <b>Başla, Giriş, İşlem, Karar, Döngü, Çıkış, Bitir</b>. Önce bir şekli seçersen yenisi altına eklenip bağlanır. Şeklin kenarındaki noktadan tutup sürükleyerek ok çizersin; iki kez dokununca yazısını düzenlersin. Hangi şeklin ne işe yaradığını <b>?</b> düğmesi anlatır.',
+        g: () => [['Akışı aç', git('flow')], ['Şekiller ne işe yarar?', akis(() => el('flHelpBtn').click())]], b: ['algoritma', 'calistir', 'kod'] },
+      { id: 'sema', s: 'Şema (SQL) nasıl kullanılır?', k: 'sema sql tablo tablolar veritabani iliski foreign key anahtar er create alan',
+        c: '<b>Şema</b> bir veritabanı tasarımcısıdır. <b>+ Tablo</b> ile tablo ekle, alanlarını yaz. Bir alanı tutup başka tablodaki alana <b>bırakınca</b> ilişki (FOREIGN KEY) kurulur. <b>SQL</b> düğmesi şemayı CREATE TABLE komutlarına çevirir; <b>Konsol</b> şemayı gerçek bir SQLite\'ta çalıştırır. Hazır bir örnekle başlamak için <b>Örnek veritabanı aç</b>.',
+        g: () => [['Şemayı aç', git('schema')], ['Örnek veritabanı', sema(() => openOrnekModal())]], b: ['konsol', 'disa'] },
+      { id: 'sablon', s: 'Hazır şablon var mı?', k: 'sablon sablonu kalip hazir ornek toplanti odev plan',
+        c: 'Ekleme kutusundaki <b>Şablon</b> düğmesi hazır kalıplar açar: ders notu, toplantı, ödev planı ve daha fazlası. Pano\'da <b>Pano şablonu</b>, Şema\'da <b>Örnek veritabanı</b>, Akış\'ta <b>Örnek aç</b> da hazır başlangıç verir.',
+        g: () => [['Şablonları aç', async () => { await setView('list'); el('tplBtn').click(); }]], b: ['not-ekle', 'bicim'] },
+      { id: 'etiket', s: 'Etiket nasıl eklenir?', k: 'etiket etiketle etiketler #etiket hashtag kategori grupla',
+        c: 'Ekleme kutusundaki <b>Etiketler</b> alanına virgülle yaz (ör. <b>fizik, sınav</b>); kartı açıp sonradan da ekleyebilirsin. Aramaya <b>#fizik</b> yazmak o etiketli kartları süzer. Birden çok karta birlikte etiket vermek için <b>Seç</b>.',
+        g: () => [['Not ekle', () => focusComposer()]], b: ['ara', 'toplu'] },
+      { id: 'toplu', s: 'Birden çok kartı birlikte seçebilir miyim?', k: 'toplu sec secim secmek coklu birden hepsi tumu tumunu',
+        c: 'Listede <b>Seç</b>\'e bas, kartlara dokunarak seç (ya da <b>Tümünü seç</b>). Alttaki çubuktan hepsini birlikte <b>tamamlar, etiketler, öncelik ya da son tarih verir, başka projeye taşır</b> ya da silersin. Bitirmek için × ya da <b>Esc</b>.',
+        g: () => [['Listeye git', git('list')]], b: ['sabitle', 'etiket'] },
+      { id: 'sabitle', s: 'Notları nasıl sıralar ya da sabitlerim?', k: 'sabitle sabit pin sirala siralama eski yeni oncelik duzen ustte',
+        c: 'Karttaki <b>Sabitle</b> notu listenin en üstünde tutar. Listenin üstündeki kutulardan <b>sıralamayı</b> (yeni → eski, eski → yeni…) ve <b>öncelik süzgecini</b> seçersin. Pano\'da kartları sürükleyerek sıralarsın.',
+        g: () => [['Listeye git', git('list')]], b: ['toplu', 'ara'] },
+      { id: 'bicim', s: 'Yazıyı nasıl biçimlendiririm?', k: 'kalin italik baslik madde liste yapilacak checklist markdown bicim bicimlendir format link baglanti',
+        c: 'Notun açıklamasında küçük bir araç çubuğu var: <b>kalın</b>, <i>italik</i>, başlık, madde, yapılacak maddesi, kod. Markdown da yazabilirsin: <b>**kalın**</b>, <b>- [ ] iş</b>. <b>[[</b> yazınca başka bir notun adı önerilir; seçince iki not birbirine bağlanır.',
+        g: () => [['Not ekle', () => focusComposer()]], b: ['ses', 'sablon'] },
+      { id: 'ses', s: 'Sesle not yazabilir miyim?', k: 'ses sesle sesli dikte mikrofon mikrofonla konus konusarak soyle soyleyerek yaz yazmak',
+        c: 'Destekleyen tarayıcılarda (Chrome, Edge) not açıklamasındaki <b>mikrofon</b> düğmesi konuştuğunu yazıya çevirir.' + (SPEECH ? '' : ' <small>Bu tarayıcı sesle yazmayı desteklemiyor.</small>'),
+        g: () => SPEECH ? [['Sesle not yaz', () => dictateNew()]] : [], b: ['bicim', 'not-ekle'] },
+      { id: 'cop', s: 'Sildiğim notu geri getirebilir miyim?', k: 'sil sildim silinen silindi geri getir kurtar cop kutusu yanlislikla kaybettim kayboldu',
+        c: 'Sildikten hemen sonra alttaki bildirimde <b>Geri al</b>\'a basabilirsin. Sonradan fark ettiysen <b>Çöp kutusu</b>\'na bak (bilgisayarda sol altta, telefonda ☰ menüsünde); oradan geri getirirsin. Eski bir hâle dönmek için <b>Otomatik yedekler</b> de var.',
+        g: () => [['Çöp kutusu', () => openTrash()], ['Otomatik yedekler', () => handleExportAction('oto-yedek')]], b: ['yedek', 'veri'] },
+      { id: 'yedek', s: 'Nasıl yedek alırım?', k: 'yedek yedekle yedekleme geri yukle json tasi tasima baska cihaz kurtar',
+        c: 'Üstteki <b>Dışa / İçe aktar</b> menüsünde (oklu simge) <b>JSON yedeği indir</b> bütün projelerini tek dosyaya kaydeder; başka bir cihazda <b>JSON yedeği yükle</b> ile geri getirirsin. <b>Otomatik yedekler</b> uygulamanın kendi aldığı eski kopyalardır. Cihazlar arasında sürekli eşitleme için Ekip ya da GitHub kullanılabilir.',
+        g: () => [['Yedek indir', () => handleExportAction('json-export')], ['Yedek yükle', () => handleExportAction('json-import')], ['Otomatik yedekler', () => handleExportAction('oto-yedek')]], b: ['veri', 'github'] },
+      { id: 'disa', s: 'PDF ya da Markdown olarak nasıl alırım?', k: 'pdf yazdir cikti markdown md txt duz metin disa aktar indir word ics resim png',
+        c: '<b>Dışa / İçe aktar</b> menüsünden açık projeyi ya da bütün projeleri <b>Markdown, düz metin, PDF (yazdır)</b> ya da takvim dosyası (.ics) olarak alırsın. Şema ve Akış\'ın kendi <b>Dosya</b> menülerinde resim (.png / .svg), SQL ve <b>ödev çıktısı</b> seçenekleri var.',
+        g: () => [['Menüyü aç', () => el('export').click()]], b: ['yedek', 'yukle'] },
+      { id: 'veri', s: 'Verilerim nerede saklanıyor?', k: 'veri veriler verilerim nerede saklan saklaniyor kayit kaydet kaydediliyor bulut gizlilik kaybolur otomatik',
+        c: '<b>Kişisel alanda</b> her şey yalnız <b>bu tarayıcıya (bu cihaza)</b> kaydedilir, hiçbir yere gönderilmez. Bu yüzden tarayıcı verilerini temizlersen ya da cihaz değiştirirsen notların gelmez: ara ara <b>JSON yedeği</b> indir. <b>Ekip alanında</b> ise notlar ekibin sunucusunda durur ve ekip üyeleri görür.',
+        g: () => [['Yedek indir', () => handleExportAction('json-export')]], b: ['yedek', 'gizlilik', 'internet'] },
+      { id: 'gizlilik', s: 'Notlarımı başkası görebilir mi?', k: 'gizli gizlilik kim gorur gorebilir baskasi okur guvenlik guvenli sifre',
+        c: 'Kişisel alandaki notlar yalnız bu cihazda durur, kimse göremez. <b>Ekip alanında</b> yalnız o ekibin üyeleri görür. GitHub ile paylaşırsan deponun ayarı (gizli ya da herkese açık) belirler. Yardımcı da sorularını hiçbir yere göndermez.',
+        g: () => [], b: ['veri', 'ekip'] },
+      { id: 'internet', s: 'İnternet olmadan çalışır mı?', k: 'internet internetsiz cevrimdisi offline baglanti wifi',
+        c: 'Evet. Kişisel alan tamamen bu cihazda çalışır; bir kez açtıktan sonra internet gerekmez. Ekip, sohbet ve GitHub için bağlantı gerekir; bağlantı gelince bekleyen değişiklikler gönderilir.',
+        g: () => [], b: ['yukle', 'veri'] },
+      { id: 'yukle', s: 'Telefona uygulama olarak yüklenir mi?', k: 'yukle kur kurulum uygulama telefon android iphone ios masaustu ana ekran indir pwa',
+        c: 'Evet. <b>Dışa / İçe aktar → Telefona / bilgisayara yükle</b> ile uygulama gibi kurulur, internetsiz de açılır. iPhone\'da Safari\'de <b>Paylaş → Ana Ekrana Ekle</b> kullan.',
+        g: () => (isInstalled() ? [] : [['Şimdi yükle', () => installApp()]]), b: ['internet', 'veri'] },
+      { id: 'ekip', s: 'Ekiple nasıl birlikte çalışırım?', k: 'ekip takim birlikte ortak paylas davet arkadas grup canli uye kullanici hesap giris kaydol',
+        c: 'Üstteki <b>Ekip</b> düğmesine bas. Ekip alanı sunucuda çalışır: giriş yapınca projeleri ekibinle <b>aynı anda</b> düzenlersiniz, kimin çevrimiçi olduğunu görürsün. Hesabı olmayan biri ekipten aldığı <b>davet koduyla</b> hesap açar. Görevleri kişilere atayabilir, aramada <b>@ben</b> yazarak sana atananları süzebilirsin.',
+        g: () => [['Ekip penceresi', () => openTeamPanel()]], b: ['sohbet', 'gizlilik'] },
+      { id: 'sohbet', s: 'Sohbet ve sesli kanal', k: 'sohbet mesaj mesajlas chat kanal sesli konusma discord',
+        c: 'Ekip alanına giriş yaptıysan ve bir sohbet alanın varsa (ya da kurabiliyorsan) üstte <b>Sohbet</b> düğmesi çıkar. Sohbet alanında yazılı ve <b>sesli kanallar</b> olur. Alanı sunucu yöneticisi açar; Yönetim\'den herkesin açmasına izin verebilir.',
+        g: () => { const b = el('shBtn'); return b && !b.hidden ? [['Sohbeti aç', () => b.click()]] : [['Ekip penceresi', () => openTeamPanel()]]; }, b: ['ekip'] },
+      { id: 'github', s: 'GitHub ile paylaş ne işe yarar?', k: 'github git depo repo esitle senkron nokta yesil sari mavi kirmizi',
+        c: '<b>GitHub</b> düğmesi projelerini kendi GitHub deponda saklar; başka cihazdan aynı depoya bağlanınca notların gelir. Düğmedeki nokta: <b>yeşil</b> = GitHub\'daki ile aynı, <b>sarı</b> = kaydedilmemiş değişiklik var, <b>mavi</b> = GitHub\'da daha yeni hâli var, <b>kırmızı</b> = ikisi birden.',
+        g: () => [['GitHub penceresi', () => el('ghBtn').click()]], b: ['yedek', 'ekip'] },
+      { id: 'proje', s: 'Yeni proje nasıl açarım?', k: 'proje projeler projeyi sil klasor defter ayir yeniden adlandir isim',
+        c: 'Her proje ayrı bir defterdir (ör. her ders için bir proje). Bilgisayarda soldaki listeden, telefonda sol üstteki <b>☰</b> menüsünden projeler arasında geçersin; en alttaki kutuya ad yazıp <b>+</b> ile yeni proje açarsın. Projenin adını değiştirmek için üstteki proje adına dokun; listede projenin yanındaki <b>Projeyi sil</b> düğmesi projeyi siler.',
+        g: () => [['Projeleri göster', () => { if (telefon()) openDrawer(); else el('newProj').focus(); }]], b: ['not-ekle', 'ara'] },
+      { id: 'ara', s: 'Bir notu nasıl bulurum?', k: 'ara arama bul bulurum bulmak bulamiyorum filtre suz search',
+        c: 'Listenin üstündeki kutu <b>bu projede</b> arar (başlık, içerik, <b>#etiket</b>). <b>Her yerde ara</b> (Ctrl+K ya da büyüteç) bütün projelerdeki notları, görevleri, tabloları ve akışları birlikte arar.',
+        g: () => [['Her yerde ara', () => openGs('')]], b: ['etiket', 'komut'] },
+      { id: 'komut', s: 'Komut paleti nedir?', k: 'komut komutlar palet paleti hizli ctrl shift >',
+        c: 'Aramaya <b>&gt;</b> ile başlarsan (ya da <b>Ctrl+Shift+P</b>) komut paleti açılır: görünüm, tema, yazı boyutu, yedek, akış ve şema işleri yazarak bulunur, Enter ile çalışır.',
+        g: () => [['Komut paletini aç', () => openGs('>')]], b: ['kisayol', 'ara'] },
+      { id: 'kisayol', s: 'Klavye kısayolları neler?', k: 'klavye kisayol kisayollari tus tuslar ctrl',
+        c: 'En kullanışlıları: <b>N</b> yeni not, <b>1–5</b> görünümler, <b>Ctrl+K</b> her yerde ara, <b>Ctrl+/</b> ya da <b>?</b> bütün kısayollar.',
+        g: () => [['Bütün kısayollar', () => openKbd()]], b: ['komut'] },
+      { id: 'tema', s: 'Koyu tema ya da büyük yazı', k: 'tema koyu karanlik gece renk renkler gorunum yazi boyutu buyut kucult kontrast karsitlik erisilebilirlik goz font',
+        c: 'Üstteki <b>palet</b> simgesi (Görünüm) menüsünde açık ve koyu <b>temalar</b>, <b>yazı boyutu</b> ve <b>yüksek karşıtlık</b> var. Seçimin bu cihazda hatırlanır.',
+        g: () => [['Görünüm menüsü', () => el('themeBtn').click()]], b: ['simgeler'] },
+      { id: 'simgeler', s: 'Üstteki simgeler ne?', k: 'simge simgeler ikon ikonlar dugme dugmeler ust ustteki bulut buyutec palet ok oklar menu',
+        c: 'Soldan sağa:<ul><li><b>Bulut</b>: GitHub ile paylaş.</li><li><b>İki kişi</b>: Ekip (birlikte çalışma, giriş).</li><li><b>Büyüteç</b>: her yerde ara.</li><li><b>Soru işareti</b>: bu yardımcı.</li><li><b>Palet</b>: görünüm (tema, yazı boyutu).</li><li><b>Oklar</b>: dışa / içe aktar (PDF, yedek, uygulama olarak yükle).</li></ul>Sol üstteki <b>☰</b> projeleri açar.',
+        g: () => [], b: ['github', 'ekip', 'yedek'] },
+      { id: 'gorev', s: 'Not ile görev farkı ne?', k: 'gorev gorevler fark farki onay tik isaretle tamamla tamamlandi yapildi oncelik',
+        c: '<b>Görev</b>in başında onay kutusu vardır: işi bitirince işaretlersin, üstteki ilerleme çubuğu dolar. Görevlere <b>son tarih</b> ve <b>öncelik</b> verebilirsin; tarihi olanlar Takvim\'de görünür. <b>Not</b> ise serbest yazıdır: ders notu, fikir, bağlantı. Ekleme kutusundaki <b>Not / Görev</b> seçimiyle türünü belirlersin.',
+        g: () => [['Görev ekle', () => focusComposer()]], b: ['tarih', 'pano'] },
+      { id: 'not-ekle', s: 'Nasıl not eklerim?', k: 'not notu notlar ekle ekleme yeni yaz olustur kart baslik',
+        c: '<b>Bilgisayarda:</b> Liste\'nin üstündeki kutuya bir başlık yaz, <b>Ekle</b>\'ye bas (ya da Ctrl+Enter). <b>Telefonda:</b> sağ alttaki <b>+</b> düğmesine dokun. <b>Not / Görev</b> seçimiyle türünü, <b>Şablon</b> ile hazır kalıpları seçersin. Klavyede <b>N</b> tuşu da ekleme kutusuna götürür.',
+        g: () => [['Şimdi not yaz', () => focusComposer()]], b: ['gorev', 'sablon', 'bicim'] },
+      { id: 'gorunumler', s: 'Liste, Pano, Şema, Akış, Takvim ne?', k: 'gorunum gorunumler sekme sekmeler liste pano sema akis takvim fark ekran ekranlar',
+        c: 'Beş sekme aynı projeye farklı açılardan bakar:<ul><li><b>Liste</b>: not ve görevler alt alta.</li><li><b>Pano</b>: görevler sütunlarda; kartı sürükleyerek durumunu değiştirirsin.</li><li><b>Şema</b>: SQL tabloları ve aralarındaki ilişkiler.</li><li><b>Akış</b>: algoritma / akış şeması çizip adım adım çalıştırma.</li><li><b>Takvim</b>: son tarihi olan görevler ve ders programı.</li></ul>Klavyede <b>1–5</b> tuşlarıyla da geçersin.',
+        g: () => [['Liste', git('list')], ['Pano', git('board')], ['Şema', git('schema')], ['Akış', git('flow')], ['Takvim', git('calendar')]], b: ['not-ekle', 'akis', 'sema'] },
+      { id: 'nedir', s: 'White Note nedir?', k: 'white note whitenote uygulama site tanit hakkinda amac',
+        c: 'White Note; <b>not, görev, veritabanı şeması ve akış şemasını</b> tek yerde tutan bir defter. Öğrenciler ve küçük ekipler için yapıldı. Yazdığın her şey <b>bu cihaza kendiliğinden kaydedilir</b>, internet olmadan da çalışır. İstersen ekip kurup birlikte çalışabilir ya da GitHub\'da saklayabilirsin.',
+        g: () => [], b: ['gorunumler', 'not-ekle', 'veri'] },
+      { id: 'kimsin', s: 'Sen kimsin?', k: 'kimsin yardimci bot robot yapay zeka chatgpt asistan',
+        c: 'Ben White Note\'un küçük yardımcısıyım. Yapay zekâ değilim: sorunu bu sayfadaki hazır cevaplarla eşleştiririm; internete bağlanmam, yazdığın hiçbir yere gitmez. Bulamazsam uygulamanın komutlarından uyanları öneririm.',
+        g: () => [], b: ['nedir', 'gorunumler'] },
+      { id: 'selam', s: 'Merhaba', k: 'merhaba selam slm hey gunaydin iyi aksamlar',
+        c: 'Merhaba! Ne yapmak istediğini yaz ya da aşağıdaki sorulardan birini seç.', g: () => [], b: ['gorunumler', 'not-ekle', 'veri'] },
+      { id: 'tesekkur', s: 'Teşekkürler', k: 'tesekkur tesekkurler sagol sagolun eyvallah tamam anladim super',
+        c: 'Rica ederim! Başka bir şey olursa buradayım.', g: () => [], b: [] }
+    ];
+    ydListe.forEach(g => { g._k = ydNorm(g.k).split(' ').filter(t => t.length >= 2 && !YD_DURAK.has(t)); });
+    return ydListe;
+  }
+  // Sorudaki her kelime için en iyi eşleşme: tam aynı kelime 3, biri ötekinin başıysa (ekli hâli: "şemayı" → "şema") 2
+  function ydEsles(t, liste) {
+    let en = 0;
+    for (const w of liste) {
+      if (t === w) return 3;
+      if (t.length >= 3 && w.length >= 3 && (t.startsWith(w) || w.startsWith(t))) en = 2;
+    }
+    return en;
+  }
+  const ydPuan = (kel, liste) => kel.reduce((p, t) => p + ydEsles(t, liste), 0);
+  /* En uygun konu. Çok konuda geçen kelime (ör. "not") az, tek konuda geçen (ör. "mikrofon") çok sayılır:
+     her kelimenin puanı, geçtiği konu sayısının kareköküne bölünür. */
+  function ydSec(kel) {
+    const L = ydBilgi();
+    const kac = kel.map(t => L.reduce((n, g) => n + (ydEsles(t, g._k) ? 1 : 0), 0));
+    let en = null, enP = 0;
+    L.forEach(g => {
+      const p = kel.reduce((top, t, i) => top + (kac[i] ? ydEsles(t, g._k) / Math.sqrt(kac[i]) : 0), 0);
+      if (p > enP + 1e-9) { en = g; enP = p; }
+    });
+    return { en: en, enP: enP };
+  }
+  function ydKomutlar(kel) {
+    if (!kel.length) return [];
+    let C = [];
+    try { C = paletteCommands(); } catch (e) { return []; }
+    return C.map(c => ({ c: c, p: ydPuan(kel, ydNorm(c.title + ' ' + c.kw).split(' ')) }))
+      .filter(x => x.p >= Math.max(3, kel.length * 2)).sort((a, b) => b.p - a.p).slice(0, 3).map(x => x.c);
+  }
+  function ydMesaj(kim, html, eylemler) {
+    const d = document.createElement('div');
+    d.className = 'yd-m' + (kim === 'ben' ? ' ben' : '');
+    d.innerHTML = html;
+    if (eylemler && eylemler.length) {
+      const s = document.createElement('div');
+      s.className = 'yd-eylem';
+      eylemler.forEach(([ad, is]) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'er-btn'; b.textContent = ad;
+        b.addEventListener('click', () => ydYap(is));
+        s.appendChild(b);
+      });
+      d.appendChild(s);
+    }
+    const a = el('ydAkis');
+    a.appendChild(d);
+    while (a.children.length > 40) a.firstElementChild.remove();
+    a.scrollTop = a.scrollHeight;
+  }
+  function ydOneriler(ids) {
+    const L = ydBilgi(), gor = YD_GORUNUM_KONU[currentView];
+    const sec = (ids && ids.length ? ids : [gor, 'gorunumler', 'not-ekle', 'veri', 'simgeler', 'akis', 'ekip'])
+      .filter((id, i, a) => id && a.indexOf(id) === i).slice(0, 6);
+    el('ydOneri').innerHTML = sec.map(id => L.find(g => g.id === id)).filter(Boolean)
+      .map(g => '<button type="button" class="yd-cip" data-yd="' + g.id + '">' + esc(g.s) + '</button>').join('');
+  }
+  function ydCevap(g) {
+    let eylem = [];
+    try { eylem = g.g() || []; } catch (e) {}
+    ydMesaj('yd', g.c, eylem);
+    ydOneriler(g.b && g.b.length ? g.b : null);
+  }
+  function ydSor(soru) {
+    soru = String(soru || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+    if (!soru) return;
+    ydMesaj('ben', esc(soru));
+    const kel = ydKelimeler(soru), L = ydBilgi();
+    let { en, enP } = ydSec(kel);
+    // "bu ekran ne / burası ne" gibi sorular açık görünümü anlatır
+    if (enP < 3.5 && kel.some(t => /^(ekran|burasi|burda|burada|sayfa)/.test(t))) { en = L.find(g => g.id === YD_GORUNUM_KONU[currentView]); enP = 9; }
+    const komut = ydKomutlar(kel);
+    if (en && enP >= 1.4) {
+      ydCevap(en);
+      if (komut.length && kel.length >= 2) ydMesaj('yd', 'Şunu da doğrudan yapabilirim:', komut.map(c => [c.title, c.run]));
+      return;
+    }
+    const ara = [['Notlarımda ara: "' + soru.slice(0, 30) + '"', () => openGs(soru)]];
+    if (komut.length) ydMesaj('yd', 'Bunu bilgi listemde bulamadım ama uygulamada şunlar işine yarayabilir:', komut.map(c => [c.title, c.run]).concat(ara));
+    else ydMesaj('yd', 'Bunu tam anlayamadım. Başka kelimelerle sorabilir ya da aşağıdaki konulardan birini seçebilirsin. Notlarında geçiyorsa aramayı da deneyebilirsin.', ara);
+    ydOneriler();
+  }
+  function ydYap(is) {
+    ydKapat();
+    setTimeout(() => { try { const r = is(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }, 0);
+  }
+  function ydAc(konu) {
+    closeDrawer(); closeToolMenus(); closeExportMenu(); closeThemeMenu();
+    if (!ydAcildi) {
+      ydAcildi = true;
+      ydMesaj('yd', 'Merhaba! Ben White Note\'un yardımcısıyım. Ne yapmak istediğini yaz ya da aşağıdan bir soru seç.<br><small>İnternete bağlanmam; yazdığın bu cihazdan çıkmaz.</small>');
+      ydOneriler();
+    }
+    el('ydModal').classList.add('open');
+    const g = konu && ydBilgi().find(x => x.id === konu);
+    if (g) { ydMesaj('ben', esc(g.s)); ydCevap(g); }
+    // Telefonda yazı kutusuna kendiliğinden odaklanılmaz: klavye açılıp cevapları örtmesin
+    if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => el('ydSoru').focus(), 60);
+  }
+  function ydKapat() { el('ydModal').classList.remove('open'); }
+  el('ydBtn').addEventListener('click', () => ydAc());
+  el('ydClose').addEventListener('click', ydKapat);
+  el('ydModal').addEventListener('click', e => { if (e.target === el('ydModal')) ydKapat(); });
+  el('ydOneri').addEventListener('click', e => {
+    const b = e.target.closest('[data-yd]');
+    const g = b && ydBilgi().find(x => x.id === b.dataset.yd);
+    if (g) { ydMesaj('ben', esc(g.s)); ydCevap(g); }
+  });
+  el('ydForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const k = el('ydSoru'), q = k.value;
+    k.value = '';
+    ydSor(q);
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && el('ydModal').classList.contains('open')) { e.stopPropagation(); ydKapat(); } }, true);
+  // Boş listedeki düğmeler
+  el('list').addEventListener('click', e => {
+    const b = e.target.closest('[data-bos]');
+    if (!b) return;
+    if (b.dataset.bos === 'ekle') focusComposer(); else ydAc('not-ekle');
+  });
 
   /* ---------- PAYLAŞ HEDEFİ: telefonda başka uygulamadan "Paylaş → White Note" ----------
      manifest'teki share_target sayfayı ?baslik=…&metin=…&adres=… ile açar (GET paylaşımında adresin sorgusu bunlarla
