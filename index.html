@@ -3097,6 +3097,149 @@
   @media (max-width: 760px) {
     .yen-madde { grid-template-columns: 1fr; gap: 0.25rem; }
   }
+
+  /* ===== Yol haritası aşama 1 (ikinci parça): Görünüm ayarları ===== */
+  /* Vurgu rengi: her renk bütün temalarda yazı, düğme ve seçili zemin üstünde en az 4,5 kontrast (açık temada koyu ton, koyu temada açık ton) */
+  body[data-vurgu="mavi"]:not(.dark) { --accent: #2747C9; --accent-2: #1C379F; --accent-soft: #E8EDFC; }   /* Mavi */
+  body.dark[data-vurgu="mavi"] { --accent: #8FA8FF; --accent-2: #B4C4FF; --accent-soft: #1C2F5E; }
+  body[data-vurgu="mor"]:not(.dark) { --accent: #6B3FC4; --accent-2: #55309E; --accent-soft: #F0EAFB; }   /* Mor */
+  body.dark[data-vurgu="mor"] { --accent: #C3A6FF; --accent-2: #D6C2FF; --accent-soft: #2E2350; }
+  body[data-vurgu="yesil"]:not(.dark) { --accent: #196638; --accent-2: #13512C; --accent-soft: #E3F2E8; }   /* Yeşil */
+  body.dark[data-vurgu="yesil"] { --accent: #6FD39A; --accent-2: #96E2B6; --accent-soft: #173A2A; }
+  body[data-vurgu="turuncu"]:not(.dark) { --accent: #963D16; --accent-2: #7A3011; --accent-soft: #F8E6DA; }   /* Turuncu */
+  body.dark[data-vurgu="turuncu"] { --accent: #FFA877; --accent-2: #FFC29F; --accent-soft: #3D2518; }
+  body[data-vurgu="pembe"]:not(.dark) { --accent: #A12A61; --accent-2: #83214E; --accent-soft: #F9E4EE; }   /* Pembe */
+  body.dark[data-vurgu="pembe"] { --accent: #FF97C4; --accent-2: #FFB8D7; --accent-soft: #3D1E2E; }
+  body[data-vurgu="camgobegi"]:not(.dark) { --accent: #0B6470; --accent-2: #08505A; --accent-soft: #DFF1F3; }   /* Camgöbeği */
+  body.dark[data-vurgu="camgobegi"] { --accent: #6FD0DC; --accent-2: #9BE0E8; --accent-soft: #143539; }
+
+  /* Hareketi azalt: cihaz ayarı kapalıyken de seçilebilir */
+  body.az-hareket *, body.az-hareket *::before, body.az-hareket *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  /* Geniş aralıklı okuma: notlarda harf, kelime ve satır araları açılır */
+  body.okuma .item p, body.okuma .md, body.okuma .md p, body.okuma .md li, body.okuma .modal-desc, body.okuma .card-title, body.okuma .card-body-preview, body.okuma .composer textarea {
+    letter-spacing: 0.04em; word-spacing: 0.14em; line-height: 1.85;
+  }
+  /* Sıkışık yoğunluk (yalnız geniş ekranda; telefonda hep rahat) */
+  @media (min-width: 761px) {
+    body.sikisik .item { padding: 0.45rem 0.8rem 0.35rem; margin-bottom: 0.3rem; }
+    body.sikisik .item h3 { font-size: 0.98rem; margin-bottom: 0.05rem; }
+    body.sikisik .item p, body.sikisik .item .md { line-height: 1.45; }
+    body.sikisik .item .md p { margin: 0.15rem 0; }
+    body.sikisik .item .meta { margin-top: 0.3rem; padding-top: 0.25rem; }
+    body.sikisik .item .actions button { height: 24px; }
+    body.sikisik .item-cover { width: calc(100% + 1.6rem); margin: -0.45rem -0.8rem 0.45rem; max-height: 130px; }
+    body.sikisik .card-pad { padding: 0.4rem 0.55rem 0.35rem; }
+    body.sikisik .card-meta-row { margin-top: 0.3rem; }
+  }
+  /* Gizlenen görünüm sekmesi */
+  .view-toggle button[hidden] { display: none !important; }
+  .gs-kbd[hidden], .gs-foot-k[hidden] { display: none !important; }
+  /* Kısayol uzunsa (Ctrl Shift F) kenar çubuğundaki arama düğmesi iki satıra bölünüp taşmasın */
+  .gs-open span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gs-open .gs-kbd { flex-shrink: 0; white-space: nowrap; }
+  .gs-open .gs-kbd.uzun { font-size: 0.62rem; padding: 0 0.22rem; }
+  .theme-menu .th-tum .th-txt b { color: var(--accent); }
+
+  /* Görünüm ayarları penceresi */
+  .gor-modal { max-width: 1000px; }
+  @media (min-width: 761px) { .gor-modal { overflow: clip; } }   /* hidden, sağdaki önizlemenin kaydırırken yerinde kalmasını (sticky) bozuyordu */
+  .gor-alt { margin: -0.1rem 0 0.8rem; font-size: 0.82rem; color: var(--muted); }
+  .gor-govde { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 1.5rem; align-items: start; }
+  .gor-onizleme { position: sticky; top: 0.5rem; }
+  .gor-bolum { padding: 0.95rem 0 1.05rem; border-top: 1px solid var(--line); }
+  .gor-bolum:first-child { border-top: 0; padding-top: 0; }
+  .gor-bb { font-size: 0.95rem; font-weight: 720; margin: 0 0 0.6rem; }
+  .gor-not { font-size: 0.8rem; color: var(--muted); line-height: 1.5; margin: 0.55rem 0 0; }
+  .gor-sec {
+    position: relative; display: flex; align-items: center; gap: 0.55rem; min-height: var(--ctl-h);
+    border: 1px solid var(--line-2); border-radius: var(--r); padding: 0.45rem 0.6rem; cursor: pointer; background: var(--paper);
+  }
+  .gor-sec input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+  .gor-sec:hover { border-color: var(--muted); }
+  .gor-sec:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
+  .gor-sec:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .gor-sec-ad { min-width: 0; }
+  .gor-sec-ad b { display: block; font-size: 0.85rem; font-weight: 650; }
+  .gor-sec-ad small { display: block; font-size: 0.74rem; color: var(--muted); line-height: 1.35; }
+  .gor-sec:has(input:checked) .gor-sec-ad small { color: var(--ink-2); }
+  .gor-tema { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; }
+  .gor-vurgu { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.4rem; }
+  .gor-vurgu .gor-sec { flex-direction: column; gap: 0.3rem; padding: 0.45rem 0.2rem 0.35rem; text-align: center; }
+  .gor-vurgu .gor-sec-ad b { font-size: 0.72rem; font-weight: 600; overflow-wrap: anywhere; }
+  .gor-renk { width: 26px; height: 26px; border-radius: 50%; box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--line-2); }
+  .gor-ornek { display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; margin-top: 0.65rem; font-size: 0.82rem; color: var(--muted); }
+  .gor-ornek .modal-btn { pointer-events: none; }
+  .gor-bag { color: var(--accent); text-decoration: underline; }
+  .gor-secili { background: var(--accent-soft); color: var(--accent); padding: 0.15rem 0.55rem; border-radius: 999px; font-weight: 650; }
+  .gor-yazi { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+  .gor-yazi .gor-sec { flex-direction: column; gap: 0.05rem; min-width: 5.2rem; justify-content: center; text-align: center; }
+  .gor-yazi .gor-a { font-weight: 720; line-height: 1.2; }
+  .gor-anahtar { display: flex; align-items: flex-start; gap: 0.65rem; padding: 0.6rem 0 0.1rem; cursor: pointer; }
+  .gor-anahtar input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); flex-shrink: 0; }
+  .gor-anahtar input:disabled + .gor-anahtar-ad { opacity: 0.85; }
+  .gor-anahtar-ad b { display: block; font-size: 0.875rem; font-weight: 650; }
+  .gor-anahtar-ad small { display: block; font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
+  .gor-yogun { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; max-width: 26rem; }
+  .gor-cizgi { display: grid; width: 34px; flex-shrink: 0; }
+  .gor-cizgi i { display: block; height: 3px; border-radius: 2px; background: var(--line-2); }
+  .gor-cizgi.rahat { gap: 5px; } .gor-cizgi.sikisik { gap: 2px; }
+  .gor-sekmeler { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+  .gor-sekme { display: flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0.5rem 0.3rem 0.35rem; border-top: 1px solid var(--line); background: var(--paper); }
+  .gor-sekme:first-child { border-top: 0; }
+  .gor-sekme.suruk { position: relative; z-index: 1; box-shadow: var(--shadow-2); background: var(--paper-2); }
+  .gor-tut { cursor: grab; color: var(--muted); padding: 0.35rem 0.3rem; touch-action: none; user-select: none; -webkit-user-select: none; font-weight: 800; letter-spacing: -0.12em; }
+  .gor-sekme.suruk .gor-tut { cursor: grabbing; }
+  .gor-sekme-ad { flex: 1; min-width: 0; font-size: 0.875rem; font-weight: 620; }
+  .gor-sekme.gizli .gor-sekme-ad { color: var(--muted); font-weight: 500; }
+  .gor-sekme-ad small { font-size: 0.72rem; font-weight: 600; margin-left: 0.35rem; padding: 0.05rem 0.4rem; border-radius: 999px; background: var(--paper-2); color: var(--muted); }
+  .gor-mini {
+    width: var(--ctl-h); height: var(--ctl-h); display: grid; place-items: center; border: 1px solid var(--line-2); border-radius: var(--r);
+    background: var(--paper); color: var(--ink-2); cursor: pointer; font-size: 0.9rem;
+  }
+  .gor-mini:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .gor-mini:disabled { opacity: 0.4; cursor: default; }
+  .gor-goster { display: flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; color: var(--ink-2); cursor: pointer; padding-left: 0.25rem; min-height: var(--ctl-h); }
+  .gor-goster input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+  .gor-satir { display: flex; align-items: center; gap: 0.7rem; margin-top: 0.75rem; font-size: 0.875rem; flex-wrap: wrap; }
+  .gor-satir select {
+    height: var(--ctl-h); padding: 0 0.5rem; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--paper);
+    color: var(--ink); font: inherit; cursor: pointer;
+  }
+  .gor-kis { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0.6rem; padding: 0.35rem 0.5rem; margin: 0 -0.5rem; border-radius: var(--r); font-size: 0.875rem; }
+  .gor-kis + .gor-kis { border-top: 1px dashed var(--line); }
+  .gor-kis.kayit { background: var(--accent-soft); border-top-color: transparent; }
+  .gor-kis-tus { display: flex; align-items: center; gap: 0.1rem; white-space: nowrap; }
+  .gor-kis-tus kbd, .gor-uyari kbd { margin: 0 0.1rem; }
+  .gor-kis .modal-btn { min-width: 6.2rem; }
+  .gor-bekle { color: var(--accent); font-weight: 650; animation: gorYanip 0.9s ease-in-out infinite alternate; }
+  @keyframes gorYanip { from { opacity: 1; } to { opacity: 0.45; } }
+  .gor-yok { color: var(--muted); font-style: italic; }
+  .gor-uyari { margin: 0.15rem 0 0.4rem; padding: 0.5rem 0.65rem; border-radius: var(--r); background: var(--warn-soft); color: var(--ink); font-size: 0.82rem; line-height: 1.55; }
+  .gor-uyari.red { background: var(--danger-soft); }
+  .gor-uyari .modal-btn { margin-left: 0.35rem; height: calc(var(--ctl-h) - 6px); }
+  .gor-satir-sag { display: flex; justify-content: flex-end; margin-top: 0.6rem; }
+  .gor-alt-not { font-size: 0.8rem; color: var(--muted); }
+  .gor-on-etiket { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; color: var(--muted); }
+  .gor-on-ozet { font-size: 0.78rem; color: var(--ink-2); margin: 0.2rem 0 0.6rem; line-height: 1.45; }
+  .gor-on { border: 1px solid var(--line-2); border-radius: var(--r-lg); background: var(--bg); padding: 0.75rem; display: grid; gap: 0.55rem; pointer-events: none; user-select: none; }
+  .gor-on-ust { display: flex; align-items: center; gap: 0.45rem; font-size: 0.85rem; color: var(--ink); }
+  .gor-on-logo { width: 18px; height: 18px; border-radius: 5px; background: var(--accent); }
+  .gor-on-sekmeler { display: flex; gap: 0.7rem; font-size: 0.74rem; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 0.3rem; flex-wrap: wrap; }
+  .gor-on-sekmeler .sel { color: var(--ink); font-weight: 700; box-shadow: 0 0.3rem 0 -0.1rem var(--ink); }
+  .gor-on .item { margin: 0; cursor: default; }
+  .gor-on .item h3 { font-size: 0.95rem; }
+  .gor-on .item p { font-size: 0.82rem; }
+  .gor-on-bag { color: var(--accent); text-decoration: underline; }
+  .gor-on-gorev { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; flex-wrap: wrap; }
+  .gor-on-kutu { width: 16px; height: 16px; border: 1.5px solid var(--line-2); border-radius: 4px; flex-shrink: 0; }
+  .gor-on-dugmeler { display: flex; gap: 0.4rem; }
+  @media (max-width: 760px) {
+    .gor-govde { grid-template-columns: minmax(0, 1fr); }
+    .gor-onizleme { display: none; }   /* telefonda pencere tam ekran; değişiklik pencerenin kendisinde görülür */
+    .gor-tema { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .gor-vurgu { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .gor-bolum[data-bolum="yogunluk"], .gor-bolum[data-bolum="kisayol"], .gor-alt-not { display: none; }   /* telefonda hep rahat; kısayol için klavye gerekir */
+  }
 </style>
 </head>
 <body>
@@ -3108,6 +3251,11 @@
     try {
       var b = document.body, get = function (k) { return localStorage.getItem('wn:pref:' + k); };
       var t = get('theme'), v = get('view');
+      var ac = get('acilis'); if (['list', 'board', 'schema', 'flow', 'calendar'].indexOf(ac) >= 0) v = ac;   // Görünüm ayarlarında açılış sayfası seçildiyse
+      var vu = get('vurgu'); if (/^[a-z]+$/.test(vu || '')) b.setAttribute('data-vurgu', vu);
+      if (get('yogunluk') === 'sikisik') b.classList.add('sikisik');
+      if (get('okuma') === 'acik') b.classList.add('okuma');
+      if (get('hareket') === 'az') b.classList.add('az-hareket');
       if (['light', 'sepia', 'dark', 'black', 'chalk'].indexOf(t) < 0)
         t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       if (t === 'dark' || t === 'black' || t === 'chalk') b.classList.add('dark');
@@ -3263,6 +3411,17 @@
           var a = document.getElementById('viewList'), b = document.getElementById(id);
           a.classList.remove('sel'); a.setAttribute('aria-pressed', 'false');
           b.classList.add('sel'); b.setAttribute('aria-pressed', 'true');
+        })();
+      </script>
+      <script>
+        /* Görünüm sekmelerinin sırası ve gizlenenler (Görünüm ayarları), sayfa çizilmeden */
+        (function () {
+          try {
+            var o = JSON.parse(localStorage.getItem('wn:pref:gorunumler') || 'null'); if (!o) return;
+            var ids = { list: 'viewList', board: 'viewBoard', schema: 'viewSchema', flow: 'viewFlow', calendar: 'viewCal' }, nav = document.getElementById('viewList').parentNode;
+            (o.sira || []).forEach(function (v) { if (ids[v]) nav.appendChild(document.getElementById(ids[v])); });
+            (o.gizli || []).forEach(function (v) { var x = ids[v] && document.getElementById(ids[v]); if (x && !x.classList.contains('sel')) x.hidden = true; });
+          } catch (e) {}
         })();
       </script>
 
@@ -4217,6 +4376,28 @@
       <div class="modal-actions">
         <label class="yen-otomatik"><input type="checkbox" id="yenOtomatik"> Yeni sürümlerde kendiliğinden açılmasın</label>
         <button class="modal-btn primary" id="yenTamam" type="button">Tamam</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Görünüm ayarları: tema, vurgu, okuma, yoğunluk, sekmeler, kısayollar; sağda canlı önizleme (içini JS çizer) -->
+<div class="modal-overlay" id="gorModal" role="dialog" aria-modal="true" aria-labelledby="gorBaslik">
+  <div class="modal gor-modal">
+    <div class="modal-head">
+      <div class="modal-heading" id="gorBaslik">Görünüm ayarları</div>
+      <button class="modal-close" id="gorKapat" aria-label="Kapat">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p class="gor-alt">Bu cihazda saklanır; seçtiğin anında uygulanır.</p>
+      <div class="gor-govde">
+        <div class="gor-ayarlar" id="gorAyarlar"></div>
+        <aside class="gor-onizleme" id="gorOnizleme" aria-label="Canlı önizleme"></aside>
+      </div>
+      <div class="sr-only" id="gorDurum" role="status" aria-live="polite"></div>
+      <div class="modal-actions">
+        <span class="gor-alt-not" id="gorAltNot"></span>
+        <button class="modal-btn primary" id="gorTamam" type="button">Tamam</button>
       </div>
     </div>
   </div>
@@ -5324,7 +5505,8 @@
     THEMES.forEach(t => add('Tema: ' + t.name, () => setThemePref(t.id), themePref === t.id ? 'seçili' : '', 'görünüm renk ' + t.note));
     FONT_SIZES.forEach(f => add('Yazı boyutu: ' + f.name, () => setFontPref(f.id), fontPref === f.id ? 'seçili' : '', 'yazı büyüt küçült erişilebilirlik'));
     add('Yüksek karşıtlık: ' + (hcOn() ? 'kapat' : 'aç'), () => setHcPref(!hcOn()), '', 'erişilebilirlik kontrast renk görme');
-    add('Klavye kısayolları', () => openKbd(), IS_MAC ? '⌘/' : 'Ctrl+/', 'yardım tuş');
+    add('Klavye kısayolları', () => openKbd(), tusYazi('kisayol'), 'yardım tuş');
+    add('Görünüm ayarları', () => gorAc(), tusYazi('gorunum'), 'ayar ayarlar tema renk vurgu yoğunluk sıkışık rahat okuma aralık hareket kısayol değiştir sekme sıra gizle açılış sayfa');
     add('Yardımcı: bir şey sor…', () => ydAc(), '', 'yardım soru nasıl nedir rehber anlat bot asistan');
     add('Yenilikler: bu sürümde ne değişti', () => yenilikAc(), '', 'yeni yenilik sürüm güncelleme değişiklik notlar');
     add('Çöp kutusu', () => openTrash(), '', 'silinenler geri getir');
@@ -8847,6 +9029,7 @@
      =================================================================== */
   async function setView(view) {
     currentView = view;
+    try { gorunumleriUygula(); } catch (e) {}   // gizlenmiş görünüm açılırsa sekmesi o sürece görünür
     const board = (view === 'board');
     const schema = (view === 'schema');
     const flow = (view === 'flow');
@@ -24138,24 +24321,20 @@
   document.addEventListener('keydown', e => {
     // Yazı kutusundaysa kısayol çalışmaz. (Kapanmış bir pencerede odakta kalmış gizli kutu sayılmaz.)
     const typing = e.target.closest && e.target.closest('input, textarea, select, [contenteditable="true"]') && e.target.getClientRects().length > 0;
-    if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && (e.key === 'p' || e.key === 'P')) {   // komut paleti
-      e.preventDefault();
-      openGs('>');
-    } else if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === '/' || e.code === 'Slash')) {   // klavye kısayolları
-      e.preventDefault();
-      if (el('kbdModal').classList.contains('open')) closeKbd(); else openKbd();
+    // Değiştirilebilir kısayollar (Görünüm ayarları › Kısayollar; varsayılanlar KISAYOLLAR listesinde).
+    // Ctrl / Alt'lı olanlar yazarken de çalışır; tek tuşlular (N gibi) yalnız yazı kutusunda değilken ve pencere kapalıyken.
+    const ks = kisayolBul(e);
+    if (ks && (/^(Mod|Alt)\+/.test(kisayolTus(ks.id)) || (!typing && !e.repeat && !document.querySelector('.modal-overlay.open')))) {
+      e.preventDefault(); closeToolMenus(); closeExportMenu(); closeThemeMenu();
+      ks.is();
     } else if (e.key === '?' && !typing && !e.ctrlKey && !e.metaKey && currentView !== 'flow' && !document.querySelector('.modal-overlay.open')) {
       e.preventDefault(); openKbd();   // Akış'ta ? şekillerin yardımını açar
-    } else if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'k' || e.key === 'K')) {
-      e.preventDefault();
-      if (el('gsModal').classList.contains('open')) closeGs(); else openGs();
     } else if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !document.querySelector('.modal-overlay.open')) {
       e.preventDefault(); openGs();
     } else if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && !document.querySelector('.modal-overlay.open')) {
-      /* Kısayollar: 1–5 görünümler, N yeni not / görev (yazarken ve pencere açıkken çalışmaz) */
-      const v = { '1': 'list', '2': 'board', '3': 'schema', '4': 'flow', '5': 'calendar' }[e.key];
+      /* 1–5: görünen sekmeleri soldan sağa açar (sıra ve gizlenenler Görünüm ayarlarından) */
+      const v = /^[1-9]$/.test(e.key) ? gorunenSekmeler()[+e.key - 1] : null;
       if (v) { e.preventDefault(); closeToolMenus(); closeExportMenu(); closeThemeMenu(); setView(v); }
-      else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); focusComposer(); }
     }
   });
   /* ---------- KLAVYE KISAYOLLARI PENCERESİ (Ctrl+/ ya da ?) ---------- */
@@ -24172,7 +24351,7 @@
   ];
   function renderKbd() {
     const keys = s => s.split(' · ').map(alt => alt.split(/\s+sonra\s+/).map(part => part.split('+').map(k => '<kbd>' + esc(IS_MAC && k === 'Ctrl' ? '⌘' : k) + '</kbd>').join('+')).join(' sonra ')).join(' <span class="muted">ya da</span> ');
-    el('kbdList').innerHTML = KBD_LIST.map(([g, rows]) => '<section><h3>' + esc(g) + '</h3>' +
+    el('kbdList').innerHTML = [kbdHerYerde()].concat(KBD_LIST.slice(1)).map(([g, rows]) => '<section><h3>' + esc(g) + '</h3>' +
       rows.map(([k, d]) => '<div class="kbd-row"><span class="k">' + keys(k) + '</span><span class="d">' + esc(d) + '</span></div>').join('') + '</section>').join('');
   }
   function openKbd() { closeDrawer(); renderKbd(); el('kbdModal').classList.add('open'); el('kbdClose').focus(); }
@@ -24522,12 +24701,15 @@
       { id: 'komut', s: 'Komut paleti nedir?', k: 'komut komutlar palet paleti ctrl shift >',
         c: 'Aramaya <b>&gt;</b> ile başlarsan (ya da <b>Ctrl+Shift+P</b>) komut paleti açılır: görünüm, tema, yazı boyutu, yedek, akış ve şema işleri yazarak bulunur, Enter ile çalışır.',
         g: () => [['Komut paletini aç', () => openGs('>')]], b: ['kisayol', 'ara'] },
-      { id: 'kisayol', s: 'Klavye kısayolları neler?', k: 'klavye kisayol kisayollari tus tuslar ctrl',
-        c: 'En kullanışlıları: <b>N</b> yeni not, <b>1–5</b> görünümler, <b>Ctrl+K</b> her yerde ara, <b>Ctrl+/</b> ya da <b>?</b> bütün kısayollar.',
-        g: () => [['Bütün kısayollar', () => openKbd()]], b: ['komut'] },
-      { id: 'tema', s: 'Koyu tema ya da büyük yazı', k: 'tema koyu karanlik gece renk renkler gorunum yazi boyutu buyut kucult kontrast karsitlik yuksek_karsitlik erisilebilirlik goz font',
-        c: 'Üstteki <b>palet</b> simgesi (Görünüm) menüsünde <b>temalar</b> (<b>Otomatik</b>: cihazın açık / koyu ayarına uyar, <b>Gündüz</b>, <b>Kâğıt</b>, <b>Gece mavisi</b>, <b>Gece siyahı</b>, <b>Kara tahta</b>), <b>yazı boyutu</b> ve <b>yüksek karşıtlık</b> var. Seçimin bu cihazda hatırlanır; komut paletine "Tema" yazarak da seçersin.',
-        g: () => [['Görünüm menüsü', () => el('themeBtn').click()]], b: ['simgeler'] },
+      { id: 'kisayol', s: 'Klavye kısayolları neler?', k: 'klavye kisayol kisayollari kisayolu tus tuslar ctrl tus_ata kisayol_degistir kisayolu_degistir kendi_tusum',
+        c: 'En kullanışlıları: <b>N</b> yeni not, <b>1–5</b> görünümler, <b>Ctrl+K</b> her yerde ara, <b>Ctrl+/</b> ya da <b>?</b> bütün kısayollar, <b>Ctrl+,</b> görünüm ayarları. Kendi tuşunu atamak için <b>Görünüm ayarları › Kısayollar</b>da <b>Değiştir</b>e bas, sonra yeni tuşlara bas: başka bir işte kullanılıyorsa önceden söyler, tarayıcının kendi kısayollarını (Ctrl+W gibi) kabul etmez.',
+        g: () => [['Bütün kısayollar', () => openKbd()], ['Kısayolları değiştir', () => gorAc('kisayol')]], b: ['komut', 'sekmeler'] },
+      { id: 'tema', s: 'Koyu tema ya da büyük yazı', k: 'tema koyu karanlik gece renk renkler gorunum yazi boyutu buyut kucult kontrast karsitlik yuksek_karsitlik erisilebilirlik goz font vurgu vurgu_rengi gorunum_ayarlari yogunluk sikisik rahat hareket animasyon okuma_araligi genis_aralik',
+        c: '<b>Görünüm ayarları</b> penceresinde (<b>Ctrl+,</b>, palet simgesinin altındaki <b>Tüm görünüm ayarları</b> ya da telefonda <b>⋯ › Görünüm</b>) hepsi bir arada: <b>tema</b> (<b>Otomatik</b> cihazın açık / koyu ayarına uyar; <b>Gündüz</b>, <b>Kâğıt</b>, <b>Gece mavisi</b>, <b>Gece siyahı</b>, <b>Kara tahta</b>), <b>vurgu rengi</b>, <b>yazı boyutu</b>, <b>geniş aralıklı okuma</b>, <b>yüksek karşıtlık</b>, <b>hareketi azalt</b> ve <b>yoğunluk</b> (sıkışıkta listeye daha çok kart sığar). Sağdaki önizleme seçtiğin anda değişir. Seçimlerin bu cihazda hatırlanır; hızlı tema için palet simgesinin menüsü de duruyor.',
+        g: () => [['Görünüm ayarları', () => gorAc()], ['Palet menüsü', () => el('themeBtn').click()]], b: ['sekmeler', 'simgeler'] },
+      { id: 'sekmeler', s: 'Sekmelerin sırasını değiştirebilir miyim?', k: 'sekme sekmeler sekmeyi sekmelerin sira sirasi sirasini siralama gizle gizlemek gizli acilis acilis_sayfasi baslangic baslangic_sayfasi sekme_sirasi sekmeyi_gizle kullanmiyorum',
+        c: 'Evet. <b>Görünüm ayarları › Görünüm sekmeleri</b>nde Liste, Pano, Şema, Akış ve Takvim\'i <b>⋮⋮</b> tutamağıyla sürükle ya da <b>↑ ↓</b> düğmeleriyle taşı; kullanmadığının <b>Göster</b> kutusunu kaldırırsan sekmesi gizlenir (en az biri açık kalır). <b>Açılış sayfası</b>yla uygulamanın hangi görünümle açılacağını seçersin. <b>1–5</b> tuşları görünen sekmeleri soldan sağa açar; telefonda alt çubuk aynı sırayı izler.',
+        g: () => [['Sekmeleri düzenle', () => gorAc('sekmeler')]], b: ['tema', 'kisayol'] },
       { id: 'simgeler', s: 'Üstteki simgeler ne?', k: 'simge simgeler ikon ikonlar dugme dugmeler ust ustteki bulut buyutec palet ok oklar menu',
         c: 'Soldan sağa:<ul><li><b>Bulut</b>: GitHub ile paylaş.</li><li><b>İki kişi</b>: Ekip (birlikte çalışma, giriş).</li><li><b>Büyüteç</b>: her yerde ara.</li><li><b>Soru işareti</b>: bu yardımcı.</li><li><b>Palet</b>: görünüm (tema, yazı boyutu).</li><li><b>Oklar</b>: dışa / içe aktar (PDF, yedek, uygulama olarak yükle).</li></ul>Sol üstteki <b>☰</b> projeleri açar.',
         g: () => [], b: ['github', 'ekip', 'yedek'] },
@@ -24767,7 +24949,7 @@
     dahaKapat();
     if (b.dataset.daha === 'yardim') ydAc();
     else if (b.dataset.daha === 'yenilik') yenilikAc();
-    else if (b.dataset.daha === 'gorunum') openThemeMenu();
+    else if (b.dataset.daha === 'gorunum') gorAc();
     else { closeThemeMenu(); openExportMenu(); const x = el('exportMenu').querySelector('button'); if (x) x.focus(); }
   });
   el('dahaMenu').addEventListener('keydown', e => {
@@ -25463,7 +25645,8 @@
         '<b style="font-size:' + (f.pct / 100) + 'rem">A</b><small>' + f.name + '</small></button>').join('') + '</div>' +
       '<button type="button" class="hc-btn" role="menuitemcheckbox" aria-checked="' + hcOn() + '" data-hc>' +
         '<span class="th-sw" aria-hidden="true"><i style="background:#000"></i><i style="background:#fff"></i></span>' +
-        '<span class="th-txt"><b>Yüksek karşıtlık</b><small>' + (hcPref == null ? 'Cihazın ayarına göre' : 'Soluk yazı ve çizgiler belirginleşir') + '</small></span>' + ICO_CHECK + '</button>';
+        '<span class="th-txt"><b>Yüksek karşıtlık</b><small>' + (hcPref == null ? 'Cihazın ayarına göre' : 'Soluk yazı ve çizgiler belirginleşir') + '</small></span>' + ICO_CHECK + '</button>' +
+      '<div class="sep"></div><button type="button" role="menuitem" class="th-tum" data-gor><span class="th-txt"><b>Tüm görünüm ayarları…</b><small>Vurgu rengi, yoğunluk, sekmeler, kısayollar</small></span></button>';
   }
   function openThemeMenu() {
     closeExportMenu();
@@ -25484,6 +25667,7 @@
     const fs = e.target.closest('[data-fs]');
     if (fs) { e.stopPropagation(); setFontPref(fs.dataset.fs).then(() => { const x = el('themeMenu').querySelector('[data-fs="' + fontPref + '"]'); if (x) x.focus(); }); return; }
     if (e.target.closest('[data-hc]')) { e.stopPropagation(); setHcPref(!hcOn()).then(() => { const x = el('themeMenu').querySelector('[data-hc]'); if (x) x.focus(); }); return; }
+    if (e.target.closest('[data-gor]')) { closeThemeMenu(); gorAc(); return; }
     const b = e.target.closest('[data-theme-id]');
     if (!b) return;
     setThemePref(b.dataset.themeId);
@@ -25519,8 +25703,378 @@
     if (saved && ['board', 'list', 'schema', 'flow', 'calendar'].includes(saved.value)) {
       view = saved.value;
     }
+    // Görünüm ayarlarında açılış sayfası seçildiyse uygulama ilk açılışta oradan başlar (proje değişince son görünüm kalır)
+    if (!acilisUygulandi) { acilisUygulandi = true; const ac = acilisSec(); if (ac !== 'son') view = ac; }
     await setView(view);
   }
+
+  /* ---------- GÖRÜNÜM AYARLARI (yol haritası aşama 1: Görünüm panosu) ----------
+     Tema, vurgu rengi, okuma kolaylığı, yoğunluk, görünüm sekmeleri ve kısayollar tek pencerede; sağda canlı önizleme.
+     Her seçim anında uygulanır ve bu cihazda saklanır: pref:vurgu, pref:okuma, pref:hareket, pref:yogunluk,
+     pref:gorunumler ({ sira, gizli }), pref:acilis, pref:kisayol ({ kimlik: tuş }). Tema, yazı boyutu ve yüksek
+     karşıtlık palet menüsündeki ayarların aynısıdır. Sayfanın ilk görüntüsü için <head>'deki küçük betik ve görünüm
+     sekmelerinin altındaki betik de bu tercihleri okur (bir an eski görünüm çizilmesin). */
+  const VURGULAR = [
+    { id: '', ad: 'Temanın' },
+    { id: 'mavi', ad: 'Mavi', acik: '#2747C9', koyu: '#8FA8FF' },
+    { id: 'mor', ad: 'Mor', acik: '#6B3FC4', koyu: '#C3A6FF' },
+    { id: 'yesil', ad: 'Yeşil', acik: '#196638', koyu: '#6FD39A' },
+    { id: 'turuncu', ad: 'Turuncu', acik: '#963D16', koyu: '#FFA877' },
+    { id: 'pembe', ad: 'Pembe', acik: '#A12A61', koyu: '#FF97C4' },
+    { id: 'camgobegi', ad: 'Camgöbeği', acik: '#0B6470', koyu: '#6FD0DC' }
+  ];
+  const GOR_ADI = { list: 'Liste', board: 'Pano', schema: 'Şema', flow: 'Akış', calendar: 'Takvim' };
+  const GOR_DUGME = { list: 'viewList', board: 'viewBoard', schema: 'viewSchema', flow: 'viewFlow', calendar: 'viewCal' };
+  const GOR_VARSAYILAN = ['list', 'board', 'schema', 'flow', 'calendar'];
+  let gorSira = GOR_VARSAYILAN.slice(), gorGizli = new Set(), acilisUygulandi = false;
+  function hareketAzMi() {
+    return document.body.classList.contains('az-hareket') || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  function gorTercihUygula() {
+    const b = document.body, v = localGet('pref:vurgu') || '';
+    if (v && VURGULAR.some(x => x.id === v)) b.dataset.vurgu = v; else b.removeAttribute('data-vurgu');
+    b.classList.toggle('sikisik', localGet('pref:yogunluk') === 'sikisik');
+    b.classList.toggle('okuma', localGet('pref:okuma') === 'acik');
+    b.classList.toggle('az-hareket', localGet('pref:hareket') === 'az');
+  }
+
+  /* Görünüm sekmeleri: sıra, gizlenenler, açılış sayfası */
+  function gorunumleriOku() {
+    let o = null;
+    try { o = JSON.parse(localGet('pref:gorunumler') || 'null'); } catch (e) {}
+    const s = (o && Array.isArray(o.sira) ? o.sira : []).filter(v => GOR_VARSAYILAN.includes(v));
+    gorSira = [...new Set(s.concat(GOR_VARSAYILAN))];
+    gorGizli = new Set((o && Array.isArray(o.gizli) ? o.gizli : []).filter(v => GOR_VARSAYILAN.includes(v)));
+    if (gorGizli.size >= GOR_VARSAYILAN.length) gorGizli.clear();   // hepsi gizlenmiş olamaz
+  }
+  function gorunumleriKaydet() {
+    const varsayilan = gorSira.join() === GOR_VARSAYILAN.join() && !gorGizli.size;
+    localSet('pref:gorunumler', varsayilan ? '' : JSON.stringify({ sira: gorSira, gizli: [...gorGizli] }));
+    gorunumleriUygula();
+  }
+  function gorunumleriUygula() {
+    const nav = el('viewList').parentNode;
+    const istenen = gorSira.map(v => GOR_DUGME[v]);
+    // Yalnız sıra değiştiyse taşı: düğmeyi yerinden oynatmak üstündeki klavye odağını düşürür
+    if ([...nav.children].filter(x => x.tagName === 'BUTTON').map(x => x.id).join() !== istenen.join()) istenen.forEach(id => nav.appendChild(el(id)));
+    gorSira.forEach(v => { el(GOR_DUGME[v]).hidden = gorGizli.has(v) && currentView !== v; });
+  }
+  const gorunenSekmeler = () => gorSira.filter(v => !gorGizli.has(v));
+  const acilisSec = () => { const a = localGet('pref:acilis'); return GOR_VARSAYILAN.includes(a) ? a : 'son'; };
+
+  /* Kısayollar. tus biçimi: "Mod+Shift+P" (Mod = Windows'ta Ctrl, Mac'te ⌘), tek tuş "N". Boş = kısayol yok. */
+  const KISAYOLLAR = [
+    { id: 'ara', ad: 'Her yerde ara', vars: 'Mod+K', is: () => { if (el('gsModal').classList.contains('open')) closeGs(); else openGs(); } },
+    { id: 'palet', ad: 'Komut paleti', vars: 'Mod+Shift+P', is: () => openGs('>') },
+    { id: 'yeni', ad: 'Yeni not ya da görev', vars: 'N', is: () => focusComposer() },
+    { id: 'kisayol', ad: 'Klavye kısayolları', vars: 'Mod+/', is: () => { if (el('kbdModal').classList.contains('open')) closeKbd(); else openKbd(); } },
+    { id: 'gorunum', ad: 'Görünüm ayarları', vars: 'Mod+,', is: () => { if (el('gorModal').classList.contains('open')) gorKapat(); else gorAc(); } },
+    { id: 'yardim', ad: 'Yardımcı', vars: '', is: () => ydAc() }
+  ];
+  // Tarayıcının kendi kısayolları (sayfa çoğunu engelleyemez ya da engellememeli) ve uygulamanın yazarken / Akış'ta kullandıkları
+  const TARAYICI_TUS = ['Mod+W', 'Mod+T', 'Mod+N', 'Mod+Q', 'Mod+L', 'Mod+R', 'Mod+H', 'Mod+J', 'Mod+Tab', 'Mod+Shift+Tab', 'Mod+Shift+T', 'Mod+Shift+N',
+    'Mod+Shift+W', 'Mod+Shift+R', 'Mod+Shift+I', 'Mod+Shift+J', 'Mod+Shift+Delete', 'Mod+0', 'Mod+=', 'Mod+-', 'Mod+PageUp', 'Mod+PageDown',
+    'Alt+D', 'Alt+E', 'Alt+F', 'Alt+Home', 'Alt+ArrowLeft', 'Alt+ArrowRight', 'Alt+F4'];
+  const UYGULAMA_TUS = ['Mod+Z', 'Mod+Y', 'Mod+Shift+Z', 'Mod+C', 'Mod+X', 'Mod+V', 'Mod+A', 'Mod+D', 'Mod+B', 'Mod+I', 'Mod+U', 'Mod+S', 'Mod+F', 'Mod+P', 'Mod+Enter', 'Mod+Shift+Enter'];
+  let kisayolOzel = {}, gorKayit = null;   // gorKayit: { id, uyari } — "tuşa bas…" beklenen satır
+  function kisayolOku() {
+    try { const o = JSON.parse(localGet('pref:kisayol') || '{}'); kisayolOzel = o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { kisayolOzel = {}; }
+  }
+  function kisayolTus(id) {
+    const k = KISAYOLLAR.find(x => x.id === id);
+    if (!k) return '';
+    return Object.prototype.hasOwnProperty.call(kisayolOzel, id) ? String(kisayolOzel[id] || '') : k.vars;
+  }
+  // Klavye olayını tuş biçimine çevirir; yalnız Ctrl / Shift gibi bir değiştiriciyse ''
+  function olayTusu(e) {
+    const k = e.key;
+    if (!k || ['Control', 'Shift', 'Alt', 'Meta', 'AltGraph', 'CapsLock', 'Dead', 'Unidentified', 'Process', 'OS'].includes(k)) return '';
+    const ad = k === ' ' ? 'Space' : k.length === 1 ? k.toUpperCase() : k;
+    const p = [];
+    if (e.ctrlKey || e.metaKey) p.push('Mod');
+    if (e.altKey) p.push('Alt');
+    // İşaretlerde Shift sayılmaz: Türkçe klavyede / ve ? gibi işaretler için Shift'e basmak gerekiyor
+    if (e.shiftKey && (ad.length > 1 || /^[A-Z0-9ÇĞİÖŞÜ]$/.test(ad))) p.push('Shift');
+    p.push(ad);
+    return p.join('+');
+  }
+  function kisayolBul(e) {
+    if (gorKayit) return null;
+    const t = olayTusu(e);
+    if (!t) return null;
+    let k = KISAYOLLAR.find(x => kisayolTus(x.id) === t);
+    if (!k && /^Shift\+[^+]$/.test(t)) k = KISAYOLLAR.find(x => kisayolTus(x.id) === t.slice(6));   // N, Shift+N ile de (eskisi gibi)
+    if (!k && (e.ctrlKey || e.metaKey) && !e.altKey && e.code === 'Slash') k = KISAYOLLAR.find(x => kisayolTus(x.id) === 'Mod+/');   // klavye düzeni ne olursa
+    return k || null;
+  }
+  const tusParca = p => p === 'Mod' ? (IS_MAC ? '⌘' : 'Ctrl') : p === 'Space' ? 'Boşluk' : p.replace(/^Arrow/, '');
+  const tusYazi = (id, ayrac) => { const t = kisayolTus(id); return t ? t.split('+').map(tusParca).join(ayrac == null ? '+' : ayrac) : ''; };
+  const tusKbd = t => t.split('+').map(p => '<kbd>' + esc(tusParca(p)) + '</kbd>').join('+');
+  // Tuş uygun değilse nedenini döndürür
+  function tusUygunMu(t) {
+    const p = t.split('+'), ad = p[p.length - 1], mod = p.includes('Mod'), alt = p.includes('Alt');
+    if (mod && alt) return 'Ctrl+Alt, Windows\'ta AltGr sayılır; yazarken @ ve € gibi işaretlerle karışır.';
+    if (TARAYICI_TUS.includes(t)) return 'tarayıcı bu kısayolu kendisi kullanır.';
+    if (UYGULAMA_TUS.includes(t)) return 'yazarken ya da Akış\'ta kullanılıyor (kopyala, geri al, kalın…).';
+    if (ad === '+') return 'bu tuş seçilemez.';
+    if (!mod && !alt) {
+      if (/^[0-9]$/.test(ad)) return 'rakamlar görünüm sekmelerini açar.';
+      if (ad === '?' || ad === '/') return '? ve / sabit: kısayollar penceresi ve arama.';
+      if (ad.length > 1 || !/^[A-ZÇĞİÖŞÜ]$/.test(ad)) return 'tek başına yalnız bir harf olabilir; Ctrl ile birlikte dene.';
+    }
+    return '';
+  }
+  function kisayolKaydet() {
+    KISAYOLLAR.forEach(x => { if (Object.prototype.hasOwnProperty.call(kisayolOzel, x.id) && kisayolOzel[x.id] === x.vars) delete kisayolOzel[x.id]; });
+    localSet('pref:kisayol', Object.keys(kisayolOzel).length ? JSON.stringify(kisayolOzel) : '');
+    kisayolGoster();
+  }
+  function kisayolAta(id, t) {
+    const k = KISAYOLLAR.find(x => x.id === id);
+    const alinan = t ? KISAYOLLAR.filter(x => x.id !== id && kisayolTus(x.id) === t) : [];
+    alinan.forEach(x => { kisayolOzel[x.id] = ''; });   // aynı tuş başka işteyse oradan alınır
+    kisayolOzel[id] = t;
+    kisayolKaydet();
+    gorKayit = null;
+    gorDuyur(k.ad + ': ' + (t ? tusYazi(id) : 'kısayol kaldırıldı') + (alinan.length ? '. ' + alinan.map(x => x.ad).join(', ') + ' kısayolsuz kaldı.' : ''));
+    gorCiz('[data-k="degis-' + id + '"]');
+  }
+  // Arama kutusundaki ipucu ve kısayollar penceresi güncel tuşları göstersin
+  function kisayolGoster() {
+    const a = tusYazi('ara', ' ');
+    document.querySelectorAll('.gs-kbd').forEach(k => { k.textContent = a; k.hidden = !a; k.classList.toggle('uzun', a.split(' ').length > 2); });
+    const f = document.querySelector('.gs-foot-k'), t = kisayolTus('ara');
+    if (f) { f.innerHTML = t ? tusKbd(t) + ' her yerden açar' : ''; f.hidden = !t; }
+    if (el('kbdModal').classList.contains('open')) renderKbd();
+  }
+  // Kısayollar penceresinin (Ctrl+/) "Her yerde" bölümü
+  function kbdHerYerde() {
+    const k = id => { const t = kisayolTus(id); return t ? t.replace(/Mod/g, 'Ctrl').replace('Space', 'Boşluk') : ''; };
+    const ile = (a, b) => a ? a + ' · ' + b : b;
+    const g = gorunenSekmeler(), rows = [
+      [ile(k('ara'), '/'), 'Bütün projelerde ara'],
+      [ile(k('palet'), (k('ara') || '/') + ' sonra >'), 'Komut paleti'],
+      [ile(k('kisayol'), '?'), 'Klavye kısayolları (bu pencere)'],
+      [g.map((v, i) => String(i + 1)).join(' · '), g.map(v => GOR_ADI[v]).join(' / ')]
+    ];
+    if (k('yeni')) rows.push([k('yeni'), 'Yeni not ya da görev']);
+    if (k('gorunum')) rows.push([k('gorunum'), 'Görünüm ayarları (kısayollar da buradan değişir)']);
+    if (k('yardim')) rows.push([k('yardim'), 'Yardımcı']);
+    rows.push(['Esc', 'Açık pencereyi kapat']);
+    return ['Her yerde', rows];
+  }
+
+  /* Pencere */
+  function gorDuyur(m) { const d = el('gorDurum'); d.textContent = ''; setTimeout(() => { d.textContent = m; }, 30); }
+  function gorHTML() {
+    const tema = themeById(resolveTheme(themePref)) || THEMES[1], koyu = !!tema.dark;
+    const vurgu = document.body.dataset.vurgu || '';
+    const bolum = (id, baslik, ic, not) => '<section class="gor-bolum" data-bolum="' + id + '" aria-labelledby="gorB-' + id + '"><h3 class="gor-bb" id="gorB-' + id + '">' + baslik + '</h3>' + ic + (not ? '<p class="gor-not">' + not + '</p>' : '') + '</section>';
+    const radyo = (ad, deger, secili, ic) => '<label class="gor-sec"><input type="radio" name="' + ad + '" value="' + deger + '"' + (secili ? ' checked' : '') + '>' + ic + '</label>';
+    const anahtar = (id, secili, b, s, kapali) => '<label class="gor-anahtar"><input type="checkbox" id="' + id + '"' + (secili ? ' checked' : '') + (kapali ? ' disabled' : '') + '><span class="gor-anahtar-ad"><b>' + b + '</b><small>' + s + '</small></span></label>';
+    const cihazHareket = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const yogun = localGet('pref:yogunluk') === 'sikisik' ? 'sikisik' : 'rahat';
+    const tek = gorunenSekmeler().length === 1;
+    let x = '';
+    x += bolum('tema', 'Tema', '<div class="gor-tema" role="radiogroup" aria-labelledby="gorB-tema">' + THEMES.map(t => radyo('gorTema', t.id, themePref === t.id,
+      '<span class="th-sw" aria-hidden="true">' + t.sw.map(c => '<i style="background:' + c + '"></i>').join('') + '</span><span class="gor-sec-ad"><b>' + esc(t.name) + '</b><small>' + esc(t.note) + '</small></span>')).join('') + '</div>',
+      'Otomatik: cihaz koyuya geçince White Note da geçer. Elle seçtiğin tema, cihaz değişse de kalır.');
+    x += bolum('vurgu', 'Vurgu rengi', '<div class="gor-vurgu" role="radiogroup" aria-labelledby="gorB-vurgu">' + VURGULAR.map(v => radyo('gorVurgu', v.id, vurgu === v.id,
+      '<span class="gor-renk" aria-hidden="true" style="background:' + (v.id ? (koyu ? v.koyu : v.acik) : tema.sw[2]) + '"></span><span class="gor-sec-ad"><b>' + (v.id ? v.ad : 'Temanın') + '</b></span>')).join('') + '</div>' +
+      '<div class="gor-ornek" aria-hidden="true"><span>Örnek:</span><span class="modal-btn primary">Kaydet</span><span class="gor-bag">bağlantı</span><span class="gor-secili">seçili</span></div>',
+      'Düğme, bağlantı ve seçili yerlerin rengi. Her renk bütün temalarda okunur kalacak şekilde ayarlı; düğme yazısının rengi kendiliğinden seçilir.');
+    x += bolum('okuma', 'Okuma kolaylığı', '<div class="gor-yazi" role="radiogroup" aria-label="Yazı boyutu">' + FONT_SIZES.map(f => radyo('gorYazi', f.id, fontPref === f.id,
+      '<span class="gor-a" aria-hidden="true" style="font-size:' + (f.pct / 100) + 'rem">A</span><span class="gor-sec-ad"><b>' + f.name + '</b><small>%' + Math.round(f.pct) + '</small></span>')).join('') + '</div>' +
+      anahtar('gorOkuma', localGet('pref:okuma') === 'acik', 'Geniş aralıklı okuma', 'Notlarda harf, kelime ve satır araları açılır; uzun yazı daha rahat okunur') +
+      anahtar('gorHc', hcOn(), 'Yüksek karşıtlık', (hcPref == null ? 'Şu an cihazının ayarına göre. ' : '') + 'Çizgiler ve soluk yazılar koyulaşır') +
+      anahtar('gorHareket', cihazHareket || localGet('pref:hareket') === 'az', 'Hareketi azalt', cihazHareket ? 'Cihazının ayarında açık: kaydırma ve geçiş efektleri zaten kapalı' : 'Kaydırma ve geçiş efektleri kapanır', cihazHareket));
+    x += bolum('yogunluk', 'Yoğunluk', '<div class="gor-yogun" role="radiogroup" aria-labelledby="gorB-yogunluk">' +
+      radyo('gorYogun', 'rahat', yogun === 'rahat', '<span class="gor-cizgi rahat" aria-hidden="true"><i></i><i></i><i></i></span><span class="gor-sec-ad"><b>Rahat</b><small>Kartlar ferah</small></span>') +
+      radyo('gorYogun', 'sikisik', yogun === 'sikisik', '<span class="gor-cizgi sikisik" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="gor-sec-ad"><b>Sıkışık</b><small>Ekrana daha çok kart sığar</small></span>') + '</div>',
+      'Sıkışıkta kartların iç boşlukları daralır; kısa notlarda ekrana yaklaşık yarı yarıya daha çok kart sığar. Telefonda hep rahat.');
+    x += bolum('sekmeler', 'Görünüm sekmeleri', '<ol class="gor-sekmeler" aria-labelledby="gorB-sekmeler">' + gorSira.map((v, i) => {
+      const gizli = gorGizli.has(v), ad = GOR_ADI[v];
+      return '<li class="gor-sekme' + (gizli ? ' gizli' : '') + '" data-v="' + v + '"><span class="gor-tut" aria-hidden="true" title="Sürükleyerek taşı">⋮⋮</span>' +
+        '<span class="gor-sekme-ad">' + ad + (gizli ? '<small>gizli</small>' : '') + '</span>' +
+        '<button type="button" class="gor-mini" data-k="yukari-' + v + '" aria-label="' + ad + ' yukarı taşı" title="Yukarı"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
+        '<button type="button" class="gor-mini" data-k="asagi-' + v + '" aria-label="' + ad + ' aşağı taşı" title="Aşağı"' + (i === gorSira.length - 1 ? ' disabled' : '') + '>↓</button>' +
+        '<label class="gor-goster"><input type="checkbox" data-k="goster-' + v + '" aria-label="' + ad + ' sekmesini göster"' + (gizli ? '' : ' checked') + (!gizli && tek ? ' disabled' : '') + '>Göster</label></li>';
+    }).join('') + '</ol>' +
+      '<label class="gor-satir"><span>Açılış sayfası</span><select id="gorAcilis"><option value="son">Son kaldığım yer</option>' +
+      GOR_VARSAYILAN.map(v => '<option value="' + v + '"' + (acilisSec() === v ? ' selected' : '') + '>' + GOR_ADI[v] + '</option>').join('') + '</select></label>',
+      'Telefonda sekmeler ekranın altında aynı sırayla durur. 1–5 tuşları görünen sekmeleri soldan sağa açar. Gizlediğin görünüm komut paletinden açılırsa sekmesi o sırada görünür.');
+    x += bolum('kisayol', 'Kısayollar', '<div id="gorKisayollar">' + kisayolSatirlari() + '</div>' +
+      '<div class="gor-satir-sag"><button type="button" class="modal-btn" data-k="kis-varsayilan">Hepsini varsayılana döndür</button></div>',
+      'Değiştir\'e bas, sonra yeni tuşlara bas. Esc vazgeçer, geri silme kısayolu kaldırır. 1–5, ? ve / sabit.');
+    return x;
+  }
+  function kisayolSatirlari() {
+    return KISAYOLLAR.map(k => {
+      const t = kisayolTus(k.id), kay = gorKayit && gorKayit.id === k.id, u = kay && gorKayit.uyari;
+      let uyari = '';
+      if (u && u.tur === 'cakisma') {
+        const c = KISAYOLLAR.find(x => x.id === u.cak);
+        uyari = '<div class="gor-uyari" role="alert">' + tusKbd(u.t) + ' zaten <b>' + esc(c.ad) + '</b> kısayolu. Bir daha basarsan ya da <b>Yine de ata</b> dersen oradan alınır.' +
+          '<button type="button" class="modal-btn" data-k="yinede-' + k.id + '">Yine de ata</button></div>';
+      } else if (u) uyari = '<div class="gor-uyari red" role="alert">' + tusKbd(u.t) + ' olmaz: ' + esc(u.metin) + '</div>';
+      return '<div class="gor-kis' + (kay ? ' kayit' : '') + '" data-id="' + k.id + '"><span class="gor-kis-ad">' + esc(k.ad) + '</span>' +
+        '<span class="gor-kis-tus">' + (kay ? '<span class="gor-bekle">tuşa bas…</span>' : t ? tusKbd(t) : '<span class="gor-yok">yok</span>') + '</span>' +
+        (kay ? '<button type="button" class="modal-btn" data-k="vazgec-' + k.id + '">Vazgeç</button>'
+          : '<button type="button" class="modal-btn" data-k="degis-' + k.id + '" aria-label="' + esc(k.ad) + ' kısayolunu ' + (t ? 'değiştir' : 'ata') + '">' + (t ? 'Değiştir' : 'Ata') + '</button>') +
+        '</div>' + uyari;
+    }).join('');
+  }
+  // Canlı önizleme: renk, yazı boyutu, karşıtlık, aralık ve yoğunluk sayfanın kendi biçiminden gelir; burada sekmeler ve özet çizilir
+  function gorOnizle() {
+    const tema = themeById(resolveTheme(themePref)) || THEMES[1], f = FONT_SIZES.find(x => x.id === fontPref) || FONT_SIZES[1];
+    const v = VURGULAR.find(x => x.id === (document.body.dataset.vurgu || ''));
+    const ozet = [themePref === 'auto' ? 'Otomatik (' + tema.name + ')' : tema.name];
+    if (v && v.id) ozet.push(v.ad.toLocaleLowerCase('tr') + ' vurgu');
+    if (f.pct !== 100) ozet.push('%' + Math.round(f.pct));
+    if (hcOn()) ozet.push('yüksek karşıtlık');
+    if (document.body.classList.contains('okuma')) ozet.push('geniş aralık');
+    if (document.body.classList.contains('sikisik')) ozet.push('sıkışık');
+    if (hareketAzMi()) ozet.push('az hareket');
+    const g = gorunenSekmeler();
+    el('gorOnizleme').innerHTML = '<div class="gor-on-etiket">CANLI ÖNİZLEME</div><div class="gor-on-ozet">' + esc(ozet.join(' · ')) + '</div>' +
+      '<div class="gor-on" aria-hidden="true" inert>' +
+        '<div class="gor-on-ust"><span class="gor-on-logo"></span><b>White Note</b></div>' +
+        '<div class="gor-on-sekmeler">' + g.map((x, i) => '<span' + (i === 0 ? ' class="sel"' : '') + '>' + GOR_ADI[x] + '</span>').join('') + '</div>' +
+        '<div class="item"><h3>Ders 6: JOIN türleri</h3><p>INNER JOIN iki tabloda eşleşen satırları getirir. LEFT JOIN soldaki tablonun bütün satırlarını getirir. Ayrıntı için <span class="gor-on-bag">Ders 5: anahtarlar</span> notuna bak.</p></div>' +
+        '<div class="item"><div class="gor-on-gorev"><span class="gor-on-kutu"></span><span>Matematik ödevi</span>' + prioChip({ prio: 1 }) + '</div></div>' +
+        '<div class="gor-on-dugmeler"><span class="modal-btn primary">Kaydet</span><span class="modal-btn">Paylaş</span></div>' +
+      '</div>';
+    const gt = kisayolTus('gorunum');
+    el('gorAltNot').innerHTML = gt ? 'Bu pencereyi ' + tusKbd(gt) + ' her yerden açar' : '';
+  }
+  // Pencereyi yeniden çizer; odaktaki öğe (ya da verilen seçici) yeniden odaklanır
+  function gorCiz(odak) {
+    const kap = el('gorAyarlar'), a = document.activeElement;
+    let sec = odak || null;
+    if (!sec && a && kap.contains(a)) sec = a.id ? '#' + a.id : a.dataset.k ? '[data-k="' + a.dataset.k + '"]' : a.name ? 'input[name="' + a.name + '"][value="' + a.value + '"]' : null;
+    kap.innerHTML = gorHTML();
+    gorOnizle();
+    if (sec) {
+      let x = kap.querySelector(sec);
+      if (x && x.disabled) x = x.closest('li, .gor-kis, .gor-bolum').querySelector('button:not(:disabled), input:not(:disabled)');
+      if (x) x.focus({ preventScroll: true });
+    }
+  }
+  function gorAc(bolum) {
+    dahaKapat(); closeExportMenu(); closeThemeMenu(); closeDrawer();
+    gorKayit = null;
+    gorCiz();
+    el('gorModal').classList.add('open');
+    const hedef = bolum && el('gorAyarlar').querySelector('[data-bolum="' + bolum + '"]');
+    if (hedef && hedef.offsetParent) { hedef.scrollIntoView({ block: 'start' }); const f = hedef.querySelector('input:checked, button:not(:disabled), input:not(:disabled), select'); if (f) f.focus({ preventScroll: true }); }
+    else { const f = el('gorAyarlar').querySelector('input:checked'); (f || el('gorKapat')).focus(); }
+  }
+  function gorKapat() { gorKayit = null; el('gorModal').classList.remove('open'); }
+  function gorYukle() {
+    kisayolOku(); gorunumleriOku(); gorTercihUygula();
+    try { gorunumleriUygula(); } catch (e) {}
+    kisayolGoster();
+    if (el('gorModal').classList.contains('open')) gorCiz();
+  }
+  function gorKayitBitir() { if (!gorKayit) return; const id = gorKayit.id; gorKayit = null; gorCiz('[data-k="degis-' + id + '"]'); }
+
+  el('gorKapat').addEventListener('click', gorKapat);
+  el('gorTamam').addEventListener('click', gorKapat);
+  el('gorModal').addEventListener('click', e => { if (e.target === el('gorModal')) gorKapat(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && el('gorModal').classList.contains('open') && !gorKayit) { e.stopPropagation(); gorKapat(); } }, true);
+  el('gorAyarlar').addEventListener('change', async e => {
+    const t = e.target, k = t.dataset.k || '';
+    if (t.name === 'gorTema') await setThemePref(t.value);
+    else if (t.name === 'gorVurgu') { localSet('pref:vurgu', t.value); gorTercihUygula(); }
+    else if (t.name === 'gorYazi') await setFontPref(t.value);
+    else if (t.name === 'gorYogun') { localSet('pref:yogunluk', t.value === 'sikisik' ? 'sikisik' : ''); gorTercihUygula(); }
+    else if (t.id === 'gorOkuma') { localSet('pref:okuma', t.checked ? 'acik' : ''); gorTercihUygula(); }
+    else if (t.id === 'gorHc') await setHcPref(t.checked);
+    else if (t.id === 'gorHareket') { localSet('pref:hareket', t.checked ? 'az' : ''); gorTercihUygula(); }
+    else if (t.id === 'gorAcilis') { localSet('pref:acilis', t.value === 'son' ? '' : t.value); gorDuyur('Açılış sayfası: ' + (GOR_ADI[t.value] || 'son kaldığım yer')); }
+    else if (k.indexOf('goster-') === 0) {
+      const v = k.slice(7);
+      if (t.checked) gorGizli.delete(v); else if (gorunenSekmeler().length > 1) gorGizli.add(v);
+      gorunumleriKaydet();
+      gorDuyur(GOR_ADI[v] + (gorGizli.has(v) ? ' sekmesi gizlendi' : ' sekmesi görünüyor'));
+    } else return;
+    gorCiz();
+  });
+  el('gorAyarlar').addEventListener('click', e => {
+    const b = e.target.closest('button[data-k]');
+    if (!b) return;
+    const k = b.dataset.k, i = k.indexOf('-'), is = k.slice(0, i), v = k.slice(i + 1);
+    if (is === 'yukari' || is === 'asagi') {
+      const n = gorSira.indexOf(v), m = n + (is === 'yukari' ? -1 : 1);
+      if (m < 0 || m >= gorSira.length) return;
+      gorSira.splice(n, 1); gorSira.splice(m, 0, v);
+      gorunumleriKaydet();
+      gorDuyur(GOR_ADI[v] + ' ' + (m + 1) + '. sıraya taşındı');
+      gorCiz('[data-k="' + k + '"]');
+    } else if (is === 'degis') {
+      gorKayit = { id: v };
+      gorCiz('[data-k="vazgec-' + v + '"]');
+      gorDuyur(KISAYOLLAR.find(x => x.id === v).ad + ' için yeni tuşlara bas. Esc vazgeçer.');
+    } else if (is === 'vazgec') gorKayitBitir();
+    else if (is === 'yinede' && gorKayit && gorKayit.uyari) kisayolAta(gorKayit.id, gorKayit.uyari.t);
+    else if (k === 'kis-varsayilan') {
+      kisayolOzel = {}; gorKayit = null; kisayolKaydet();
+      gorDuyur('Bütün kısayollar varsayılana döndü');
+      gorCiz('[data-k="kis-varsayilan"]');
+    }
+  });
+  // Tuş bekleyen satır: basılan tuş kaydedilir (pencere kapanmaz, kısayol çalışmaz)
+  window.addEventListener('keydown', e => {
+    if (!gorKayit || !el('gorModal').classList.contains('open')) return;
+    if (['Control', 'Shift', 'Alt', 'Meta', 'AltGraph', 'OS'].includes(e.key)) return;   // asıl tuş bekleniyor
+    if (e.key === 'Tab') { gorKayitBitir(); return; }   // odak yoluna devam etsin
+    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+    if (e.key === 'Escape') { gorKayitBitir(); gorDuyur('Vazgeçildi'); return; }
+    const id = gorKayit.id;
+    if ((e.key === 'Backspace' || e.key === 'Delete') && !e.ctrlKey && !e.metaKey && !e.altKey) { kisayolAta(id, ''); return; }
+    const t = olayTusu(e);
+    if (!t) return;
+    if (t === kisayolTus(id)) { gorKayitBitir(); return; }
+    const neden = tusUygunMu(t);
+    if (neden) { gorKayit.uyari = { tur: 'red', t, metin: neden }; gorCiz('[data-k="vazgec-' + id + '"]'); return; }   // uyarı role="alert" ile okunur
+    const cak = KISAYOLLAR.find(x => x.id !== id && kisayolTus(x.id) === t);
+    if (cak && !(gorKayit.uyari && gorKayit.uyari.tur === 'cakisma' && gorKayit.uyari.t === t)) {
+      gorKayit.uyari = { tur: 'cakisma', t, cak: cak.id };
+      gorCiz('[data-k="vazgec-' + id + '"]');
+      return;
+    }
+    kisayolAta(id, t);
+  }, true);
+  // Tuş beklerken başka bir yere tıklanırsa vazgeç
+  el('gorModal').addEventListener('pointerdown', e => {
+    if (gorKayit && !e.target.closest('.gor-kis.kayit, .gor-uyari')) gorKayitBitir();
+  }, true);
+  // Sekmeleri ⋮⋮ tutamağıyla sürükleme (fare ve dokunmatik)
+  el('gorAyarlar').addEventListener('pointerdown', e => {
+    const tut = e.target.closest('.gor-tut');
+    if (!tut || e.button > 0) return;
+    e.preventDefault();
+    const li = tut.closest('.gor-sekme'), ol = li.parentNode;
+    li.classList.add('suruk');
+    const hareket = ev => {
+      const kardes = [...ol.children].filter(x => x !== li);
+      const sonraki = kardes.find(x => { const r = x.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; });
+      if ((sonraki || null) !== li.nextElementSibling) ol.insertBefore(li, sonraki || null);
+    };
+    const bitir = () => {
+      window.removeEventListener('pointermove', hareket); window.removeEventListener('pointerup', bitir); window.removeEventListener('pointercancel', bitir);
+      li.classList.remove('suruk');
+      const yeni = [...ol.children].map(x => x.dataset.v);
+      if (yeni.join() !== gorSira.join()) { gorSira = yeni; gorunumleriKaydet(); gorDuyur(GOR_ADI[li.dataset.v] + ' ' + (yeni.indexOf(li.dataset.v) + 1) + '. sıraya taşındı'); }
+      gorCiz();
+    };
+    window.addEventListener('pointermove', hareket); window.addEventListener('pointerup', bitir); window.addEventListener('pointercancel', bitir);
+  });
+  if (window.matchMedia) {
+    const m = matchMedia('(prefers-reduced-motion: reduce)'), deg = () => { if (el('gorModal').classList.contains('open')) gorCiz(); };
+    if (m.addEventListener) m.addEventListener('change', deg); else if (m.addListener) m.addListener(deg);
+  }
+  try { gorYukle(); } catch (e) {}
 
 
   /* ===================================================================
@@ -26341,6 +26895,7 @@ service cloud.firestore {
     if (e.storageArea !== localStorage) return;
     if (e.key === STORE_PREFIX + 'pref:theme') { loadTheme(); return; }
     if (e.key === STORE_PREFIX + 'pref:fontsize' || e.key === STORE_PREFIX + 'pref:contrast') { loadA11y(); return; }
+    if (['vurgu', 'yogunluk', 'okuma', 'hareket', 'gorunumler', 'kisayol', 'acilis'].some(k => e.key === STORE_PREFIX + 'pref:' + k)) { gorYukle(); return; }
     if (cloud.on) return;
     if (e.key !== null && (e.key.indexOf(STORE_PREFIX) !== 0 || isLocalKey(e.key.slice(STORE_PREFIX.length)))) return;
     clearTimeout(otherTabTimer);
@@ -26524,6 +27079,13 @@ service cloud.firestore {
      paletinde ("Yenilikler") ve telefonda ⋯ menüsünde durur. İlk kez açan biri (cihazda bu sitenin kaydı yok) görmez,
      onun yerine karşılama kartını görür. Yeni sürüm çıkınca listenin en üstüne bir kayıt eklenir. */
   const YENILIKLER = [
+    { id: '2026-12-10-gorunum', tarih: '10 Aralık 2026 · Görünüm ayarları', maddeler: [
+      ['yeni', 'Görünüm ayarları', 'Tema, vurgu rengi, yazı boyutu, okuma aralığı, yoğunluk, sekmeler ve kısayollar tek pencerede; seçtiğin anında görünür. Ctrl+, ile, palet menüsünün altından ya da telefonda ⋯ › Görünüm.'],
+      ['yeni', 'Vurgu rengi', 'Mavi, mor, yeşil, turuncu, pembe ya da camgöbeği. Her renk bütün temalarda okunur kalacak şekilde ayarlı.'],
+      ['yeni', 'Sekmeleri düzenle', 'Liste, Pano, Şema, Akış ve Takvim\'in sırasını değiştir, kullanmadığını gizle, açılış sayfasını seç.'],
+      ['yeni', 'Kısayolları değiştir', 'Arama, komut paleti, yeni not ve diğerleri için kendi tuşunu ata; başka bir işte kullanılıyorsa önceden söyler.'],
+      ['iyi', 'Okuma ve hareket', 'Geniş aralıklı okuma, sıkışık liste ve hareketi azalt seçenekleri.']
+    ] },
     { id: '2026-12-10', tarih: '10 Aralık 2026', maddeler: [
       ['yeni', 'Yardımcı', 'Üstteki Yardım düğmesi sorularını 90 hazır konudan cevaplar; soru internete gitmez.'],
       ['yeni', 'Çevrimdışı şeridi', 'İnternet kesilince üstte ince bir şerit çıkar. Yazdıkların bu cihazda kalır, bağlantı gelince gönderilir.'],
@@ -28907,7 +29469,7 @@ service cloud.firestore {
     }
     const x = document.querySelector('#shMesajlar [data-m="' + id + '"]');
     if (!x) return showSnack('Mesaj bulunamadı; silinmiş olabilir.');
-    x.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    x.scrollIntoView({ block: 'center', behavior: hareketAzMi() ? 'auto' : 'smooth' });
     x.classList.remove('parla'); void x.offsetWidth; x.classList.add('parla');
   }
   /* Yanıt çubuğu: yazma kutusunun üstünde "X kişisine yanıt" */
