@@ -3317,6 +3317,99 @@
     .mod-kart { min-height: 0; }
     .mod-profil-satir .modal-btn { margin-left: 0; }
   }
+
+  /* ===== Yol haritası aşama 1, dördüncü parça: uygulama kabuğu (yalnız bilgisayarda; telefon değişmez) ===== */
+  .durum-cubugu, .proj-bas { display: none; }
+  @media (min-width: 761px) {
+    body { --dc-h: 28px; }
+    .app { height: calc(100vh - var(--dc-h)); height: calc(100dvh - var(--dc-h)); }
+    #status { display: none; }
+
+    /* Durum çubuğu */
+    .durum-cubugu {
+      display: flex; align-items: center; position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; height: var(--dc-h);
+      padding: 0 0.45rem; background: var(--side-bg); border-top: 1px solid var(--line); color: var(--muted); font-size: 0.75rem;
+    }
+    .dc-hucre {
+      display: inline-flex; align-items: center; gap: 0.4rem; height: 22px; padding: 0 0.55rem; min-width: 0; white-space: nowrap;
+      border: 0; border-radius: var(--r-sm); background: none; color: inherit; font: inherit; font-size: 0.75rem;
+    }
+    .dc-hucre[hidden] { display: none; }
+    button.dc-hucre { cursor: pointer; }
+    button.dc-hucre:hover { color: var(--ink); background: var(--paper-2); }
+    #dcKayit { flex: 0 1 auto; overflow: hidden; }
+    #dcKayitYazi { overflow: hidden; text-overflow: ellipsis; }
+    .dc-nokta { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+    .durum-cubugu[data-kayit="uyari"] #dcKayit { color: var(--danger); font-weight: 650; }
+    .durum-cubugu[data-kayit="uyari"] #dcKayit .dc-nokta, #dcBag .dc-nokta { background: var(--danger); }
+    #dcBag { color: var(--ink-2); }
+    .dc-ayrac { width: 1px; height: 12px; background: var(--line-2); flex-shrink: 0; }
+    .dc-bosluk { flex: 1; }
+    #dcCalismaIco { display: inline-grid; }
+    #dcCalismaIco .ico { width: 13px; height: 13px; }
+    .dc-hucre kbd { font-size: 0.68rem; line-height: 1.3; padding: 0 0.3rem; }
+    .snack { bottom: calc(20px + var(--dc-h) + env(safe-area-inset-bottom, 0px)); }
+
+    /* Paylaş: GitHub, Ekip ve Sohbet bilgisayarda da tek düğmede; pencere düğmenin altında açılır */
+    #ghBtn, #teamBtn { display: none !important; }
+    .pd-btn { display: inline-flex; }
+    .pd-label { font-size: 0.8125rem; }
+    #paylasModal.open { display: block; background: transparent; padding: 0; overflow: visible; }
+    #paylasModal > .modal {
+      position: fixed; top: var(--pd-ust, 64px); right: var(--pd-sag, 16px); width: 340px; max-width: calc(100vw - 24px); margin: 0;
+      border-radius: var(--r-lg); box-shadow: var(--shadow-3);
+    }
+    #paylasModal .pd-satir { min-height: 54px; }
+
+    /* Sol bölüm: ☰ simgelere daraltır */
+    .sidebar { transition: width 0.22s ease; overflow-x: hidden; }
+    body.side-closed .sidebar { margin-left: 0; visibility: visible; width: 60px; transition: width 0.22s ease; }
+    body.side-closed .gs-top { display: none; }
+    body.side-closed .brand { justify-content: center; padding: 0 0 0.95rem; }
+    body.side-closed .sidebar h1, body.side-closed .ws-chip > svg:last-child, body.side-closed .gs-open kbd,
+    body.side-closed .side-label, body.side-closed .add-proj input, body.side-closed .proj-right, body.side-closed .trash-count { display: none; }
+    body.side-closed .ws-chip-txt, body.side-closed .gs-open span, body.side-closed .trash-btn > span:first-of-type, body.side-closed .proj .proj-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; padding: 0; margin: 0; }
+    body.side-closed .ws-chip { justify-content: center; width: 44px; margin: 0 auto 0.6rem; padding: 0.35rem 0; }
+    body.side-closed .gs-open { justify-content: center; width: 44px; margin: 0 auto 0.8rem; padding: 0; }
+    body.side-closed .proj-list { padding: 0 0.4rem; }
+    body.side-closed .proj { justify-content: center; padding: 0; min-height: 42px; }
+    body.side-closed .proj-bas {
+      display: grid; place-items: center; position: relative; width: 34px; height: 34px; border-radius: 9px;
+      border: 1px solid var(--line); background: var(--paper-2); color: var(--ink-2); font-size: 0.8rem; font-weight: 720; letter-spacing: -0.01em;
+    }
+    body.side-closed .proj:hover .proj-bas { border-color: var(--line-2); color: var(--ink); }
+    body.side-closed .proj.active .proj-bas { background: var(--hl); color: var(--hl-ink); border-color: transparent; }
+    body.side-closed .proj-bas.gec::after {
+      content: ""; position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%;
+      background: var(--danger); border: 2px solid var(--side-bg);
+    }
+    body.side-closed .trash-btn { justify-content: center; width: 44px; margin: 0.5rem auto 0; padding: 0; }
+    body.side-closed .add-proj { justify-content: center; margin: 0.6rem 0 0; }
+
+    /* Kart: ayrıntısı sağdan açılan panelde */
+    #cardModal { bottom: var(--dc-h); padding: 0; overflow: hidden; }
+    #cardModal.open { justify-content: flex-end; align-items: stretch; }
+    #cardModal > .modal {
+      margin: 0; width: min(560px, 100%); max-width: none; height: 100%; overflow-y: auto; overscroll-behavior: contain;
+      border-radius: 0; border-width: 0 0 0 1px; animation: kartSagdan 0.2s ease-out;
+    }
+    @keyframes kartSagdan { from { opacity: 0; transform: translateX(28px); } }
+  }
+  @media (min-width: 761px) and (max-width: 900px) {
+    body.side-closed .sidebar { margin-left: 0; }
+  }
+  /* Geniş ekranda kart paneli sayfanın yanında açık kalır (arkası kararmaz, liste sola çekilir) */
+  @media (min-width: 1440px) {
+    #cardModal { background: transparent; pointer-events: none; }
+    #cardModal > .modal { pointer-events: auto; width: 520px; box-shadow: -10px 0 28px rgba(15, 23, 42, 0.08); }
+    body:has(#cardModal.open) .main { margin-right: 520px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #cardModal > .modal { animation: none; }
+  }
+  body.az-hareket #cardModal > .modal { animation: none; }
+  body.az-hareket .sidebar { transition: none; }
+  @media print { .durum-cubugu { display: none !important; } }
 </style>
 </head>
 <body>
@@ -3846,6 +3939,18 @@
      Bir pano kartına tıklanınca açılır. Başlık, açıklama, etiket, sütun,
      görev durumu ve kapak resmi buradan düzenlenir. Değişiklikler anında kaydedilir.
      =================================================================== -->
+<!-- Durum çubuğu (yalnız bilgisayarda): kayıt durumu, kullanılan alan, çalışma alanı, bağlantı, kısayollar -->
+<footer class="durum-cubugu" id="durumCubugu" aria-label="Durum çubuğu">
+  <span class="dc-hucre" id="dcKayit"><span class="dc-nokta" aria-hidden="true"></span><span id="dcKayitYazi">Otomatik kayıt açık</span></span>
+  <span class="dc-ayrac" aria-hidden="true"></span>
+  <span class="dc-hucre" id="dcAlan" title="Notların bu tarayıcıda kapladığı yer"></span>
+  <span class="dc-ayrac" aria-hidden="true"></span>
+  <button class="dc-hucre" id="dcCalisma" type="button"><span id="dcCalismaIco" aria-hidden="true"></span><span id="dcCalismaAd">Kişisel</span></button>
+  <span class="dc-hucre" id="dcBag" title="Bağlantı yok: değişiklikler bu cihazda kalır, bağlantı gelince gönderilir" hidden><span class="dc-nokta" aria-hidden="true"></span>Çevrimdışı</span>
+  <span class="dc-bosluk"></span>
+  <button class="dc-hucre" id="dcKisayol" type="button" title="Klavye kısayolları (Ctrl+/ ya da ?)">Kısayollar <kbd>?</kbd></button>
+</footer>
+
 <div class="modal-overlay" id="cardModal">
   <div class="modal">
     <img class="modal-cover" id="modalCover" style="display:none" alt="Kapak">
@@ -5859,6 +5964,7 @@
       const cnt = items.filter(i => i.projectId === p.id).length; // öğe sayısı rozeti
       const late = items.filter(i => i.projectId === p.id && isLate(i)).length; // gecikmiş görev
       return '<div class="proj ' + (p.id===activeProject?'active':'') + '" data-id="' + p.id + '" tabindex="0" role="button"' + (p.id === activeProject ? ' aria-current="true"' : '') + '>' +
+        '<span class="proj-bas' + (late ? ' gec' : '') + '" aria-hidden="true">' + esc(projBas(p.name)) + '</span>' +
         '<span class="proj-name">' + esc(p.name) + '</span>' +
         '<span class="proj-right">' + projectPeopleHTML(p.id) + (late ? '<span class="proj-late" title="' + late + ' gecikmiş görev">' + late + '</span>' : '') + '<span class="proj-count">' + cnt + '</span>' +
         '<span class="proj-x" data-del="' + p.id + '" title="Projeyi sil" role="button" aria-label="Projeyi sil">&times;</span></span></div>';
@@ -5866,7 +5972,7 @@
 
     // Her proje satırına tıklama davranışı ekle
     el('projList').querySelectorAll('.proj').forEach(d => {
-      d.title = 'Çift tıkla: yeniden adlandır';
+      { const p = projects.find(x => x.id === d.dataset.id); d.title = (p ? p.name + ' · ' : '') + 'çift tıkla: yeniden adlandır'; }
       d.addEventListener('dblclick', e => { if (!e.target.dataset.del) renameProject(d.dataset.id); });
       // Klavye: Enter / boşluk = aç, F2 = yeniden adlandır, Delete = çöp kutusuna taşı
       d.addEventListener('keydown', async e => {
@@ -7518,6 +7624,13 @@
   function openCard(id) {
     const i = items.find(x => x.id === id);
     if (!i) return;
+    // Kart paneli açıkken başka karta geçiliyorsa önce açık olan kaydedilir (yoksa değişiklikleri kaybolurdu)
+    if (openCardId && openCardId !== id && el('cardModal').classList.contains('open')) {
+      const once = saveOpenCard();
+      openCardId = null;
+      once.finally(() => openCard(id));
+      return;
+    }
     openCardId = id;
     cardGhost = null;
     el('modalRemote').hidden = true; // ekip alanı: "başkası değiştirdi" uyarısı
@@ -7555,6 +7668,7 @@
     updateCardTeamUI(i);   // ekip: atananlar, yorumlar; geçmiş
 
     el('cardModal').classList.add('open');
+    try { kartIlk = kartAlanlari(); } catch (e) {}   // panelde değişiklik yapıldı mı diye bakmak için
   }
 
   /* Kart penceresinde açıklamanın önizlemesi (onay kutuları burada da tıklanır) */
@@ -24236,7 +24350,7 @@
   function closeDrawer(){ el('app').classList.remove('drawer-open'); updateMenuBtn(); }
   function updateMenuBtn() {
     const b = el('menuBtn'), phone = isPhoneWidth(), closed = document.body.classList.contains('side-closed');
-    const t = phone ? 'Projeler' : closed ? 'Soldaki bölümü göster' : 'Soldaki bölümü gizle';
+    const t = phone ? 'Projeler' : closed ? 'Soldaki bölümü genişlet' : 'Soldaki bölümü daralt';
     b.title = t;
     b.setAttribute('aria-label', t);
     b.setAttribute('aria-expanded', String(phone ? el('app').classList.contains('drawer-open') : !closed));
@@ -24548,7 +24662,7 @@
     ydListe = [
       // ---- Sorunlar (önce bakılır: "çalışmıyor, gelmiyor" gibi sorular buraya düşsün) ----
       { id: 'sorun', s: 'Bir sorun mu var?', k: 'sorun sorunu sorunlar problem hata bozuk bozuldu takildi donuyor acilmiyor',
-        c: 'Sık karşılaşılan sorunlar:<ul><li><b>Notlarım görünmüyor</b>: başka projede, açık bir aramada ya da ekip alanında olabilirsin.</li><li><b>Bildirim gelmiyor</b>: tarayıcı izni ve açık bir sekme gerekir.</li><li><b>Mikrofon çalışmıyor</b>: tarayıcının mikrofon izni ve doğru aygıt.</li><li><b>Değişiklik ekibe gitmiyor</b>: Ekip düğmesindeki noktanın rengine bak.</li><li><b>Şifremi unuttum</b>, <b>eski sürüm görünüyor</b>, <b>depo dolu</b>.</li></ul>Aşağıdan birini seç ya da sorunu kendi cümlenle yaz.',
+        c: 'Sık karşılaşılan sorunlar:<ul><li><b>Notlarım görünmüyor</b>: başka projede, açık bir aramada ya da ekip alanında olabilirsin.</li><li><b>Bildirim gelmiyor</b>: tarayıcı izni ve açık bir sekme gerekir.</li><li><b>Mikrofon çalışmıyor</b>: tarayıcının mikrofon izni ve doğru aygıt.</li><li><b>Değişiklik ekibe gitmiyor</b>: Paylaş düğmesindeki noktaya ve Paylaş penceresindeki Ekip satırının durumuna bak.</li><li><b>Şifremi unuttum</b>, <b>eski sürüm görünüyor</b>, <b>depo dolu</b>.</li></ul>Aşağıdan birini seç ya da sorunu kendi cümlenle yaz.',
         g: () => [], b: ['sorun-kayip', 'sorun-bildirim', 'sorun-mikrofon', 'sorun-esitleme', 'sifre-unuttum', 'sorun-surum'] },
       { id: 'sorun-kayip', s: 'Notlarım kayboldu, ne yapmalıyım?', k: 'kayboldu kayip gitti gorunmuyor goremiyorum bulamiyorum bosaldi notlarim gorevlerim yapmaliyim ucmus',
         c: 'Sırayla bak:<ul><li><b>Doğru projede misin?</b> Soldaki listeden (telefonda <b>☰</b>) öteki projelere bak; <b>Her yerde ara</b> bütün projelerde arar.</li><li><b>Arama ya da süzgeç açık mı?</b> Listenin üstündeki arama kutusunu temizle, öncelik süzgecini <b>Her öncelik</b> yap.</li><li><b>Ekip alanına mı geçtin?</b> Ekip penceresinde <b>Çalışma alanı → Kişisel → Aç</b>; kişisel notların orada.</li><li><b>Sildin mi?</b> <b>Çöp kutusu</b> silinenleri 30 gün tutar.</li><li><b>Daha eski bir hâl mi lazım?</b> <b>Otomatik yedekler</b> bu cihazdaki eski kopyalardan geri getirir.</li><li><b>Başka tarayıcı ya da cihaz mı?</b> Kişisel alan yalnız kaydedildiği tarayıcıdadır; öteki cihazda JSON yedeği indirip burada yükle.</li></ul>',
@@ -24779,13 +24893,13 @@
         c: 'Evet. <b>Dışa / İçe aktar → Telefona / bilgisayara yükle</b> ile uygulama gibi kurulur, internetsiz de açılır. iPhone\'da Safari\'de <b>Paylaş → Ana Ekrana Ekle</b> kullan. Düğme çıkmıyorsa uygulama zaten yüklü olabilir ya da tarayıcın desteklemiyordur: Chrome ya da Edge menüsündeki <b>Uygulamayı yükle</b> / <b>Ana ekrana ekle</b>\'yi dene.',
         g: () => (isInstalled() ? [] : [['Şimdi yükle', () => installApp()]]), b: ['internet', 'veri'] },
       { id: 'ekip', s: 'Ekiple nasıl birlikte çalışırım?', k: 'ekip takim birlikte ortak calisma calisirim calismak grup canli kullanici giris kaydol',
-        c: 'Üstteki <b>Ekip</b> düğmesine bas. Ekip alanı sunucuda çalışır: giriş yapınca projeleri ekibinle <b>aynı anda</b> düzenlersiniz, kimin çevrimiçi olduğunu görürsün. Hesabı olmayan biri ekipten aldığı <b>davet koduyla</b> hesap açar. Görevleri kişilere atar, yorumlarda <b>@kullanıcıadı</b> ile birinden bahsedersin. Bağlantı koparsa değişiklikler sıraya alınır, bağlantı gelince gönderilir. Ekip penceresindeki <b>Çalışma alanı</b> listesinden kişisel alanla ekipler arasında geçersin.',
+        c: 'Üstteki <b>Paylaş</b> düğmesinden <b>Ekip</b>\'i aç. Ekip alanı sunucuda çalışır: giriş yapınca projeleri ekibinle <b>aynı anda</b> düzenlersiniz, kimin çevrimiçi olduğunu görürsün. Hesabı olmayan biri ekipten aldığı <b>davet koduyla</b> hesap açar. Görevleri kişilere atar, yorumlarda <b>@kullanıcıadı</b> ile birinden bahsedersin. Bağlantı koparsa değişiklikler sıraya alınır, bağlantı gelince gönderilir. Ekip penceresindeki <b>Çalışma alanı</b> listesinden kişisel alanla ekipler arasında geçersin.',
         g: () => [['Ekip penceresi', () => openTeamPanel()]], b: ['ekip-kur', 'davet', 'roller', 'atama', 'sohbet'] },
       { id: 'sohbet', s: 'Sohbet alanı nedir?', k: 'sohbet sohbete mesaj mesajlas chat kanal kanallar discord sohbet_alani',
         c: 'Ekip alanına giriş yaptıysan ve bir sohbet alanın varsa (ya da kurabiliyorsan) üstte <b>Sohbet</b> düğmesi çıkar. Sohbet alanında yazılı ve <b>sesli kanallar</b> olur. Alanı sunucu yöneticisi açar; Yönetim\'den herkesin açmasına izin verebilir. Mesajlara tepki verir, yanıtlar, sabitlersin.',
         g: () => { const b = el('shBtn'); return b && !b.hidden ? [['Sohbeti aç', () => b.click()]] : [['Ekip penceresi', () => openTeamPanel()]]; }, b: ['sesli-kanal', 'sohbet-mesaj', 'ekip'] },
       { id: 'github', s: 'GitHub ile paylaş ne işe yarar?', k: 'github git depo repo esitle senkron nokta yesil sari mavi kirmizi',
-        c: '<b>GitHub</b> düğmesi projelerini kendi GitHub deponda saklar; başka cihazdan aynı depoya bağlanınca notların gelir. Düğmedeki nokta: <b>yeşil</b> = GitHub\'daki ile aynı, <b>sarı</b> = kaydedilmemiş değişiklik var, <b>mavi</b> = GitHub\'da daha yeni hâli var, <b>kırmızı</b> = ikisi birden.<br>Kurmak için bir GitHub deposu ve yalnız o depoya yazma izni olan bir <b>fine-grained anahtar</b> (github_pat_…) gerekir; pencere adım adım anlatır. Bir projeyi ilk kez <b>Kaydet</b>\'le elle gönderirsin, sonrası kendiliğinden kaydedilir. İki cihazda aynı anda değişiklik olursa hangisinin kalacağı sorulur.',
+        c: 'Üstteki <b>Paylaş</b> › <b>GitHub</b> projelerini kendi GitHub deponda saklar; başka cihazdan aynı depoya bağlanınca notların gelir. Paylaş düğmesindeki nokta: <b>sarı</b> = kaydedilmemiş değişiklik var, <b>mavi</b> = GitHub\'da daha yeni hâli var, <b>kırmızı</b> = sorun var; nokta yoksa her şey güncel. Paylaş penceresindeki GitHub satırı durumu yazıyla da söyler.<br>Kurmak için bir GitHub deposu ve yalnız o depoya yazma izni olan bir <b>fine-grained anahtar</b> (github_pat_…) gerekir; pencere adım adım anlatır. Bir projeyi ilk kez <b>Kaydet</b>\'le elle gönderirsin, sonrası kendiliğinden kaydedilir. İki cihazda aynı anda değişiklik olursa hangisinin kalacağı sorulur.',
         g: () => [['GitHub penceresi', () => el('ghBtn').click()]], b: ['yedek', 'ekip'] },
       { id: 'proje', s: 'Yeni proje nasıl açarım?', k: 'proje projeler projeyi sil klasor defter ayir yeniden adlandir isim adini proje_adi',
         c: 'Her proje ayrı bir defterdir (ör. her ders için bir proje). Bilgisayarda soldaki listeden, telefonda sol üstteki <b>☰</b> menüsünden projeler arasında geçersin; en alttaki kutuya ad yazıp <b>+</b> ile yeni proje açarsın. Projenin adını değiştirmek için üstteki proje adına dokun; listede projenin yanındaki <b>Projeyi sil</b> düğmesi projeyi siler.',
@@ -24805,6 +24919,9 @@
       { id: 'sekmeler', s: 'Sekmelerin sırasını değiştirebilir miyim?', k: 'sekme sekmeler sekmeyi sekmelerin sira sirasi sirasini siralama gizle gizlemek gizli acilis acilis_sayfasi baslangic baslangic_sayfasi sekme_sirasi sekmeyi_gizle kullanmiyorum',
         c: 'Evet. <b>Görünüm ayarları › Görünüm sekmeleri</b>nde Liste, Pano, Şema, Akış ve Takvim\'i <b>⋮⋮</b> tutamağıyla sürükle ya da <b>↑ ↓</b> düğmeleriyle taşı; kullanmadığının <b>Göster</b> kutusunu kaldırırsan sekmesi gizlenir (en az biri açık kalır). <b>Açılış sayfası</b>yla uygulamanın hangi görünümle açılacağını seçersin. <b>1–5</b> tuşları görünen sekmeleri soldan sağa açar; telefonda alt çubuk aynı sırayı izler.',
         g: () => [['Sekmeleri düzenle', () => gorAc('sekmeler')]], b: ['moduller', 'tema', 'kisayol'] },
+      { id: 'kabuk', s: 'Alttaki çubuk ve daralan sol bölüm ne işe yarar?', k: 'durum cubugu cubuk alttaki alt_cubuk durum_cubugu kayit_durumu kullanilan_alan kac_mb sol_bolum soldaki_bolum kenar_cubugu daralt daraltmak daralan genislet simge simgeler bas_harf ray kart_paneli sag_panel sagdan kart_sagda kart_sagdan paylas_dugmesi github_dugmesi ekip_dugmesi dugmesi_nerede dugmesi_kayboldu kayboldu nerede_gitti',
+        c: 'Bilgisayarda en altta <b>durum çubuğu</b> var: kayıt durumu, notların kapladığı yer, açık çalışma alanı (Kişisel ya da ekip; basınca Ekip penceresi) ve <b>Kısayollar</b>. Sol üstteki <b>☰</b> soldaki bölümü <b>simgelere daraltır</b>: projeler baş harfleriyle kalır, üstüne gelince adı görünür; yeniden basınca genişler. Bir karta basınca ayrıntısı <b>sağdan açılır</b>; geniş ekranda liste yanında açık kalır, sayfada başka bir yere basınca kaydedilip kapanır. <b>GitHub</b> ve <b>Ekip</b> üstteki <b>Paylaş</b> düğmesinde.',
+        g: () => [['Kısayollar', () => openKbd()], ['Paylaş', () => el('paylasBtn').click()]], b: ['kisayol', 'ekip', 'github'] },
       { id: 'moduller', s: 'Kullanmadığım bölümleri kapatabilir miyim?', k: 'modul moduller modulu modulleri modulunu bolum bolumler bolumleri bolumu kapat kapatmak kapatabilir kapatirim kapatma sade sadelestir sadelestirmek sadelesir profil profili profiller ogrenci ogretmen gelistirici kalabalik karisik ozellikleri_kapat bolumleri_kapat profil_linki modulleri_ac konsolunu_kapatmak kapatmak_istiyorum modulu_kapat',
         c: 'Evet. <b>Modüller</b> penceresinde (telefonda <b>⋯ › Modüller</b>, bilgisayarda palet simgesinin altında ya da komut paletinde <b>Modüller</b>) Pano, Takvim, ders programı, not ortalaması, Şema, SQL konsolu ve Akış\'ı tek tek açıp kapatırsın; kapalı bölümün sekmesi, menüleri ve düğmeleri gizlenir. Kapatmak veriyi <b>silmez</b>: açınca her şey yerinde.<br>Hazır <b>profiller</b> (Sade, Öğrenci, Bilgisayar öğrencisi, Öğretmen, Geliştirici, Hepsi) birkaçını birden ayarlar. <b>Ekip</b> ve <b>GitHub</b> internete veri gönderdiği için açarken ne gönderildiğini söyler; ekipteyken ya da GitHub bağlıyken kapanmaz. <b>Profil linkini kopyala</b> ile aynı modülleri başkasına (ör. öğretmen sınıfına) gönderirsin; linki açan, neyin açılacağını görüp onaylar.',
         g: () => [['Modüller', () => modAc()]], b: ['sekmeler', 'tema', 'ekip'] },
@@ -24916,6 +25033,8 @@
     { const r = modYdUyar(g, c, eylem); c = r.c; eylem = r.eylem; }   // konu kapalı bir modülü anlatıyorsa
     if (matchMedia('(max-width: 760px)').matches && /<b>(Ekip|Sohbet|GitHub[^<]*|Görünüm[^<]*)<\/b>|Dışa \/ İçe aktar/.test(c))
       c += '<br><small>Telefonda <b>GitHub</b>, <b>Ekip</b> ve <b>Sohbet</b> üstteki <b>Paylaş</b> düğmesinde; <b>Yardım</b>, <b>Görünüm</b> ve <b>Dışa / İçe aktar</b> <b>⋯</b> menüsünde.</small>';
+    else if (!matchMedia('(max-width: 760px)').matches && /<b>(Ekip|GitHub)<\/b>/.test(c) && !/<b>Paylaş<\/b>/.test(c))
+      c += '<br><small><b>GitHub</b> ve <b>Ekip</b> üstteki <b>Paylaş</b> düğmesinde.</small>';
     ydMesaj('yd', c, eylem);
     ydOneriler(g.b && g.b.length ? g.b : null);
   }
@@ -25007,6 +25126,7 @@
     dahaKapat(); closeExportMenu(); closeThemeMenu();
     pdDurumYaz();
     el('paylasModal').classList.add('open');
+    try { pdKonumla(); } catch (e) {}
     const ilk = el('paylasModal').querySelector('.pd-satir:not([hidden])');
     if (ilk) ilk.focus();
   }
@@ -26564,7 +26684,7 @@
       const id = k.slice(5), m = modBul(id);
       modKapaliSet.delete(id); modOnay = ''; modProfil = modProfilBul(); modKaydet();
       modCiz('[data-m="mod-' + id + '"]');
-      showSnack(m.ad + ' açıldı: ' + (matchMedia('(max-width: 760px)').matches ? 'Paylaş' : 'üstteki ' + m.ad) + ' düğmesinden başla.', null, null, 'tamam');
+      showSnack(m.ad + ' açıldı: ' + 'üstteki Paylaş düğmesinden başla.', null, null, 'tamam');
     } else if (k.indexOf('vazgec-') === 0) { const id = k.slice(7); modOnay = ''; modCiz('[data-m="mod-' + id + '"]'); modDuyur('Vazgeçildi; ' + modBul(id).ad + ' kapalı'); }
     else if (k === 'link-ac') {
       const once = modDurum(), yeni = modLinkGelen.ac.filter(id => !modAcik(id));
@@ -26587,6 +26707,150 @@
   el('modModal').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'modLinkGir') { e.preventDefault(); const b = el('modGovde').querySelector('[data-m="ilk-link-uygula"]'); if (b) b.click(); } });
   el('gorAyarlar').addEventListener('click', e => { if (e.target.closest('[data-mod-ac]')) { gorKapat(); modAc(); } });
   try { modLinkOku(); modOku(); modUygula(); } catch (e) {}
+
+  /* ===================================================================
+     UYGULAMA KABUĞU (yol haritası aşama 1, dördüncü parça) — yalnız bilgisayarda (761 px ve üstü)
+     - Durum çubuğu: en altta kayıt durumu, kullanılan alan, çalışma alanı, bağlantı, Kısayollar.
+       Eski "Otomatik kayıt açık…" satırı (#status) yerinde kalır; bilgisayarda gizlenir, yazısı buraya kısaltılarak taşınır.
+     - Paylaş: GitHub, Ekip ve Sohbet bilgisayarda da tek "Paylaş" düğmesinde; pencere düğmenin altında açılır.
+     - Sol bölüm: ☰ artık gizlemez, simgelere daraltır (projeler baş harfleriyle).
+     - Kart: ayrıntısı sağdan açılır; 1440 px ve üstünde liste yanında açık kalır. Sayfada başka bir yere
+       basınca önce kaydedilip kapanır, sonra basılan şey çalışır (açık kart ile sayfa birbirinin üstüne yazmasın).
+     =================================================================== */
+  function dcKayitYaz() {
+    const s = el('status'), bar = el('durumCubugu');
+    if (!s || !bar) return;
+    const t = (s.textContent || '').trim();
+    const uyari = /^⚠|KAYDEDİLEMEDİ|Kalıcı kayıt kullanılamıyor|Eşitleme sorunu|hata/i.test(t);
+    let k = t.replace(/\s*\(Kullanılan alan: [\d.,]+ MB\)\s*$/, '')
+      .replace('Otomatik kayıt açık — notların bu cihaza kaydediliyor.', 'Otomatik kayıt açık · bu cihazda')
+      .replace('Kalıcı kayıt kullanılamıyor (örn. gizli mod) — değişiklikler yalnızca bu oturumda tutulur.', 'Kalıcı kayıt yok: yalnız bu oturumda');
+    if (!k) k = 'Otomatik kayıt açık';
+    el('dcKayitYazi').textContent = k;
+    el('dcKayit').title = t || k;
+    bar.dataset.kayit = uyari ? 'uyari' : '';
+    let mb = 0;
+    try { mb = storageUsedMB(); } catch (e) {}
+    el('dcAlan').textContent = mb.toFixed(1).replace('.', ',') + ' MB';
+  }
+  function dcCalismaYaz() {
+    const ad = (el('wsName').textContent || '').trim() || 'Kişisel', alt = (el('wsSub').textContent || '').trim();
+    el('dcCalismaAd').textContent = ad;
+    el('dcCalismaIco').innerHTML = el('wsIco').innerHTML;
+    const b = el('dcCalisma');
+    b.title = 'Çalışma alanı: ' + ad + (alt ? ' · ' + alt : '');
+  }
+  function dcBagYaz() {
+    const yok = navigator.onLine === false;
+    el('dcBag').hidden = !yok;
+  }
+  function pdKonumla() {
+    const m = el('paylasModal').querySelector('.modal');
+    if (matchMedia('(max-width: 760px)').matches) { m.style.removeProperty('--pd-ust'); m.style.removeProperty('--pd-sag'); return; }
+    const r = el('paylasBtn').getBoundingClientRect();
+    m.style.setProperty('--pd-ust', Math.round(r.bottom + 6) + 'px');
+    m.style.setProperty('--pd-sag', Math.max(8, Math.round(innerWidth - r.right)) + 'px');
+  }
+  function projBas(ad) {
+    const s = String(ad || '').trim().split(/\s+/).filter(Boolean);
+    if (!s.length) return '•';
+    return (Array.from(s[0])[0] + (s[1] ? Array.from(s[1])[0] : '')).toLocaleUpperCase('tr');
+  }
+  const kartGenis = () => matchMedia('(min-width: 1440px)').matches;
+  /* Geniş ekranda kart paneli açıkken sayfaya basılınca: kartı hemen kaydet ve kapat.
+     saveOpenCard alanları beklemeden okur; böylece basılan şey (ör. başka kart, onay kutusu) güncel hâli görür. */
+  function kartHemenKapat() {
+    if (cardGhost) { closeCard(); return; }   // nadir: başkasının sildiği kart geri getiriliyor, beklemek gerekir
+    try { if (dict && dict.ta === el('modalDesc')) dictStop(); } catch (e) {}
+    saveOpenCard();
+    el('cardModal').classList.remove('open');
+    openCardId = null; kartIlk = null;
+  }
+  function kartKaydetmedenKapat() {
+    try { if (dict && dict.ta === el('modalDesc')) dictStop(); } catch (e) {}
+    el('cardModal').classList.remove('open');
+    openCardId = null; kartIlk = null;
+  }
+  /* Kart açıldığındaki alanlar: panelde değişiklik yapıldı mı? (yapılmadıysa kapatırken kaydetmeye gerek yok) */
+  let kartIlk = null;
+  function kartAlanlari() {
+    const v = id => { const x = el(id); return !x ? '' : x.type === 'checkbox' ? x.checked : x.value; };
+    let asg = null;
+    try { asg = modalAsg; } catch (e) {}
+    return JSON.stringify([v('modalTitle'), v('modalDesc'), v('modalTags'), v('modalType'), v('modalCheck'), v('modalDue'), v('modalTime'),
+      v('modalDur'), v('modalRepeat'), v('modalPrio'), v('modalColumn'), modalSubs, modalHat, asg]);
+  }
+  function kartDegisti() {
+    if (kartIlk === null) return true;
+    try { return kartAlanlari() !== kartIlk; } catch (e) { return true; }
+  }
+  try {
+    new MutationObserver(dcKayitYaz).observe(el('status'), { childList: true, characterData: true, subtree: true });
+    const g = new MutationObserver(dcCalismaYaz);
+    for (const id of ['wsName', 'wsSub', 'wsIco']) g.observe(el(id), { childList: true, characterData: true, subtree: true });
+    addEventListener('online', dcBagYaz);
+    addEventListener('offline', dcBagYaz);
+    dcKayitYaz(); dcCalismaYaz(); dcBagYaz();
+    el('dcKisayol').addEventListener('click', () => openKbd());
+    el('dcCalisma').addEventListener('click', () => {
+      if (modAcik('ekip')) openTeamPanel(); else modAc('ekip');
+    });
+    addEventListener('resize', () => { if (el('paylasModal').classList.contains('open')) pdKonumla(); });
+    // Daraltılmış sol bölümde "+": önce bölümü genişletir, yeni proje kutusuna götürür
+    el('addProj').addEventListener('click', e => {
+      if (!document.body.classList.contains('side-closed') || matchMedia('(max-width: 760px)').matches) return;
+      e.stopImmediatePropagation(); e.preventDefault();
+      toggleSide();
+      setTimeout(() => el('newProj').focus(), 260);
+    }, true);
+    /* Basılan yer bir kart, onay kutusu ya da düğmeyse tıklama yerine ulaşmalı.
+       Panelde değişiklik yoksa: kaydetmeden kapanır, tıklama olduğu gibi gider.
+       Değişiklik varsa: tıklama bekletilir, kart kaydedilir (liste yeniden çizilir), panel kapanır ve tıklama
+       aynı yerdeki (yeni çizilmiş) öğeye yeniden iletilir. Böylece açık kart ile sayfa birbirinin üstüne yazmaz.
+       Sürükleme ya da metin seçme başlarsa (5 px) panel hemen kapanır; sürüklenen kartı panel geri almaz. */
+    let kartBas = null;
+    const kartBasBitir = () => {
+      if (!kartBas) return;
+      kartBas = null;
+      if (kartDegisti()) kartHemenKapat(); else kartKaydetmedenKapat();
+    };
+    document.addEventListener('pointerdown', e => {
+      kartBas = null;
+      if (!openCardId || !kartGenis() || !el('cardModal').classList.contains('open')) return;
+      const t = e.target;
+      if (!t || !t.closest || !t.closest('#app')) return;
+      if (document.querySelector('.modal-overlay.open:not(#cardModal)')) return;
+      if (t.classList.contains('main') && e.offsetX >= t.clientWidth) return;   // kaydırma çubuğu
+      kartBas = { x: e.clientX, y: e.clientY };
+    }, true);
+    document.addEventListener('pointermove', e => {
+      if (kartBas && Math.hypot(e.clientX - kartBas.x, e.clientY - kartBas.y) > 5) kartBasBitir();
+    }, true);
+    document.addEventListener('dragstart', kartBasBitir, true);
+    document.addEventListener('click', e => {
+      if (!kartBas) return;
+      kartBas = null;
+      if (!kartDegisti()) { kartKaydetmedenKapat(); return; }   // tıklama olduğu gibi devam eder
+      if (cardGhost) { closeCard(); return; }
+      e.preventDefault(); e.stopImmediatePropagation();
+      const x = e.clientX, y = e.clientY;
+      (async () => {
+        try { if (dict && dict.ta === el('modalDesc')) dictStop(); } catch (er) {}
+        try { await saveOpenCard(); } catch (er) {}
+        const hedef = document.elementFromPoint(x, y);          // panel açıkken: yerleşim aynı, öğe yeni çizilmiş hâli
+        el('cardModal').classList.remove('open');
+        openCardId = null; kartIlk = null;
+        if (!hedef || !el('app').contains(hedef)) return;
+        hedef.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y }));
+        if (hedef.matches('input:not([type="checkbox"]):not([type="radio"]), textarea, select')) hedef.focus();
+      })();
+    }, true);
+    document.addEventListener('pointerup', () => { if (kartBas) setTimeout(kartBasBitir, 0); }, true);
+    // Şema ve Akış tuvalleri panel açılıp kapanınca yeni genişliğe göre ölçülsün
+    new MutationObserver(() => {
+      if (kartGenis() && /\bview-(schema|flow)\b/.test(document.body.className)) setTimeout(() => dispatchEvent(new Event('resize')), 30);
+    }).observe(el('cardModal'), { attributes: true, attributeFilter: ['class'] });
+  } catch (e) {}
 
 
   /* ===================================================================
@@ -27592,6 +27856,11 @@ service cloud.firestore {
      paletinde ("Yenilikler") ve telefonda ⋯ menüsünde durur. İlk kez açan biri (cihazda bu sitenin kaydı yok) görmez,
      onun yerine karşılama kartını görür. Yeni sürüm çıkınca listenin en üstüne bir kayıt eklenir. */
   const YENILIKLER = [
+    { id: '2026-12-11-kabuk', tarih: '11 Aralık 2026 · Uygulama kabuğu', maddeler: [
+      ['yeni', 'Durum çubuğu', 'Bilgisayarda en altta: kayıt durumu, kullanılan alan, çalışma alanı ve Kısayollar.'],
+      ['yeni', 'Kart sağdan açılır', 'Ayrıntı penceresi sağda panel oldu; geniş ekranda liste yanında açık kalır. Başka yere basınca kaydedilip kapanır.'],
+      ['iyi', 'Daha sade üst çubuk', 'GitHub ve Ekip bilgisayarda da Paylaş düğmesinde. ☰ soldaki bölümü gizlemek yerine simgelere daraltır.']
+    ] },
     { id: '2026-12-10-moduller', tarih: '10 Aralık 2026 · Modüller', maddeler: [
       ['yeni', 'Modüller', 'Kullanmadığın bölümleri kapat: Pano, Takvim, ders programı, not ortalaması, Şema, SQL konsolu, Akış, Ekip, GitHub. Sekmeler, menüler ve düğmeler sadeleşir; kapatmak veriyi silmez. Telefonda ⋯ › Modüller, bilgisayarda palet simgesinin altında.'],
       ['yeni', 'Hazır profiller', 'Sade, Öğrenci, Bilgisayar öğrencisi, Öğretmen, Geliştirici: birkaç modülü birden ayarlar. Profil linkiyle aynı ayarı başkasına gönderirsin.'],
