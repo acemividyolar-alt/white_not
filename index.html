@@ -3240,6 +3240,83 @@
     .gor-vurgu { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .gor-bolum[data-bolum="yogunluk"], .gor-bolum[data-bolum="kisayol"], .gor-alt-not { display: none; }   /* telefonda hep rahat; kısayol için klavye gerekir */
   }
+
+  /* ---------- Modüller penceresi; kapalı modüllerin düğmeleri ---------- */
+  body.mk-konsol #erConsoleBtn, body.mk-dersprog #calModeTT, body.mk-notort [data-tt="notlar"],
+  body.mk-ekip #teamBtn, body.mk-ekip #wsChip, body.mk-ekip [data-pd="ekip"],
+  body.mk-github #ghBtn, body.mk-github [data-pd="github"], body.mk-ekip.mk-github #paylasBtn { display: none !important; }
+  .mod-modal { max-width: 660px; }
+  .mod-profil-satir { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin: 0 0 0.9rem; font-size: 0.875rem; font-weight: 600; }
+  .mod-profil-satir select {
+    height: var(--ctl-h); min-width: 12rem; padding: 0 0.5rem; border: 1px solid var(--line-2); border-radius: var(--r);
+    background: var(--paper); color: var(--ink); font: inherit; font-weight: 500; cursor: pointer;
+  }
+  .mod-profil-satir .modal-btn { margin-left: auto; }
+  .mod-link-goster {
+    flex-basis: 100%; height: var(--ctl-h); padding: 0 0.6rem; border: 1px solid var(--line-2); border-radius: var(--r);
+    background: var(--paper-2); color: var(--ink); font: inherit; font-weight: 400;
+  }
+  .mod-bb { display: flex; align-items: baseline; gap: 0.5rem; }
+  .mod-bb small { font-size: 0.74rem; font-weight: 500; color: var(--muted); }
+  .mod-cekirdek { display: flex; justify-content: space-between; align-items: baseline; gap: 0.4rem 0.8rem; flex-wrap: wrap; font-size: 0.85rem; color: var(--ink-2); }
+  .mod-cekirdek small { font-size: 0.76rem; color: var(--muted); }
+  .mod-satir { padding: 0.55rem 0.5rem; margin: 0 -0.5rem; border-radius: var(--r); }
+  .mod-satir + .mod-satir { border-top: 1px dashed var(--line); }
+  .mod-satir.vurgu { background: var(--accent-soft); border-top-color: transparent; }
+  .mod-anahtar { display: flex; align-items: flex-start; gap: 0.7rem; cursor: pointer; }
+  .mod-anahtar:has(input:disabled) { cursor: default; }
+  .mod-anahtar input {
+    appearance: none; -webkit-appearance: none; flex-shrink: 0; position: relative; width: 36px; height: 22px; margin: 0; border-radius: 999px;
+    border: 1.5px solid var(--muted); background: var(--paper-2); cursor: pointer; transition: background-color .15s, border-color .15s;
+  }
+  .mod-anahtar input::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: var(--muted); transition: transform .15s;
+  }
+  .mod-anahtar input:checked { background: var(--accent); border-color: var(--accent); }
+  .mod-anahtar input:checked::after { transform: translateX(14px); background: var(--on-accent); }
+  .mod-anahtar input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .mod-anahtar input:disabled { opacity: 0.6; cursor: default; }
+  body.az-hareket .mod-anahtar input, body.az-hareket .mod-anahtar input::after { transition: none; }
+  .mod-ad { min-width: 0; padding-top: 1px; }
+  .mod-ad b { display: block; font-size: 0.875rem; font-weight: 650; }
+  .mod-ad small { display: block; font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
+  .mod-not { margin: 0.3rem 0 0 calc(36px + 0.7rem); font-size: 0.76rem; color: var(--muted); line-height: 1.4; }
+  .mod-onay, .mod-serit { padding: 0.75rem 0.85rem; border: 1px solid var(--accent); border-radius: var(--r); background: var(--accent-soft); font-size: 0.84rem; line-height: 1.5; }
+  .mod-onay { margin: 0.55rem 0 0.1rem calc(36px + 0.7rem); }
+  .mod-serit { margin: 0 0 0.9rem; }
+  .mod-onay p, .mod-serit p { margin: 0 0 0.6rem; }
+  .mod-onay div, .mod-serit div { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .mod-sag { display: flex; gap: 0.5rem; margin-left: auto; flex-wrap: wrap; }
+  .mod-bag { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+  .mod-profiller { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
+  .mod-kart {
+    position: relative; display: flex; flex-direction: column; gap: 0.2rem; min-height: 6.2rem; padding: 0.75rem 0.8rem;
+    border: 1px solid var(--line-2); border-radius: var(--r); background: var(--paper); cursor: pointer;
+  }
+  .mod-kart input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+  .mod-kart:hover { border-color: var(--muted); }
+  .mod-kart b { font-size: 0.9rem; font-weight: 680; }
+  .mod-kart small { flex: 1; font-size: 0.77rem; color: var(--muted); line-height: 1.4; }
+  .mod-kart em { font-style: normal; font-size: 0.74rem; font-weight: 650; color: var(--ink-2); }
+  .mod-kart:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
+  .mod-kart:has(input:checked) small { color: var(--ink-2); }
+  .mod-kart:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .mod-acilacak { margin-top: 1rem; font-size: 0.84rem; }
+  .mod-cipler { display: flex; flex-wrap: wrap; gap: 0.35rem; list-style: none; margin: 0.45rem 0 0; padding: 0; }
+  .mod-cipler li { padding: 0.2rem 0.6rem; border-radius: 999px; border: 1px solid var(--line-2); background: var(--paper-2); font-size: 0.78rem; }
+  .mod-link-kutu { margin-top: 0.9rem; font-size: 0.84rem; font-weight: 600; }
+  .mod-link-kutu > div { display: flex; gap: 0.5rem; margin-top: 0.35rem; }
+  .mod-link-kutu input {
+    flex: 1; min-width: 0; height: var(--ctl-h); padding: 0 0.6rem; border: 1px solid var(--line-2); border-radius: var(--r);
+    background: var(--paper); color: var(--ink); font: inherit; font-weight: 400;
+  }
+  .mod-hata { margin: 0.4rem 0 0; color: var(--danger); font-weight: 500; font-size: 0.8rem; }
+  .yd-mod { margin: 0 0 0.55rem; padding: 0.45rem 0.6rem; border-radius: var(--r); background: var(--accent-soft); font-size: 0.85rem; }
+  @media (max-width: 760px) {
+    .mod-profiller { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .mod-kart { min-height: 0; }
+    .mod-profil-satir .modal-btn { margin-left: 0; }
+  }
 </style>
 </head>
 <body>
@@ -3256,6 +3333,7 @@
       if (get('yogunluk') === 'sikisik') b.classList.add('sikisik');
       if (get('okuma') === 'acik') b.classList.add('okuma');
       if (get('hareket') === 'az') b.classList.add('az-hareket');
+      var mo = get('moduller'); if (mo) { try { (JSON.parse(mo).kapali || []).forEach(function (k) { if (/^[a-z]+$/.test(k)) b.classList.add('mk-' + k); }); } catch (e) {} }   // Modüller
       if (['light', 'sepia', 'dark', 'black', 'chalk'].indexOf(t) < 0)
         t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       if (t === 'dark' || t === 'black' || t === 'chalk') b.classList.add('dark');
@@ -3347,6 +3425,7 @@
             <div class="menu daha-menu" id="dahaMenu" role="menu" aria-label="Daha fazla">
               <button type="button" role="menuitem" data-daha="yardim"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M6.25 6.2a1.8 1.8 0 0 1 3.5.55c0 1.25-1.75 1.5-1.75 2.75"/><path d="M8 11.55v.05"/></svg>Yardım</button>
               <button type="button" role="menuitem" data-daha="gorunum"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8a6.2 6.2 0 1 0 0 12.4c.95 0 1.45-.75 1.1-1.55-.35-.8.2-1.6 1.1-1.6h1.6a2.4 2.4 0 0 0 2.4-2.4C14.2 4.85 11.4 1.8 8 1.8z"/><circle cx="4.9" cy="7.4" r=".85" fill="currentColor" stroke="none"/><circle cx="7.3" cy="4.7" r=".85" fill="currentColor" stroke="none"/><circle cx="10.5" cy="5.4" r=".85" fill="currentColor" stroke="none"/></svg>Görünüm ve tema</button>
+              <button type="button" role="menuitem" data-daha="moduller"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><path d="M11.5 9.2v4.6M9.2 11.5h4.6"/></svg>Modüller</button>
               <button type="button" role="menuitem" data-daha="aktar"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5v9.5M2.5 9.5 5 12l2.5-2.5M11 13.5V4M8.5 6.5 11 4l2.5 2.5"/></svg>Dışa / İçe aktar</button>
               <button type="button" role="menuitem" data-daha="yenilik"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8l1.7 3.7 4 .4-3 2.7.9 3.9L8 10.5l-3.6 2 .9-3.9-3-2.7 4-.4z"/></svg>Yenilikler<span class="yen-rozet" hidden>yeni</span></button>
             </div>
@@ -4399,6 +4478,21 @@
         <span class="gor-alt-not" id="gorAltNot"></span>
         <button class="modal-btn primary" id="gorTamam" type="button">Tamam</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modüller: bölümleri aç / kapat, hazır profiller; yeni kullanıcıya ilk açılışta profil seçimi -->
+<div class="modal-overlay" id="modModal" role="dialog" aria-modal="true" aria-labelledby="modBaslik">
+  <div class="modal mod-modal">
+    <div class="modal-head">
+      <div class="modal-heading" id="modBaslik">Modüller</div>
+      <button class="modal-close" id="modKapat" aria-label="Kapat">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div id="modGovde"></div>
+      <div class="sr-only" id="modDurum" role="status" aria-live="polite"></div>
+      <div class="modal-actions" id="modAlt"></div>
     </div>
   </div>
 </div>
@@ -5539,7 +5633,7 @@
       add('Ekip: Senden bahsedenler', () => openActivity('ment'), '', 'yorum bahsetme mention');
       if (cloud.prov === 'srv') add('Ekip: Etkinlik geçmişi', () => openActivity('act'), '', 'kim değiştirdi kayıt günlük');
     }
-    return C;
+    return modPaletSuz(C);
   }
   function gsSearch(q) {
     if (/^\s*>/.test(q)) {   // komut paleti
@@ -24390,11 +24484,12 @@
     if (v === 'list') {
       // Telefonda kısa hâl: tek cümle ve beş görünüm düğmesi (açıklamalar her sekmenin kendi şeridinde var)
       const kisa = matchMedia('(max-width: 760px)').matches;
-      govde = (kisa ? '<b>White Note\'a hoş geldin!</b> Her şey bu cihaza kendiliğinden kaydedilir. Beş görünümden birine dokun:'
-        : '<b>White Note\'a hoş geldin!</b> Notların, görevlerin, veritabanı şemaların ve akış şemaların tek yerde; yazdığın her şey bu cihaza kendiliğinden kaydedilir. Beş görünüm var, birine dokunup bak:') +
+      govde = (kisa ? '<b>White Note\'a hoş geldin!</b> Her şey bu cihaza kendiliğinden kaydedilir. ' + modSayiAd(gorunenSekmeler().length) + ' görünümden birine dokun:'
+        : '<b>White Note\'a hoş geldin!</b> Notların, görevlerin, veritabanı şemaların ve akış şemaların tek yerde; yazdığın her şey bu cihaza kendiliğinden kaydedilir. ' + modSayiAd(gorunenSekmeler().length) + ' görünüm var, birine dokunup bak:') +
         '<div class="wn-ipucu-gorunumler' + (kisa ? ' kisa' : '') + '">' +
         [['list', 'Liste', 'Not ve görevler alt alta'], ['board', 'Pano', 'Görevleri sütunlarda sürükle'], ['schema', 'Şema', 'SQL tabloları ve ilişkileri'],
           ['flow', 'Akış', 'Algoritma / akış şeması'], ['calendar', 'Takvim', 'Son tarihler, ders programı']]
+          .filter(([g]) => gorunenSekmeler().includes(g)).sort((x, y) => gorSira.indexOf(x[0]) - gorSira.indexOf(y[0]))
           .map(([g, b, a]) => '<button type="button" data-ip="git" data-v="' + g + '"><b>' + b + '</b>' + (kisa ? '' : '<span>' + a + '</span>') + '</button>').join('') +
         '</div>';
     } else govde = metin[v];
@@ -24709,7 +24804,10 @@
         g: () => [['Görünüm ayarları', () => gorAc()], ['Palet menüsü', () => el('themeBtn').click()]], b: ['sekmeler', 'simgeler'] },
       { id: 'sekmeler', s: 'Sekmelerin sırasını değiştirebilir miyim?', k: 'sekme sekmeler sekmeyi sekmelerin sira sirasi sirasini siralama gizle gizlemek gizli acilis acilis_sayfasi baslangic baslangic_sayfasi sekme_sirasi sekmeyi_gizle kullanmiyorum',
         c: 'Evet. <b>Görünüm ayarları › Görünüm sekmeleri</b>nde Liste, Pano, Şema, Akış ve Takvim\'i <b>⋮⋮</b> tutamağıyla sürükle ya da <b>↑ ↓</b> düğmeleriyle taşı; kullanmadığının <b>Göster</b> kutusunu kaldırırsan sekmesi gizlenir (en az biri açık kalır). <b>Açılış sayfası</b>yla uygulamanın hangi görünümle açılacağını seçersin. <b>1–5</b> tuşları görünen sekmeleri soldan sağa açar; telefonda alt çubuk aynı sırayı izler.',
-        g: () => [['Sekmeleri düzenle', () => gorAc('sekmeler')]], b: ['tema', 'kisayol'] },
+        g: () => [['Sekmeleri düzenle', () => gorAc('sekmeler')]], b: ['moduller', 'tema', 'kisayol'] },
+      { id: 'moduller', s: 'Kullanmadığım bölümleri kapatabilir miyim?', k: 'modul moduller modulu modulleri modulunu bolum bolumler bolumleri bolumu kapat kapatmak kapatabilir kapatirim kapatma sade sadelestir sadelestirmek sadelesir profil profili profiller ogrenci ogretmen gelistirici kalabalik karisik ozellikleri_kapat bolumleri_kapat profil_linki modulleri_ac konsolunu_kapatmak kapatmak_istiyorum modulu_kapat',
+        c: 'Evet. <b>Modüller</b> penceresinde (telefonda <b>⋯ › Modüller</b>, bilgisayarda palet simgesinin altında ya da komut paletinde <b>Modüller</b>) Pano, Takvim, ders programı, not ortalaması, Şema, SQL konsolu ve Akış\'ı tek tek açıp kapatırsın; kapalı bölümün sekmesi, menüleri ve düğmeleri gizlenir. Kapatmak veriyi <b>silmez</b>: açınca her şey yerinde.<br>Hazır <b>profiller</b> (Sade, Öğrenci, Bilgisayar öğrencisi, Öğretmen, Geliştirici, Hepsi) birkaçını birden ayarlar. <b>Ekip</b> ve <b>GitHub</b> internete veri gönderdiği için açarken ne gönderildiğini söyler; ekipteyken ya da GitHub bağlıyken kapanmaz. <b>Profil linkini kopyala</b> ile aynı modülleri başkasına (ör. öğretmen sınıfına) gönderirsin; linki açan, neyin açılacağını görüp onaylar.',
+        g: () => [['Modüller', () => modAc()]], b: ['sekmeler', 'tema', 'ekip'] },
       { id: 'simgeler', s: 'Üstteki simgeler ne?', k: 'simge simgeler ikon ikonlar dugme dugmeler ust ustteki bulut buyutec palet ok oklar menu',
         c: 'Soldan sağa:<ul><li><b>Bulut</b>: GitHub ile paylaş.</li><li><b>İki kişi</b>: Ekip (birlikte çalışma, giriş).</li><li><b>Büyüteç</b>: her yerde ara.</li><li><b>Soru işareti</b>: bu yardımcı.</li><li><b>Palet</b>: görünüm (tema, yazı boyutu).</li><li><b>Oklar</b>: dışa / içe aktar (PDF, yedek, uygulama olarak yükle).</li></ul>Sol üstteki <b>☰</b> projeleri açar.',
         g: () => [], b: ['github', 'ekip', 'yedek'] },
@@ -24815,6 +24913,7 @@
     try { eylem = g.g() || []; } catch (e) {}
     // Telefonda GitHub, Ekip, Sohbet "Paylaş"ta; Yardım, Görünüm, Dışa / İçe aktar "⋯" menüsünde
     let c = g.c;
+    { const r = modYdUyar(g, c, eylem); c = r.c; eylem = r.eylem; }   // konu kapalı bir modülü anlatıyorsa
     if (matchMedia('(max-width: 760px)').matches && /<b>(Ekip|Sohbet|GitHub[^<]*|Görünüm[^<]*)<\/b>|Dışa \/ İçe aktar/.test(c))
       c += '<br><small>Telefonda <b>GitHub</b>, <b>Ekip</b> ve <b>Sohbet</b> üstteki <b>Paylaş</b> düğmesinde; <b>Yardım</b>, <b>Görünüm</b> ve <b>Dışa / İçe aktar</b> <b>⋯</b> menüsünde.</small>';
     ydMesaj('yd', c, eylem);
@@ -24950,6 +25049,7 @@
     if (b.dataset.daha === 'yardim') ydAc();
     else if (b.dataset.daha === 'yenilik') yenilikAc();
     else if (b.dataset.daha === 'gorunum') gorAc();
+    else if (b.dataset.daha === 'moduller') modAc();
     else { closeThemeMenu(); openExportMenu(); const x = el('exportMenu').querySelector('button'); if (x) x.focus(); }
   });
   el('dahaMenu').addEventListener('keydown', e => {
@@ -25646,7 +25746,8 @@
       '<button type="button" class="hc-btn" role="menuitemcheckbox" aria-checked="' + hcOn() + '" data-hc>' +
         '<span class="th-sw" aria-hidden="true"><i style="background:#000"></i><i style="background:#fff"></i></span>' +
         '<span class="th-txt"><b>Yüksek karşıtlık</b><small>' + (hcPref == null ? 'Cihazın ayarına göre' : 'Soluk yazı ve çizgiler belirginleşir') + '</small></span>' + ICO_CHECK + '</button>' +
-      '<div class="sep"></div><button type="button" role="menuitem" class="th-tum" data-gor><span class="th-txt"><b>Tüm görünüm ayarları…</b><small>Vurgu rengi, yoğunluk, sekmeler, kısayollar</small></span></button>';
+      '<div class="sep"></div><button type="button" role="menuitem" class="th-tum" data-gor><span class="th-txt"><b>Tüm görünüm ayarları…</b><small>Vurgu rengi, yoğunluk, sekmeler, kısayollar</small></span></button>' +
+      '<button type="button" role="menuitem" class="th-tum" data-modac><span class="th-txt"><b>Modüller…</b><small>Kullanmadığın bölümleri kapat</small></span></button>';
   }
   function openThemeMenu() {
     closeExportMenu();
@@ -25668,6 +25769,7 @@
     if (fs) { e.stopPropagation(); setFontPref(fs.dataset.fs).then(() => { const x = el('themeMenu').querySelector('[data-fs="' + fontPref + '"]'); if (x) x.focus(); }); return; }
     if (e.target.closest('[data-hc]')) { e.stopPropagation(); setHcPref(!hcOn()).then(() => { const x = el('themeMenu').querySelector('[data-hc]'); if (x) x.focus(); }); return; }
     if (e.target.closest('[data-gor]')) { closeThemeMenu(); gorAc(); return; }
+    if (e.target.closest('[data-modac]')) { closeThemeMenu(); modAc(); return; }
     const b = e.target.closest('[data-theme-id]');
     if (!b) return;
     setThemePref(b.dataset.themeId);
@@ -25758,6 +25860,7 @@
     // Yalnız sıra değiştiyse taşı: düğmeyi yerinden oynatmak üstündeki klavye odağını düşürür
     if ([...nav.children].filter(x => x.tagName === 'BUTTON').map(x => x.id).join() !== istenen.join()) istenen.forEach(id => nav.appendChild(el(id)));
     gorSira.forEach(v => { el(GOR_DUGME[v]).hidden = gorGizli.has(v) && currentView !== v; });
+    try { modUygula(); } catch (e) {}
   }
   const gorunenSekmeler = () => gorSira.filter(v => !gorGizli.has(v));
   const acilisSec = () => { const a = localGet('pref:acilis'); return GOR_VARSAYILAN.includes(a) ? a : 'son'; };
@@ -25902,7 +26005,7 @@
     }).join('') + '</ol>' +
       '<label class="gor-satir"><span>Açılış sayfası</span><select id="gorAcilis"><option value="son">Son kaldığım yer</option>' +
       GOR_VARSAYILAN.map(v => '<option value="' + v + '"' + (acilisSec() === v ? ' selected' : '') + '>' + GOR_ADI[v] + '</option>').join('') + '</select></label>',
-      'Telefonda sekmeler ekranın altında aynı sırayla durur. 1–5 tuşları görünen sekmeleri soldan sağa açar. Gizlediğin görünüm komut paletinden açılırsa sekmesi o sırada görünür.');
+      'Telefonda sekmeler ekranın altında aynı sırayla durur. 1–5 tuşları görünen sekmeleri soldan sağa açar. Gizlediğin görünüm komut paletinden açılırsa sekmesi o sırada görünür. Bir bölümü menüleri ve düğmeleriyle birlikte kapatmak için <button type="button" class="mod-bag" data-mod-ac>Modüller</button>.');
     x += bolum('kisayol', 'Kısayollar', '<div id="gorKisayollar">' + kisayolSatirlari() + '</div>' +
       '<div class="gor-satir-sag"><button type="button" class="modal-btn" data-k="kis-varsayilan">Hepsini varsayılana döndür</button></div>',
       'Değiştir\'e bas, sonra yeni tuşlara bas. Esc vazgeçer, geri silme kısayolu kaldırır. 1–5, ? ve / sabit.');
@@ -26075,6 +26178,415 @@
     if (m.addEventListener) m.addEventListener('change', deg); else if (m.addListener) m.addListener(deg);
   }
   try { gorYukle(); } catch (e) {}
+
+  /* ---------- MODÜLLER (yol haritası aşama 1: Modüller panosu) ----------
+     Kullanılmayan bölümler kapatılır; sekmeler, menüler ve düğmeler sadeleşir. Kapatmak veriyi silmez, yalnız gizler.
+     Görünüm modülleri (Pano, Takvim, Şema, Akış) Görünüm ayarlarındaki "Göster" kutusuyla aynı ayardır (pref:gorunumler).
+     Öbürleri pref:moduller'de durur: { kapali: [...], profil }. Kayıt yoksa hepsi açık: eski kullanıcılar için değişen bir şey yok.
+     Ders programı Takvim'in, SQL konsolu Şema'nın içinde: onlar kapalıyken kapalı sayılır, açılınca onları da açar.
+     İnternete bağlananlar (Ekip, GitHub) açılırken ne gönderdiklerini söyleyip onay ister; ekipteyken ya da GitHub bağlıyken kapanmaz.
+     Yeni kullanıcı ilk açılışta profil seçer (Sade, Öğrenci, …). Profil linki (#moduller=…) aynı modülleri başka cihazda açar;
+     linkle yalnız bu cihazda kalan modüller gelir, internete bağlananlar hiçbir zaman linkle açılmaz. */
+  const MODULLER = [
+    { id: 'board', grup: 'plan', ad: 'Pano', aci: 'Pano\'yu', acik: 'Görevleri sütunlarda sürükle', gor: true },
+    { id: 'calendar', grup: 'plan', ad: 'Takvim', aci: 'Takvim\'i', acik: 'Tarihli görevler, hatırlatma, .ics aktarımı', gor: true },
+    { id: 'dersprog', grup: 'plan', ad: 'Ders programı', aci: 'Ders programını', acik: 'Takvim\'de haftalık ders tablosu ve derse bağlı ödevler', ust: 'calendar', kucuk: 'ders programı',
+      ustAcildi: 'Ders programı ve içinde durduğu Takvim açıldı.',
+      ustKapali: 'Takvim kapalı olduğu için kapalı; açarsan Takvim de açılır.' },
+    { id: 'notort', grup: 'plan', ad: 'Not ortalaması', aci: 'Not ortalamasını', acik: 'Vize, final, harf notu; dersi geçmek için finalden kaç gerekir' },
+    { id: 'schema', grup: 'studyo', ad: 'Şema', aci: 'Şema\'yı', acik: 'Veritabanı tabloları, ilişkiler, SQL çıktısı', gor: true },
+    { id: 'konsol', grup: 'studyo', ad: 'SQL konsolu', aci: 'SQL konsolunu', acik: 'Şemayı gerçek SQLite\'ta çalıştır, sorgu yaz', ust: 'schema',
+      ustAcildi: 'SQL konsolu ve bağlı olduğu Şema açıldı.',
+      ustKapali: 'Şema kapalı olduğu için kapalı; açarsan Şema da açılır.' },
+    { id: 'flow', grup: 'studyo', ad: 'Akış', aci: 'Akış\'ı', acik: 'Akış şeması çiz, adım adım çalıştır, koda çevir', gor: true },
+    { id: 'ekip', grup: 'net', ad: 'Ekip', aci: 'Ekip\'i', acik: 'Ekip kur ya da katıl: ortak notlar, sohbet ve sesli kanallar', net: true,
+      onay: 'Açınca üstte <b>Ekip</b> düğmesi görünür. Bir ekip kurduğunda ya da birine katıldığında o ekibin notları sunucuda tutulur ve üyelerle paylaşılır. Ekip kurmadıkça ya da katılmadıkça hiçbir şey gönderilmez.' },
+    { id: 'github', grup: 'net', ad: 'GitHub', aci: 'GitHub\'ı', acik: 'Notları kendi GitHub deponda sakla ve paylaş', net: true,
+      onay: 'Açınca üstte <b>GitHub</b> düğmesi görünür. Bağladığında notların senin GitHub deponda, senin anahtarınla saklanır; White Note sunucusuna gitmez. Bağlamadıkça hiçbir şey gönderilmez.' }
+  ];
+  const MOD_GRUP = [['plan', 'Planlama', ''], ['studyo', 'Stüdyo', ''], ['net', 'İnternete bağlananlar', 'açmak onay ister']];
+  const MOD_PROFIL = [
+    { id: 'sade', ad: 'Sade', acik: 'Notlar, görevler ve takvim.', ac: ['board', 'calendar'] },
+    { id: 'ogrenci', ad: 'Öğrenci', acik: 'Sade + ders programı ve not ortalaması.', ac: ['board', 'calendar', 'dersprog', 'notort'] },
+    { id: 'bilgisayar', ad: 'Bilgisayar öğrencisi', acik: 'Öğrenci + Şema, SQL konsolu ve Akış.', ac: ['board', 'calendar', 'dersprog', 'notort', 'schema', 'konsol', 'flow'] },
+    { id: 'ogretmen', ad: 'Öğretmen', acik: 'Ders programı, Şema ve Akış: ödev çıktısı, test senaryoları.', ac: ['board', 'calendar', 'dersprog', 'schema', 'flow'] },
+    { id: 'gelistirici', ad: 'Geliştirici', acik: 'Şema, SQL konsolu, Akış ve Pano. GitHub\'ı istersen açarsın.', ac: ['board', 'schema', 'konsol', 'flow'] },
+    { id: 'hepsi', ad: 'Hepsi', acik: 'Bu cihazda çalışan bütün modüller.', ac: ['board', 'calendar', 'dersprog', 'notort', 'schema', 'konsol', 'flow'] }
+  ];
+  // Yardımcı'nın konuları: kapalı bir modülü anlatıyorsa cevabın başında söylenir, düğmesi modülü açar
+  const MOD_KONU = {
+    pano: 'board', 'pano-sutun': 'board', 'pano-sablon': 'board',
+    takvim: 'calendar', ics: 'calendar', 'gun-plan': 'calendar', 'ders-prog': 'dersprog', 'not-ort': 'notort',
+    sema: 'schema', 'sema-tablo': 'schema', iliski: 'schema', 'sql-cikti': 'schema', 'sql-ice': 'schema', 'sema-uyari': 'schema', konsol: 'konsol',
+    akis: 'flow', 'akis-sekil': 'flow', yazim: 'flow', 'akis-duzen': 'flow', 'akis-coklu': 'flow', 'alt-program': 'flow', izleme: 'flow',
+    'akis-test': 'flow', gif: 'flow', algoritma: 'flow', kod: 'flow', calistir: 'flow',
+    ekip: 'ekip', 'ekip-kur': 'ekip', davet: 'ekip', roller: 'ekip', atama: 'ekip', yorum: 'ekip', yonetim: 'ekip', 'sesli-kanal': 'ekip',
+    'sohbet-mesaj': 'ekip', sohbet: 'ekip', 'sorun-esitleme': 'ekip', github: 'github'
+  };
+  // Komut paletinde kapalı modüle götüren komutlar (görünüm komutları gizli sekmeyi de açar, Görünüm ayarlarındaki gibi)
+  const MOD_KOMUT = [[/^Şema: SQL konsolu/, 'konsol'], [/^Takvim: Ders programı/, 'dersprog'], [/^Not ortalaması/, 'notort']];
+  const modBul = id => MODULLER.find(m => m.id === id);
+  let modKapaliSet = new Set(), modProfil = '', modLinkGelen = null, modOnay = '', modIlk = false, modIlkSecim = 'hepsi', modLinkKutu = false, modLinkHata = '';
+
+  function modOku() {
+    let o = null;
+    try { o = JSON.parse(localGet('pref:moduller') || 'null'); } catch (e) {}
+    const izin = MODULLER.filter(m => !m.gor).map(m => m.id);
+    modKapaliSet = new Set((o && Array.isArray(o.kapali) ? o.kapali : []).filter(x => izin.includes(x)));
+    modProfil = o && typeof o.profil === 'string' ? o.profil : '';
+  }
+  function modKaydet() {
+    localSet('pref:moduller', JSON.stringify({ kapali: [...modKapaliSet], profil: modProfil }));
+    modUygula();
+  }
+  // Kapatılamıyorsa nedeni
+  function modKilit(id) {
+    if (id === 'ekip') {
+      let takim = 0;
+      try { takim = knownTeams().length + (SRV.ok ? srvTeams().length : 0); } catch (e) {}
+      if (cloud.on || takim) return 'Ekiplerin var: Ekip penceresinden ayrılmadan kapanmaz.';
+    }
+    if (id === 'github' && gh.cfg) return 'GitHub bağlı: önce GitHub penceresinden bağlantıyı kaldır.';
+    return '';
+  }
+  function modAcik(id) {
+    const m = modBul(id);
+    if (!m) return true;
+    if (m.gor) return !gorGizli.has(id);
+    if (modKilit(id)) return true;
+    if (modKapaliSet.has(id)) return false;
+    return !m.ust || !gorGizli.has(m.ust);   // içinde durduğu görünüm kapalıysa o da kapalı
+  }
+  function modUygula() {
+    const b = document.body;
+    MODULLER.filter(m => !m.gor).forEach(m => b.classList.toggle('mk-' + m.id, !modAcik(m.id)));
+    if (!modAcik('dersprog') && calMode === 'tt') { if (currentView === 'calendar') setCalMode('month'); else calMode = 'month'; }
+  }
+  function modYukle() {
+    modOku(); modUygula();
+    if (el('modModal').classList.contains('open') && !modIlk) modCiz();
+  }
+  const modDurum = () => ({ k: [...modKapaliSet], g: [...gorGizli], p: modProfil });
+  function modGeriYukle(d) {
+    modKapaliSet = new Set(d.k); gorGizli = new Set(d.g); modProfil = d.p;
+    gorunumleriKaydet(); modKaydet();
+    if (el('modModal').classList.contains('open') && !modIlk) modCiz();
+    try { ipucuGoster(currentView); } catch (e) {}
+  }
+  // Açık modüllere uyan hazır profil ('' = özel)
+  function modProfilBul() {
+    const acik = MODULLER.filter(m => !m.net && modAcik(m.id)).map(m => m.id).sort().join();
+    const uyar = x => x.ac.slice().sort().join() === acik;
+    // Bilgisayar öğrencisi ile Hepsi şimdilik aynı modüller: seçilen profil uyuyorsa o, yoksa önce Hepsi
+    const p = MOD_PROFIL.find(x => x.id === modProfil && uyar(x)) || MOD_PROFIL.slice().reverse().find(uyar);
+    return p ? p.id : '';
+  }
+  // Bir modülü açar / kapatır. Dönen: { once (geri almak için), ust (açılan üst görünüm), alt (kapanan iç modüller) }
+  function modAyarla(id, ac) {
+    const m = modBul(id), once = modDurum(), r = { once: once, ust: null, alt: [] };
+    if (m.gor) {
+      if (ac) gorGizli.delete(id);
+      else {
+        gorGizli.add(id);
+        if (!gorunenSekmeler().length) gorGizli.delete('list');   // en az bir sekme kalsın (Liste çekirdek)
+        r.alt = MODULLER.filter(x => x.ust === id && !modKapaliSet.has(x.id) && !modKilit(x.id));
+      }
+      gorunumleriKaydet();
+    } else if (ac) {
+      modKapaliSet.delete(id);
+      if (m.ust && gorGizli.has(m.ust)) { gorGizli.delete(m.ust); gorunumleriKaydet(); r.ust = modBul(m.ust); }
+    } else modKapaliSet.add(id);
+    modProfil = modProfilBul();
+    modKaydet();
+    return r;
+  }
+  function modProfilUygula(pid, netKapat) {
+    const p = MOD_PROFIL.find(x => x.id === pid);
+    const ac = p ? p.ac : (modLinkGelen ? modLinkGelen.ac : null);
+    if (!ac) return;
+    MODULLER.forEach(m => {
+      const a = !m.net && ac.includes(m.id);
+      if (m.gor) { if (a) gorGizli.delete(m.id); else gorGizli.add(m.id); }
+      else if (m.net) { if (netKapat && !modKilit(m.id)) modKapaliSet.add(m.id); }
+      else if (a) modKapaliSet.delete(m.id); else modKapaliSet.add(m.id);
+    });
+    if (!gorunenSekmeler().length) gorGizli.delete('list');
+    gorunumleriKaydet();
+    if (!p && modLinkGelen) modProfil = modLinkGelen.profil;
+    modProfil = p ? p.id : modProfilBul();
+    modKaydet();
+  }
+
+  /* Profil linki: #moduller=ogrenci ya da #moduller=board.calendar.dersprog (yalnız bu cihazda kalan modüller) */
+  function modLinkYap() {
+    const ac = MODULLER.filter(m => !m.net && modAcik(m.id)).map(m => m.id), p = modProfilBul();
+    const kok = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : 'https://whitenote.com.tr/';
+    return kok + '#moduller=' + (p || ac.join('.') || 'liste');
+  }
+  function modLinkCoz(metin) {
+    const r = /(?:^|[#&?\s])moduller=([a-z.]{1,120})/.exec(String(metin || '').trim()) || /^([a-z]{3,20})$/.exec(String(metin || '').trim());
+    if (!r) return null;
+    const p = MOD_PROFIL.find(x => x.id === r[1]);
+    if (p) return { profil: p.id, ac: p.ac.slice() };
+    const ac = [...new Set(r[1].split('.').filter(x => MODULLER.some(m => m.id === x && !m.net)))];
+    return ac.length || r[1] === 'liste' ? { profil: '', ac: ac } : null;
+  }
+  function modLinkOku() {
+    const h = location.hash || '';
+    if (!/[#&]moduller=/.test(h)) return;
+    modLinkGelen = modLinkCoz(h);
+    // yalnız bu parça silinir: aynı adresteki davet linki (#davet=…) yerinde kalsın
+    let yeni = h.replace(/[#&]moduller=[a-z.]{0,120}/, '');
+    if (yeni.charAt(0) === '&') yeni = '#' + yeni.slice(1);
+    if (yeni === '#') yeni = '';
+    try { history.replaceState(null, '', location.pathname + location.search + yeni); } catch (e) {}
+  }
+  async function modLinkKopyala() {
+    const txt = modLinkYap();
+    let ok = false;
+    try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) {}
+    if (ok) { modDuyur('Profil linki kopyalandı'); showSnack('Profil linki kopyalandı.', null, null, 'tamam'); }
+    else { const k = el('modGovde').querySelector('.mod-link-goster'); if (k) { k.hidden = false; k.value = txt; k.focus(); k.select(); } modDuyur('Kopyalanamadı; link kutuda seçili'); }
+  }
+
+  function modDuyur(m) { const d = el('modDurum'); d.textContent = ''; setTimeout(() => { d.textContent = m; }, 30); }
+  const modYer = () => matchMedia('(max-width: 760px)').matches ? '⋯ › Modüller' : 'palet simgesi › Modüller';
+  function modVeriNotu(id) {
+    if (id === 'flow') { const n = flowCharts.length; return n ? n + ' akış şeması gizli, silinmedi. Açınca geri gelir.' : 'Açınca kaldığın yerden sürer.'; }
+    if (id === 'schema') { const n = dbTables.length; return n ? n + ' tablo gizli, silinmedi. Açınca geri gelir.' : 'Açınca kaldığın yerden sürer.'; }
+    if (id === 'board' || id === 'calendar') return 'Görevlerin Liste\'de duruyor.';
+    if (id === 'dersprog') return 'Ders programın silinmedi.';
+    if (id === 'notort') return 'Girdiğin notlar silinmedi.';
+    if (id === 'konsol') return 'Kayıtlı sorguların silinmedi.';
+    if (id === 'ekip') return 'Ekip düğmesi gizli.';
+    if (id === 'github') return 'GitHub düğmesi gizli.';
+    return '';
+  }
+  function modHTML() {
+    const satir = m => {
+      const acik = modAcik(m.id), kilit = modKilit(m.id), ustKapali = m.ust && gorGizli.has(m.ust);
+      const not = kilit || (!acik ? (ustKapali ? m.ustKapali : 'Kapalı · ' + modVeriNotu(m.id)) : '');
+      return '<div class="mod-satir' + (acik ? '' : ' kapali') + '" data-mod="' + m.id + '">' +
+        '<label class="mod-anahtar"><input type="checkbox" role="switch" data-m="mod-' + m.id + '"' + (acik ? ' checked' : '') + (kilit ? ' disabled' : '') +
+        ' aria-describedby="modA-' + m.id + (not ? ' modN-' + m.id : '') + '"><span class="mod-ad"><b>' + esc(m.ad) + '</b><small id="modA-' + m.id + '">' + esc(m.acik) + '</small></span></label>' +
+        (not ? '<p class="mod-not" id="modN-' + m.id + '">' + esc(not) + '</p>' : '') +
+        (modOnay === m.id ? '<div class="mod-onay" role="group" aria-labelledby="modO-' + m.id + '"><p id="modO-' + m.id + '">' + m.onay + '</p><div>' +
+          '<button type="button" class="modal-btn primary" data-m="onay-' + m.id + '">' + esc(m.aci) + ' aç</button>' +
+          '<button type="button" class="modal-btn" data-m="vazgec-' + m.id + '">Vazgeç</button></div></div>' : '') +
+        '</div>';
+    };
+    const pr = modProfilBul();
+    let x = '<p class="gor-alt">Kullanmadığın bölümleri kapat; sekmeler, menüler ve düğmeler sadeleşir. Kapatmak veriyi silmez, yalnız gizler: açınca her şey yerinde. Bu cihazda saklanır.</p>';
+    if (modLinkGelen) {
+      const yeni = modLinkGelen.ac.filter(id => !modAcik(id));
+      x += '<div class="mod-serit" role="group" aria-labelledby="modSeritB"><p id="modSeritB">' + (yeni.length
+        ? 'Bir profil linkiyle geldin. Açılacaklar: <b>' + yeni.map(id => esc(modBul(id).ad)).join(', ') + '</b>. Açık olanlara dokunulmaz.'
+        : 'Bir profil linkiyle geldin; bu linkteki modüllerin hepsi zaten açık.') + '</p><div>' +
+        (yeni.length ? '<button type="button" class="modal-btn primary" data-m="link-ac">Aç</button>' : '') +
+        '<button type="button" class="modal-btn" data-m="link-vazgec">' + (yeni.length ? 'Vazgeç' : 'Tamam') + '</button></div></div>';
+    }
+    x += '<div class="mod-profil-satir"><label for="modProfil">Profil</label><select id="modProfil">' +
+      MOD_PROFIL.map(p => '<option value="' + p.id + '"' + (pr === p.id ? ' selected' : '') + '>' + esc(p.ad) + '</option>').join('') +
+      (pr ? '' : '<option value="" selected>Özel</option>') + '</select>' +
+      '<button type="button" class="modal-btn" data-m="link">Profil linkini kopyala</button>' +
+      '<input class="mod-link-goster" type="text" readonly aria-label="Profil linki" hidden></div>';
+    x += '<section class="gor-bolum" aria-labelledby="modG-cekirdek"><h3 class="gor-bb" id="modG-cekirdek">Çekirdek</h3>' +
+      '<div class="mod-cekirdek"><span>Notlar ve görevler (Liste) · Arama · Yedekleme · Çöp kutusu</span><small>Her zaman açık</small></div></section>';
+    MOD_GRUP.forEach(([g, baslik, ek]) => {
+      x += '<section class="gor-bolum" aria-labelledby="modG-' + g + '"><h3 class="gor-bb mod-bb" id="modG-' + g + '">' + baslik + (ek ? ' <small>' + ek + '</small>' : '') + '</h3>' +
+        MODULLER.filter(m => m.grup === g).map(satir).join('') + '</section>';
+    });
+    return x;
+  }
+  function modIlkAcilacak() {
+    const p = MOD_PROFIL.find(x => x.id === modIlkSecim);
+    const s = modIlkSecim === 'link' && modLinkGelen ? modLinkGelen.ac : (p || MOD_PROFIL[MOD_PROFIL.length - 1]).ac;
+    return ['Liste'].concat(MODULLER.filter(m => !m.net && s.includes(m.id)).map(m => m.ad));
+  }
+  const modAcilacakHTML = () => '<b>Bu profille açılacaklar</b><ul class="mod-cipler">' + modIlkAcilacak().map(a => '<li>' + esc(a) + '</li>').join('') + '</ul>';
+  function modIlkHTML() {
+    const kart = (val, ad, acik, sayi) => '<label class="mod-kart"><input type="radio" name="modIlk" value="' + val + '"' + (modIlkSecim === val ? ' checked' : '') + '>' +
+      '<b>' + esc(ad) + '</b><small>' + esc(acik) + '</small><em>' + sayi + '</em></label>';
+    let x = '<p class="gor-alt">Seçtiğin profile göre bölümler açılır, gerisi gizli kalır. İstediğin zaman ' + modYer() + '\'den değiştirirsin; kapalı bölümün verisi silinmez.</p>';
+    x += '<div class="mod-profiller" role="radiogroup" aria-label="Profil">';
+    if (modLinkGelen) x += kart('link', 'Gönderilen profil', 'Linkle gelen modüller (ör. öğretmeninin gönderdiği).', (modLinkGelen.ac.length + 1) + ' modül');
+    x += MOD_PROFIL.map(p => kart(p.id, p.ad, p.acik, (p.ac.length + 1) + ' modül')).join('') + '</div>';
+    x += '<div class="mod-acilacak" id="modAcilacak" aria-live="polite">' + modAcilacakHTML() + '</div>';
+    x += '<p class="gor-not">Ekip ve GitHub kapalı başlar: internete veri gönderdikleri için ayrıca, ne gönderdiklerini okuyarak açılır.</p>';
+    if (modLinkKutu) x += '<div class="mod-link-kutu"><label for="modLinkGir">Profil linki</label><div><input id="modLinkGir" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://whitenote.com.tr/#moduller=…">' +
+      '<button type="button" class="modal-btn" data-m="ilk-link-uygula">Uygula</button></div>' + (modLinkHata ? '<p class="mod-hata" role="alert">' + esc(modLinkHata) + '</p>' : '') + '</div>';
+    return x;
+  }
+  function modCiz(odak) {
+    const kap = el('modModal'), a = document.activeElement;
+    let sec = odak || null;
+    if (!sec && a && kap.contains(a)) sec = a.id ? '#' + a.id : a.dataset.m ? '[data-m="' + a.dataset.m + '"]' : a.name ? 'input[name="' + a.name + '"][value="' + a.value + '"]' : null;
+    el('modBaslik').textContent = modIlk ? 'White Note\'u nasıl kullanacaksın?' : 'Modüller';
+    el('modGovde').innerHTML = modIlk ? modIlkHTML() : modHTML();
+    el('modAlt').innerHTML = modIlk
+      ? (modLinkKutu ? '<span></span>' : '<button type="button" class="modal-btn" data-m="ilk-link">Profil linkim var</button>') +
+        '<span class="mod-sag"><button type="button" class="modal-btn" data-m="ilk-atla">Şimdilik atla</button><button type="button" class="modal-btn primary" data-m="ilk-devam">Devam</button></span>'
+      : '<span class="gor-alt-not mod-alt-not">Sekmelerin sırası ve açılış sayfası: <button type="button" class="mod-bag" data-m="gorunum">Görünüm ayarları</button></span>' +
+        '<button type="button" class="modal-btn primary" data-m="tamam">Tamam</button>';
+    if (sec) { const x = kap.querySelector(sec); if (x && !x.disabled) x.focus({ preventScroll: true }); }
+  }
+  function modAc(id) {
+    try { dahaKapat(); closeExportMenu(); closeThemeMenu(); closeDrawer(); } catch (e) {}
+    try { if (el('gorModal').classList.contains('open')) gorKapat(); } catch (e) {}
+    modIlk = false;
+    const m = id && modBul(id);
+    modOnay = m && m.net && !modAcik(id) ? id : '';
+    modCiz();
+    el('modModal').classList.add('open');
+    if (m) {
+      const s = el('modGovde').querySelector('[data-mod="' + id + '"]');
+      if (s) {
+        s.classList.add('vurgu');
+        s.scrollIntoView({ block: 'center', behavior: hareketAzMi() ? 'auto' : 'smooth' });
+        const f = s.querySelector(modOnay ? '[data-m^="onay-"]' : 'input:not(:disabled)');
+        if (f) f.focus({ preventScroll: true });
+      }
+    } else {
+      const f = el('modGovde').querySelector(modLinkGelen ? '[data-m="link-ac"], [data-m="link-vazgec"]' : '#modProfil');
+      (f || el('modKapat')).focus();
+    }
+  }
+  function modIlkAc() {
+    modIlk = true; modOnay = ''; modLinkKutu = false; modLinkHata = '';
+    modIlkSecim = modLinkGelen ? 'link' : 'hepsi';
+    modCiz();
+    el('modModal').classList.add('open');
+    const f = el('modGovde').querySelector('input[name="modIlk"]:checked');
+    (f || el('modKapat')).focus();
+  }
+  // İlk açılış penceresinin sonu: atla = hiçbir şeyi değiştirme (eskisi gibi hepsi açık)
+  function modIlkBitir(atla) {
+    const once = modDurum(), secim = modIlkSecim;
+    let ad = '';
+    if (!atla) {
+      if (secim === 'link' && modLinkGelen) { modProfilUygula('', true); ad = 'gönderilen profil'; }
+      else { modProfilUygula(secim, true); ad = (MOD_PROFIL.find(p => p.id === secim) || {}).ad || ''; }
+    } else modKaydet();   // kayıt olunca bu pencere bir daha kendiliğinden çıkmaz
+    modLinkGelen = null; modIlk = false; modLinkKutu = false;
+    el('modModal').classList.remove('open');
+    try { ipucuGoster(currentView); } catch (e) {}
+    if (!atla) showSnack('Profil: ' + ad + '. Sonra Modüller\'den değiştirirsin.', () => modGeriYukle(once));
+  }
+  function modKapat() {
+    if (modIlk) { modIlkBitir(true); return; }
+    modOnay = '';
+    el('modModal').classList.remove('open');
+  }
+  // Açılışta: yeni kullanıcıya profil sorulur; profil linkiyle gelen eski kullanıcıya ne açılacağı gösterilir
+  function modIlkBak(n) {
+    n = n || 0;
+    const ilk = YEN_ILK && !localGet('pref:moduller');
+    if (!ilk && !modLinkGelen) return;
+    if (cloud.on && !modLinkGelen) return;   // davetle doğrudan ekip alanına girdiyse sorulmaz
+    if (document.querySelector('.modal-overlay.open')) { if (n < 40) setTimeout(() => modIlkBak(n + 1), 1500); return; }
+    if (ilk) modIlkAc(); else modAc();
+  }
+  // Ekip ya da GitHub penceresi açılıyorsa (davet linki, Yardımcı) modül de açılır
+  function modNetAc(id) {
+    if (!modKapaliSet.has(id)) return;
+    modKapaliSet.delete(id); modProfil = modProfilBul(); modKaydet();
+    if (el('modModal').classList.contains('open') && !modIlk) modCiz();
+  }
+  // Komut paleti: kapalı modülün komutu Modüller'e götürür; görünüm rakamları görünen sekmelerin sırasını izler
+  function modPaletSuz(C) {
+    try {
+      const gs = gorunenSekmeler();
+      C.forEach(c => {
+        const v = Object.keys(GOR_ADI).find(k => c.title === GOR_ADI[k] + ' görünümüne geç');
+        if (v) c.keys = gs.indexOf(v) >= 0 ? String(gs.indexOf(v) + 1) : '';
+        const r = MOD_KOMUT.find(([re]) => re.test(c.title));
+        if (r && !modAcik(r[1])) { const id = r[1]; c.title += ' (modül kapalı)'; c.keys = ''; c.run = () => modAc(id); }
+      });
+      C.push({ title: 'Modüller: bölümleri aç / kapat…', run: () => modAc(), keys: '', kw: 'modül modüller bölüm bölümler kapat gizle profil sade öğrenci öğretmen geliştirici sadeleştir ekip github' });
+    } catch (e) {}
+    return C;
+  }
+  // Yardımcı: konu kapalı bir modülü anlatıyorsa
+  function modYdUyar(g, c, eylem) {
+    try {
+      const id = MOD_KONU[g.id];
+      if (!id || modAcik(id)) return { c: c, eylem: eylem };
+      const m = modBul(id), ilk = eylem[0];
+      const not = '<p class="yd-mod">' + (m.gor ? '<b>' + m.ad + '</b> sekmesi şu an kapalı (Modüller). Verilerin yerinde; açınca sekmesi geri gelir.'
+        : m.net ? '<b>' + m.ad + '</b> modülü şu an kapalı. Açarken ne gönderildiğini söylerim.' : '<b>' + m.ad + '</b> modülü şu an kapalı. Açınca aşağıdaki anlatım geçerli olur.') + '</p>';
+      const ac = [m.aci + ' aç', () => {
+        if (m.net) { modAc(id); return; }
+        const r = modAyarla(id, true);
+        showSnack(r.ust ? m.ustAcildi : m.ad + ' açıldı.', () => modGeriYukle(r.once));
+        if (m.gor) return setView(id);
+        if (ilk) return ilk[1]();
+      }];
+      return { c: not + c, eylem: m.gor ? [ac].concat(eylem) : [ac] };
+    } catch (e) { return { c: c, eylem: eylem }; }
+  }
+  const modSayiAd = n => ['Hiç', 'Bir', 'İki', 'Üç', 'Dört', 'Beş'][n] || String(n);
+
+  el('modKapat').addEventListener('click', modKapat);
+  el('modModal').addEventListener('click', e => { if (e.target === el('modModal')) modKapat(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && el('modModal').classList.contains('open')) { e.stopPropagation(); modKapat(); } }, true);
+  el('modModal').addEventListener('change', e => {
+    const t = e.target, k = t.dataset.m || '';
+    if (t.name === 'modIlk') { modIlkSecim = t.value; el('modAcilacak').innerHTML = modAcilacakHTML(); return; }
+    if (t.id === 'modProfil') {
+      if (!t.value) return;
+      const once = modDurum(), p = MOD_PROFIL.find(x => x.id === t.value);
+      modProfilUygula(t.value, false);
+      modCiz('#modProfil');
+      showSnack('Profil: ' + p.ad + '; veri silinmedi.', () => modGeriYukle(once));
+      return;
+    }
+    if (k.indexOf('mod-') !== 0) return;
+    const id = k.slice(4), m = modBul(id);
+    if (!m) return;
+    if (t.checked && m.net && !modKilit(id)) {   // internete bağlanan: önce ne gönderdiğini söyle
+      t.checked = false; modOnay = id; modCiz('[data-m="onay-' + id + '"]'); return;
+    }
+    const r = modAyarla(id, t.checked);
+    modCiz('[data-m="mod-' + id + '"]');
+    if (t.checked) {
+      if (r.ust) showSnack(m.ustAcildi, () => modGeriYukle(r.once));
+      else modDuyur(m.ad + ' açıldı');
+    } else showSnack(m.ad + r.alt.map(x => ' ve ' + (x.kucuk || x.ad)).join('') + ' kapandı; veri silinmedi.', () => modGeriYukle(r.once));
+  });
+  el('modModal').addEventListener('click', e => {
+    const b = e.target.closest('button[data-m]');
+    if (!b) return;
+    const k = b.dataset.m;
+    if (k === 'tamam') modKapat();
+    else if (k === 'gorunum') { modKapat(); gorAc('sekmeler'); }
+    else if (k === 'link') modLinkKopyala();
+    else if (k.indexOf('onay-') === 0) {
+      const id = k.slice(5), m = modBul(id);
+      modKapaliSet.delete(id); modOnay = ''; modProfil = modProfilBul(); modKaydet();
+      modCiz('[data-m="mod-' + id + '"]');
+      showSnack(m.ad + ' açıldı: ' + (matchMedia('(max-width: 760px)').matches ? 'Paylaş' : 'üstteki ' + m.ad) + ' düğmesinden başla.', null, null, 'tamam');
+    } else if (k.indexOf('vazgec-') === 0) { const id = k.slice(7); modOnay = ''; modCiz('[data-m="mod-' + id + '"]'); modDuyur('Vazgeçildi; ' + modBul(id).ad + ' kapalı'); }
+    else if (k === 'link-ac') {
+      const once = modDurum(), yeni = modLinkGelen.ac.filter(id => !modAcik(id));
+      yeni.forEach(id => { const m = modBul(id); if (m.gor) gorGizli.delete(id); else { modKapaliSet.delete(id); if (m.ust) gorGizli.delete(m.ust); } });
+      gorunumleriKaydet(); modProfil = modLinkGelen.profil || modProfil; modProfil = modProfilBul(); modKaydet();
+      modLinkGelen = null; modCiz('#modProfil');
+      showSnack('Linkteki ' + yeni.length + ' modül açıldı.', () => modGeriYukle(once));
+    } else if (k === 'link-vazgec') { modLinkGelen = null; modCiz('#modProfil'); }
+    else if (k === 'ilk-atla') modIlkBitir(true);
+    else if (k === 'ilk-devam') modIlkBitir(false);
+    else if (k === 'ilk-link') { modLinkKutu = true; modLinkHata = ''; modCiz('#modLinkGir'); }
+    else if (k === 'ilk-link-uygula') {
+      const r = modLinkCoz(el('modLinkGir').value);
+      if (!r) { modLinkHata = 'Bu bir profil linki değil. Linkin sonunda #moduller= olmalı.'; const v = el('modLinkGir').value; modCiz('#modLinkGir'); el('modLinkGir').value = v; return; }
+      modLinkGelen = r; modIlkSecim = 'link'; modLinkKutu = false; modLinkHata = '';
+      modCiz('input[name="modIlk"][value="link"]');
+      modDuyur('Gönderilen profil seçildi');
+    }
+  });
+  el('modModal').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'modLinkGir') { e.preventDefault(); const b = el('modGovde').querySelector('[data-m="ilk-link-uygula"]'); if (b) b.click(); } });
+  el('gorAyarlar').addEventListener('click', e => { if (e.target.closest('[data-mod-ac]')) { gorKapat(); modAc(); } });
+  try { modLinkOku(); modOku(); modUygula(); } catch (e) {}
 
 
   /* ===================================================================
@@ -26858,6 +27370,7 @@ service cloud.firestore {
     await loadTheme();
     await loadA11y();
     setTimeout(() => checkReminders(), 2500);
+    setTimeout(() => { try { modIlkBak(); } catch (e) {} }, 900);   // yeni kullanıcıya profil seçimi (Modüller)
     setTimeout(() => { try { yenilikBak(); } catch (e) {} }, 3500);   // yeni sürümün ilk açılışında Yenilikler   // veriler yüklendikten sonra bugün / yarın / gecikmiş görevler
     const inv = readInvite();
     const wsId = localGet('pref:ws');
@@ -26895,7 +27408,7 @@ service cloud.firestore {
     if (e.storageArea !== localStorage) return;
     if (e.key === STORE_PREFIX + 'pref:theme') { loadTheme(); return; }
     if (e.key === STORE_PREFIX + 'pref:fontsize' || e.key === STORE_PREFIX + 'pref:contrast') { loadA11y(); return; }
-    if (['vurgu', 'yogunluk', 'okuma', 'hareket', 'gorunumler', 'kisayol', 'acilis'].some(k => e.key === STORE_PREFIX + 'pref:' + k)) { gorYukle(); return; }
+    if (['vurgu', 'yogunluk', 'okuma', 'hareket', 'gorunumler', 'kisayol', 'acilis', 'moduller'].some(k => e.key === STORE_PREFIX + 'pref:' + k)) { gorYukle(); try { modYukle(); } catch (e2) {} return; }
     if (cloud.on) return;
     if (e.key !== null && (e.key.indexOf(STORE_PREFIX) !== 0 || isLocalKey(e.key.slice(STORE_PREFIX.length)))) return;
     clearTimeout(otherTabTimer);
@@ -27079,6 +27592,11 @@ service cloud.firestore {
      paletinde ("Yenilikler") ve telefonda ⋯ menüsünde durur. İlk kez açan biri (cihazda bu sitenin kaydı yok) görmez,
      onun yerine karşılama kartını görür. Yeni sürüm çıkınca listenin en üstüne bir kayıt eklenir. */
   const YENILIKLER = [
+    { id: '2026-12-10-moduller', tarih: '10 Aralık 2026 · Modüller', maddeler: [
+      ['yeni', 'Modüller', 'Kullanmadığın bölümleri kapat: Pano, Takvim, ders programı, not ortalaması, Şema, SQL konsolu, Akış, Ekip, GitHub. Sekmeler, menüler ve düğmeler sadeleşir; kapatmak veriyi silmez. Telefonda ⋯ › Modüller, bilgisayarda palet simgesinin altında.'],
+      ['yeni', 'Hazır profiller', 'Sade, Öğrenci, Bilgisayar öğrencisi, Öğretmen, Geliştirici: birkaç modülü birden ayarlar. Profil linkiyle aynı ayarı başkasına gönderirsin.'],
+      ['iyi', 'İnternete bağlananlar', 'Ekip ve GitHub açılırken ne gönderdiklerini söyler; ekipteyken ya da GitHub bağlıyken kapanmaz.']
+    ] },
     { id: '2026-12-10-gorunum', tarih: '10 Aralık 2026 · Görünüm ayarları', maddeler: [
       ['yeni', 'Görünüm ayarları', 'Tema, vurgu rengi, yazı boyutu, okuma aralığı, yoğunluk, sekmeler ve kısayollar tek pencerede; seçtiğin anında görünür. Ctrl+, ile, palet menüsünün altından ya da telefonda ⋯ › Görünüm.'],
       ['yeni', 'Vurgu rengi', 'Mavi, mor, yeşil, turuncu, pembe ya da camgöbeği. Her renk bütün temalarda okunur kalacak şekilde ayarlı.'],
@@ -27165,6 +27683,7 @@ service cloud.firestore {
   }
   async function openTeamPanel(opts) {
     opts = opts || {};
+    try { modNetAc('ekip'); } catch (e) {}   // davet linkiyle gelindiyse Ekip modülü kapalı kalmasın
     if (opts.invite) tp.invite = opts.invite;
     if (opts.pendingTeam) tp.pendingTeam = opts.pendingTeam;
     tp.msg = opts.msg || ''; tp.msgKind = opts.kind || '';
@@ -33203,6 +33722,7 @@ service cloud.firestore {
   }
   function openGhPanel(opts) {
     opts = opts || {};
+    try { modNetAc('github'); } catch (e) {}
     closeDrawer(); closeExportMenu();
     if (!opts.keepMsg) { gh.msg = ''; gh.msgKind = ''; }
     gh.draft = null;
