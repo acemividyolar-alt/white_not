@@ -3410,6 +3410,32 @@
   body.az-hareket #cardModal > .modal { animation: none; }
   body.az-hareket .sidebar { transition: none; }
   @media print { .durum-cubugu { display: none !important; } }
+
+  /* ===== Yol haritası aşama 1, beşinci parça: Durumlar ===== */
+  /* Bildirimler üst üste: yeni bildirimin üstünde en çok iki eski bildirim */
+  .snack-yigin {
+    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 400; display: flex; flex-direction: column; align-items: center;
+    gap: 8px; width: max-content; max-width: min(560px, calc(100vw - 24px)); pointer-events: none;
+  }
+  .snack-yigin:empty { display: none; }
+  .snack-yigin .snack {
+    position: static; left: auto; right: auto; bottom: auto; transform: none; opacity: 0.96; visibility: visible; transition: none;
+    max-width: 100%; pointer-events: auto; animation: snackYigin 0.18s ease-out;
+  }
+  @keyframes snackYigin { from { transform: translateY(8px); } }
+  .snack-yigin .sn-eylem { background: var(--hl); color: var(--hl-ink); height: 32px; padding: 0 0.8rem; font-weight: 700; }
+  .snack-yigin .sn-x { background: transparent; color: inherit; opacity: 0.7; width: 32px; height: 32px; font-size: 1.15rem; }
+  .snack-yigin .sn-x:hover { opacity: 1; }
+  body.az-hareket .snack-yigin .snack { animation: none; }
+  @media (prefers-reduced-motion: reduce) { .snack-yigin .snack { animation: none; } }
+  @media (max-width: 760px) {
+    .snack-yigin { left: 0.75rem; right: 0.75rem; transform: none; width: auto; max-width: none; align-items: stretch; }
+  }
+  /* Bakım şeridi */
+  .wn-duyuru.bakim { background: var(--warn-soft); }
+  .wn-bakim-kalan { font-weight: 700; white-space: nowrap; }
+  .adm-bakim-alan { display: contents; }
+  .adm-bakim-alan[hidden], #admDuyuruGun[hidden] { display: none !important; }
 </style>
 </head>
 <body>
@@ -4757,6 +4783,7 @@
 <button class="fab-ekle" id="fabEkle" type="button" aria-label="Yeni not ekle" title="Yeni not ekle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 
 <!-- Alttan çıkan kısa bildirim (ör. "Çöp kutusuna taşındı · Geri al") -->
+<div class="snack-yigin" id="snackYigin"></div>   <!-- Durumlar: önceki bildirimler (en çok iki), yenisinin üstünde -->
 <div class="snack" id="snack" role="status" aria-live="polite"><i class="sn-ico" id="snackIco" aria-hidden="true"></i><span id="snackMsg"></span><button id="snackUndo" type="button">Geri al</button><button id="snackX" type="button" aria-label="Kapat">&times;</button></div>
 
 <!-- ===================================================================
@@ -5571,6 +5598,8 @@
   }
   /* actLabel verilirse düğme "Geri al" yerine o yazıyla çıkar (ör. "Göster"); tur: 'tamam' | 'bilgi' | 'hata' | 'geri' */
   function showSnack(msg, undoFn, actLabel, tur) {
+    // Açık bir bildirim varken yenisi gelirse eskisi kapanmaz, üstüne çıkar (aynı yazı yeniden gelirse yalnız süresi yenilenir)
+    try { if (el('snack').classList.contains('show') && el('snackMsg').textContent !== String(msg)) snackYiginaAt(); } catch (e) {}
     el('snackMsg').textContent = msg;
     snackUndoFn = undoFn || null;
     snackIsUndo = !actLabel;
@@ -5583,6 +5612,7 @@
     clearTimeout(snackTimer);
     snackSure = tur === 'hata' ? 0 : Math.min(12000, Math.max(SNACK_SURE[tur] + (actLabel ? 2000 : 0), String(msg || '').length * 60));
     if (snackSure) snackTimer = setTimeout(hideSnack, snackSure);
+    try { snackBas = Date.now(); } catch (e) {}
     snackYuksekligi();
   }
   { // fare ya da klavye odağı bildirimin üstündeyken süre durur; ayrılınca kısa bir süre daha kalır
@@ -5595,7 +5625,9 @@
   // Telefonda yüzen ekle düğmesi bildirimin üstüne kalksın: bildirimin yüksekliği (1–3 satır) CSS'e yazılır
   function snackYuksekligi() {
     const s = el('snack');
-    document.documentElement.style.setProperty('--snack-h', s.classList.contains('show') ? (s.offsetHeight + 10) + 'px' : '0px');
+    let yk = 0;
+    try { yk = snackYiginKonum(); } catch (e) {}   // üstteki eski bildirimler de sayılır
+    document.documentElement.style.setProperty('--snack-h', s.classList.contains('show') ? (s.offsetHeight + 10 + yk) + 'px' : yk ? (yk + 2) + 'px' : '0px');
   }
 
   /* ---- ŞİFRE GÖSTER / GİZLE ----
@@ -24919,6 +24951,9 @@
       { id: 'sekmeler', s: 'Sekmelerin sırasını değiştirebilir miyim?', k: 'sekme sekmeler sekmeyi sekmelerin sira sirasi sirasini siralama gizle gizlemek gizli acilis acilis_sayfasi baslangic baslangic_sayfasi sekme_sirasi sekmeyi_gizle kullanmiyorum',
         c: 'Evet. <b>Görünüm ayarları › Görünüm sekmeleri</b>nde Liste, Pano, Şema, Akış ve Takvim\'i <b>⋮⋮</b> tutamağıyla sürükle ya da <b>↑ ↓</b> düğmeleriyle taşı; kullanmadığının <b>Göster</b> kutusunu kaldırırsan sekmesi gizlenir (en az biri açık kalır). <b>Açılış sayfası</b>yla uygulamanın hangi görünümle açılacağını seçersin. <b>1–5</b> tuşları görünen sekmeleri soldan sağa açar; telefonda alt çubuk aynı sırayı izler.',
         g: () => [['Sekmeleri düzenle', () => gorAc('sekmeler')]], b: ['moduller', 'tema', 'kisayol'] },
+      { id: 'durumlar', s: 'Sunucu bakımdayken ne olur?', k: 'bakim bakimda bakima planli_bakim sunucu_bakim sunucu_kapali sunucu_guncelleniyor guncelleniyor kalan_sure 404 sayfa_yok sayfa_bulunamadi bulunamadi yanlis_adres bildirimler_ust_uste ust_uste bildirim_kayboldu',
+        c: 'Sunucu yöneticisi bakım planlarsa üstte şerit çıkar: saati ve bakım sırasında kalan süre yazar. Bakımda notların bu cihazda kalır, yazmaya devam edebilirsin; ekip, sohbet ve giriş bu sürede çalışmayabilir. Yanlış bir adres açarsan <b>Bu sayfa yok</b> sayfası çıkar; oradan uygulamaya dönersin, notların etkilenmez. Art arda birkaç bildirim gelirse en çok üçü üst üste durur; her birinin <b>Geri al</b>\'ı ayrı çalışır, fare üstündeyken kapanmaz.',
+        g: () => [['Yenilikleri aç', () => yenilikAc()]], b: ['kabuk', 'internet', 'yenilikler'] },
       { id: 'kabuk', s: 'Alttaki çubuk ve daralan sol bölüm ne işe yarar?', k: 'durum cubugu cubuk alttaki alt_cubuk durum_cubugu kayit_durumu kullanilan_alan kac_mb sol_bolum soldaki_bolum kenar_cubugu daralt daraltmak daralan genislet simge simgeler bas_harf ray kart_paneli sag_panel sagdan kart_sagda kart_sagdan paylas_dugmesi github_dugmesi ekip_dugmesi dugmesi_nerede dugmesi_kayboldu kayboldu nerede_gitti',
         c: 'Bilgisayarda en altta <b>durum çubuğu</b> var: kayıt durumu, notların kapladığı yer, açık çalışma alanı (Kişisel ya da ekip; basınca Ekip penceresi) ve <b>Kısayollar</b>. Sol üstteki <b>☰</b> soldaki bölümü <b>simgelere daraltır</b>: projeler baş harfleriyle kalır, üstüne gelince adı görünür; yeniden basınca genişler. Bir karta basınca ayrıntısı <b>sağdan açılır</b>; geniş ekranda liste yanında açık kalır, sayfada başka bir yere basınca kaydedilip kapanır. <b>GitHub</b> ve <b>Ekip</b> üstteki <b>Paylaş</b> düğmesinde.',
         g: () => [['Kısayollar', () => openKbd()], ['Paylaş', () => el('paylasBtn').click()]], b: ['kisayol', 'ekip', 'github'] },
@@ -26709,6 +26744,95 @@
   try { modLinkOku(); modOku(); modUygula(); } catch (e) {}
 
   /* ===================================================================
+     DURUMLAR (yol haritası aşama 1, beşinci parça)
+     - Bildirimler üst üste: yeni bildirim gelince eskisi kapanmaz, üstüne çıkar (en çok üç bildirim görünür).
+       Eski bildirimin kendi süresi, "Geri al" düğmesi ve kapatma düğmesi çalışmaya devam eder; fare üstündeyken süre durur.
+     - Bakım şeridi: yönetici saatli bakım duyurursa üstte saat ve kalan süreyle şerit (bakım sırasında kapatılamaz).
+     =================================================================== */
+  // var: showSnack bu satırlardan önce de çağrılabilir (açılışta); let/const orada hata verirdi
+  var SNACK_YIGIN_EN = 2;   // yeni bildirimin üstünde en çok iki eski bildirim
+  var snackBas = 0;
+  function snackYiginaAt() {
+    const s = el('snack'), y = el('snackYigin');
+    if (!s || !y || !s.classList.contains('show')) return;
+    const fn = snackUndoFn, geriMi = snackIsUndo, dugme = !!fn && el('snackUndo').style.display !== 'none';
+    const kalan = snackSure ? Math.max(1500, snackSure - (Date.now() - (snackBas || Date.now()))) : 0;
+    const k = document.createElement('div');
+    k.className = 'snack show snack-eski';
+    k.dataset.tur = s.dataset.tur || 'bilgi';
+    k.innerHTML = '<i class="sn-ico" aria-hidden="true"></i><span></span>' + (dugme ? '<button type="button" class="sn-eylem"></button>' : '') +
+      '<button type="button" class="sn-x" aria-label="Bildirimi kapat">&times;</button>';
+    k.querySelector('.sn-ico').textContent = el('snackIco').textContent;
+    k.querySelector('span').textContent = el('snackMsg').textContent;
+    let t = 0;
+    const kapat = () => { clearTimeout(t); k.remove(); snackYuksekligi(); };
+    if (dugme) {
+      const b = k.querySelector('.sn-eylem');
+      b.textContent = el('snackUndo').textContent;
+      b.addEventListener('click', async () => { kapat(); try { await fn(); if (geriMi) showSnack('Geri alındı.'); } catch (e) {} });
+    }
+    k.querySelector('.sn-x').addEventListener('click', kapat);
+    if (kalan) {
+      t = setTimeout(kapat, kalan);
+      k.addEventListener('mouseenter', () => clearTimeout(t));
+      k.addEventListener('mouseleave', () => { clearTimeout(t); t = setTimeout(kapat, 2500); });
+    }
+    y.appendChild(k);
+    while (y.children.length > (SNACK_YIGIN_EN || 2)) y.firstElementChild.remove();
+  }
+  function snackYiginKonum() {
+    const s = el('snack'), y = el('snackYigin');
+    if (!s || !y) return 0;
+    const acik = s.classList.contains('show'), alt = parseFloat(getComputedStyle(s).bottom) || 20;
+    y.style.bottom = (acik ? alt + s.offsetHeight + 8 : alt) + 'px';
+    return y.children.length ? y.offsetHeight + 8 : 0;
+  }
+
+  /* ---- Bakım şeridi ---- */
+  function bakimSaat(t) { return new Date(t).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); }
+  function bakimGun(t) {
+    const g = new Date(t), b = new Date(), y = new Date(b.getFullYear(), b.getMonth(), b.getDate() + 1);
+    if (g.toDateString() === b.toDateString()) return 'bugün';
+    if (g.toDateString() === y.toDateString()) return 'yarın';
+    return g.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
+  }
+  var bakimSayac = 0;
+  function bakimHTML(d) {
+    const simdi = Date.now(), aralik = bakimSaat(d.bas) + '–' + bakimSaat(d.bitis);
+    clearTimeout(bakimSayac);
+    if (simdi < d.bas) {   // önceden: kapatılabilir; başlayınca şerit kendiliğinden bakım hâline geçer
+      bakimSayac = setTimeout(duyuruCiz, Math.min(d.bas - simdi + 500, 6 * 3600000));
+      return { kapatilir: true, html: '<b>Planlı bakım: ' + esc(bakimGun(d.bas)) + ' ' + esc(aralik) + '.</b> ' + esc(d.metin) +
+        ' Bu sürede ekip, sohbet ve giriş çalışmayabilir; notların bu cihazda kalır.' };
+    }
+    const dk = Math.max(1, Math.ceil((d.bitis - simdi) / 60000));
+    bakimSayac = setTimeout(duyuruCiz, Math.min(30000, d.bitis - simdi + 500));
+    return { kapatilir: false, html: '<b>Kısa bakım ' + esc(aralik) + '</b> · ' + esc(d.metin) +
+      ' Notların bu cihazda; yazmaya devam edebilirsin. <span class="wn-bakim-kalan" aria-hidden="true">Kalan ~' + dk + ' dk</span>',
+      kalan: 'Kalan ~' + dk + ' dk' };   // kalan süre ekran okuyucuya her dakika yeniden okunmasın diye aria-hidden
+  }
+  // Bakım duyurusu bu cihazda da saklanır: bakım sırasında sunucuya ulaşılamasa da sayfa yenilenince şerit yine görünür
+  setTimeout(() => {
+    try { const b = JSON.parse(localGet('pref:bakimDuyuru') || 'null'); if (b && !wnDuyuru && +b.bitis > Date.now()) duyuruGeldi(b); } catch (e) {}
+  }, 0);
+  try {
+    // Yönetim › Duyuru: "Bakım" seçilince başlangıç ve süre kutuları görünür
+    document.addEventListener('change', e => {
+      if (!e.target || e.target.id !== 'admDuyuruTur') return;
+      const a = document.querySelector('.adm-bakim-alan');
+      if (!a) return;
+      a.hidden = e.target.value !== 'bakim';
+      if (el('admDuyuruGun')) el('admDuyuruGun').hidden = !a.hidden;   // bakımın bitişi süresinden gelir
+      const bas = el('admBakimBas');
+      if (!a.hidden && bas && !bas.value) {   // varsayılan: bir saat sonrası, dakika 00
+        const t = new Date(Date.now() + 3600000); t.setMinutes(0, 0, 0);
+        const p = n => String(n).padStart(2, '0');
+        bas.value = t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(t.getDate()) + 'T' + p(t.getHours()) + ':00';
+      }
+    });
+  } catch (e) {}
+
+  /* ===================================================================
      UYGULAMA KABUĞU (yol haritası aşama 1, dördüncü parça) — yalnız bilgisayarda (761 px ve üstü)
      - Durum çubuğu: en altta kayıt durumu, kullanılan alan, çalışma alanı, bağlantı, Kısayollar.
        Eski "Otomatik kayıt açık…" satırı (#status) yerinde kalır; bilgisayarda gizlenir, yazısı buraya kısaltılarak taşınır.
@@ -27856,6 +27980,11 @@ service cloud.firestore {
      paletinde ("Yenilikler") ve telefonda ⋯ menüsünde durur. İlk kez açan biri (cihazda bu sitenin kaydı yok) görmez,
      onun yerine karşılama kartını görür. Yeni sürüm çıkınca listenin en üstüne bir kayıt eklenir. */
   const YENILIKLER = [
+    { id: '2026-12-11-durumlar', tarih: '11 Aralık 2026 · Durumlar', maddeler: [
+      ['iyi', 'Bildirimler üst üste', 'Art arda gelen bildirimler birbirini silmez: en çok üçü üst üste durur, her birinin Geri al\'ı ayrı çalışır.'],
+      ['yeni', 'Bakım şeridi', 'Sunucu bakımı planlanınca saati üstte yazar; bakım sırasında kalan süreyi gösterir. Notların bu cihazda kalır.'],
+      ['yeni', 'Bu sayfa yok', 'Yanlış bir adres açılınca boş hata yerine uygulamaya dönen bir sayfa çıkar.']
+    ] },
     { id: '2026-12-11-kabuk', tarih: '11 Aralık 2026 · Uygulama kabuğu', maddeler: [
       ['yeni', 'Durum çubuğu', 'Bilgisayarda en altta: kayıt durumu, kullanılan alan, çalışma alanı ve Kısayollar.'],
       ['yeni', 'Kart sağdan açılır', 'Ayrıntı penceresi sağda panel oldu; geniş ekranda liste yanında açık kalır. Başka yere basınca kaydedilip kapanır.'],
@@ -31575,16 +31704,35 @@ service cloud.firestore {
   var wnDuyuru = null, duyuruSon = 0;
   function duyuruGeldi(d) {
     wnDuyuru = d && typeof d === 'object' && typeof d.metin === 'string' && d.metin.trim() && /^[A-Za-z0-9_-]{1,24}$/.test(d.id || '')
-      ? { id: d.id, metin: d.metin.slice(0, 400), tur: d.tur === 'uyari' ? 'uyari' : 'bilgi' } : null;
+      ? { id: d.id, metin: d.metin.slice(0, 400), tur: d.tur === 'uyari' ? 'uyari' : d.tur === 'bakim' && +d.bas > 0 && +d.bitis > +d.bas ? 'bakim' : 'bilgi',
+          bas: +d.bas || 0, bitis: +d.bitis || 0 } : null;
+    try { localSet('pref:bakimDuyuru', wnDuyuru && wnDuyuru.tur === 'bakim' ? JSON.stringify(wnDuyuru) : ''); } catch (e) {}
     duyuruCiz();
   }
   function duyuruCiz() {
     const n = el('wnDuyuru');
     if (!n) return;
-    const d = wnDuyuru, goster = !!d && SRV.ok && !!srvMe() && localGet('pref:duyuruKapali') !== d.id;
+    const d = wnDuyuru;
+    // Bakım: başlamadan önce kapatılabilir; bakım sürerken sunucuya ulaşılamasa da görünür ve kapatılamaz; bitince kalkar
+    let bk = null;
+    if (d && d.tur === 'bakim') {
+      if (Date.now() >= d.bitis) { n.hidden = true; n.textContent = ''; delete n.dataset.bakim; localSet('pref:bakimDuyuru', ''); return; }
+      try { bk = bakimHTML(d); } catch (e) {}
+    }
+    const goster = !!d && (bk ? !bk.kapatilir || localGet('pref:duyuruKapali') !== d.id : SRV.ok && !!srvMe() && localGet('pref:duyuruKapali') !== d.id);
     n.hidden = !goster;
-    if (!goster) { n.textContent = ''; return; }
+    if (!goster) { n.textContent = ''; delete n.dataset.bakim; return; }
     n.classList.toggle('uyari', d.tur === 'uyari');
+    n.classList.toggle('bakim', !!bk);
+    if (bk) {
+      const anahtar = d.id + (bk.kapatilir ? ':once' : ':simdi');
+      if (n.dataset.bakim === anahtar) { const k = n.querySelector('.wn-bakim-kalan'); if (k && bk.kalan) k.textContent = bk.kalan; return; }   // yalnız kalan süre
+      n.dataset.bakim = anahtar;
+      n.innerHTML = '<span class="wn-duyuru-ico" aria-hidden="true">⚙</span><span class="wn-duyuru-metin"><span class="sr-only">Bakım: </span>' + bk.html + '</span>' +
+        (bk.kapatilir ? '<button class="wn-duyuru-kapat" type="button" data-duyuru-kapat aria-label="Duyuruyu kapat" title="Kapat">×</button>' : '');
+      return;
+    }
+    delete n.dataset.bakim;
     n.innerHTML = '<span class="wn-duyuru-ico" aria-hidden="true">' + (d.tur === 'uyari' ? '⚠' : 'ℹ') + '</span>' +
       '<span class="wn-duyuru-metin"><span class="sr-only">' + (d.tur === 'uyari' ? 'Uyarı' : 'Duyuru') + ': </span>' + esc(d.metin).replace(/\n/g, '<br>') + '</span>' +
       '<button class="wn-duyuru-kapat" type="button" data-duyuru-kapat aria-label="Duyuruyu kapat" title="Kapat">×</button>';
@@ -31713,11 +31861,14 @@ service cloud.firestore {
     const d = a.oz && a.oz.duyuru && typeof a.oz.duyuru === 'object' && typeof a.oz.duyuru.metin === 'string' ? a.oz.duyuru : null;
     let h = '<div class="modal-section-label">Herkese duyuru</div>' +
       '<p class="team-hint">Giriş yapmış herkesin uygulamasının üstünde şerit olarak çıkar (açık sayfalara hemen gider). Kişi kapatınca o duyuru ona bir daha gösterilmez. Ör. "Pazar 22:00\'de sunucu 10 dakika kapalı olacak."</p>';
-    if (d) h += '<div class="adm-duyuru-simdi' + (d.tur === 'uyari' ? ' uyari' : '') + '"><b>Şu an yayında' + (+d.bitis ? ' (bitiş: ' + esc(admZaman(d.bitis)) + ')' : '') + ':</b> ' + esc(d.metin.slice(0, 400)) + '</div>';
+    if (d) h += '<div class="adm-duyuru-simdi' + (d.tur === 'uyari' ? ' uyari' : '') + '"><b>Şu an yayında' + (d.tur === 'bakim' && +d.bas ? ' (bakım: ' + esc(admZaman(d.bas)) + ' – ' + esc(bakimSaat(d.bitis)) + ')' : +d.bitis ? ' (bitiş: ' + esc(admZaman(d.bitis)) + ')' : '') + ':</b> ' + esc(d.metin.slice(0, 400)) + '</div>';
     h += '<form class="team-form adm-new adm-duyuru" data-sform="adm-duyuru" novalidate>' +
       '<textarea class="modal-desc" id="admDuyuruMetin" maxlength="400" rows="3" placeholder="Duyuru metni (en çok 400 karakter)" aria-label="Duyuru metni"></textarea>' +
-      '<select class="modal-select" id="admDuyuruTur" aria-label="Duyuru türü"><option value="bilgi">Bilgi</option><option value="uyari">Uyarı</option></select>' +
+      '<select class="modal-select" id="admDuyuruTur" aria-label="Duyuru türü"><option value="bilgi">Bilgi</option><option value="uyari">Uyarı</option><option value="bakim">Bakım (saatli)</option></select>' +
       '<select class="modal-select" id="admDuyuruGun" aria-label="Ne kadar süre görünsün"><option value="0">Ben kaldırana kadar</option><option value="1">1 gün</option><option value="3">3 gün</option><option value="7">7 gün</option><option value="30">30 gün</option></select>' +
+      '<span class="adm-bakim-alan" hidden><input class="modal-select" type="datetime-local" id="admBakimBas" aria-label="Bakımın başlangıcı">' +
+      '<select class="modal-select" id="admBakimDk" aria-label="Bakımın süresi"><option value="5">5 dk</option><option value="10">10 dk</option><option value="15" selected>15 dk</option>' +
+      '<option value="30">30 dk</option><option value="60">1 saat</option><option value="120">2 saat</option></select></span>' +
       '<button class="modal-btn primary" type="submit"' + srvDis() + '>' + (d ? 'Yenisiyle değiştir' : 'Yayınla') + '</button></form>';
     if (d) h += '<div class="team-row-acts"><button class="modal-btn danger" type="button" data-tact="srv-adm-duyuru-kaldir"' + srvDis() + '>Duyuruyu kaldır</button></div>';
     return h;
@@ -32381,9 +32532,17 @@ service cloud.firestore {
         return;
       }
       case 'adm-duyuru': {
-        const m = val('admDuyuruMetin').trim(), tur = val('admDuyuruTur') === 'uyari' ? 'uyari' : 'bilgi', gun = Math.max(0, Math.min(30, parseInt(val('admDuyuruGun'), 10) || 0));
+        const tv = val('admDuyuruTur'), tur = tv === 'uyari' ? 'uyari' : tv === 'bakim' ? 'bakim' : 'bilgi';
+        const m = val('admDuyuruMetin').trim() || (tur === 'bakim' ? 'Sunucu güncelleniyor.' : ''), gun = Math.max(0, Math.min(30, parseInt(val('admDuyuruGun'), 10) || 0));
         if (need(m, 'Duyurunun metnini yaz.', 'admDuyuruMetin')) return;
-        await admYap(() => srvApi('POST', 'yonetim/duyuru', { metin: m, tur: tur, gun: gun }, 10000), r => { duyuruGeldi(r && r.duyuru); return 'Duyuru yayınlandı: giriş yapmış herkes görür.'; });
+        const govde = { metin: m, tur: tur, gun: gun };
+        if (tur === 'bakim') {   // bakım: başlangıç ve süre; bitince şerit kendiliğinden kalkar
+          const bas = new Date(val('admBakimBas')).getTime(), dk = parseInt(val('admBakimDk'), 10) || 15;
+          if (need(bas > 0, 'Bakımın başlangıç saatini seç.', 'admBakimBas')) return;
+          if (need(bas + dk * 60000 > Date.now(), 'Bu saat geçmiş; ileri bir saat seç.', 'admBakimBas')) return;
+          govde.bas = bas; govde.dk = dk; govde.gun = 0;
+        }
+        await admYap(() => srvApi('POST', 'yonetim/duyuru', govde, 10000), r => { duyuruGeldi(r && r.duyuru); return tur === 'bakim' ? 'Bakım duyuruldu: giriş yapmış herkes saatini görür.' : 'Duyuru yayınlandı: giriş yapmış herkes görür.'; });
         return;
       }
       case 'adm-ekip-sahip': case 'adm-alan-kurucu': {

@@ -46,4 +46,12 @@ const CHARSET = /<meta charset="UTF-8">[^\n]*\n/i;
 if (!CHARSET.test(html)) { console.error('<meta charset="UTF-8"> satırı bulunamadı: politika betiklerden önce yazılamıyor.'); process.exit(1); }
 const yeni = html.replace(CHARSET, m => m + '<meta http-equiv="Content-Security-Policy" content="' + politika.replace(/"/g, '&quot;') + '">\n');
 fs.writeFileSync(path.join(hedef, 'index.html'), yeni);
+
+// 404 sayfası köke göre (/) bağlantı verir: Pi sunucusunda her derinlikteki adreste çalışsın diye. Pages'te site depo adının
+// altında (kullanici.github.io/depo/) yayınlandığından bağlantıların başına depo adı eklenir; kendi alan adı (CNAME) varsa dokunulmaz.
+const s404 = path.join(hedef, '404.html'), depoAdi = String(process.env.GITHUB_REPOSITORY || '').split('/')[1] || '';
+if (fs.existsSync(s404) && depoAdi && !/\.github\.io$/i.test(depoAdi) && !fs.existsSync(path.join(kaynak, 'CNAME'))) {
+  fs.writeFileSync(s404, fs.readFileSync(s404, 'utf8').replace(/(href|src)="\/(?!\/)/g, '$1="/' + depoAdi + '/'));
+  console.log('404.html: bağlantılar /' + depoAdi + '/ altına alındı');
+}
 console.log('index.html: ' + ozetler.length + ' satır içi betik özeti ile güvenlik politikası eklendi → ' + path.join(hedef, 'index.html'));

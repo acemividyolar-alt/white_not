@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>White Note · Bu sayfa yok</title>
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<!-- Bulunmayan adreslerde çıkan sayfa. Betik yok (sunucu bu sayfaya betik çalıştırmayan bir güvenlik politikası gönderir);
+     her derinlikteki adreste çalışsın diye bağlantılar köke göre (/) yazılı. GitHub Pages de bu dosyayı 404 olarak kullanır. -->
+<style>
+  :root { --ink: #172036; --ink-2: #3A4560; --muted: #5A6680; --paper: #FFFFFF; --bg: #F5F7FB; --line: #DDE3EE; --accent: #3F5BD8; --on-accent: #FFFFFF; --hl: #FFE45C; }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #E8ECF5; --ink-2: #C4CBDB; --muted: #98A2B8; --paper: #161C2B; --bg: #0F1420; --line: #2A3349; --accent: #9DB0FF; --on-accent: #0F1420; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; background: var(--bg); color: var(--ink);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 1.25rem; }
+  main { width: 100%; max-width: 30rem; }
+  .marka { display: flex; align-items: center; gap: 0.55rem; margin-bottom: 1.1rem; font-weight: 760; font-size: 1.05rem; color: var(--ink); text-decoration: none; }
+  .marka svg { width: 30px; height: 30px; }
+  .kart { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 1.6rem 1.5rem 1.4rem; }
+  .kod { display: inline-block; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.08em; padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--hl); color: #172036; }
+  h1 { font-size: 1.6rem; line-height: 1.25; margin: 0.7rem 0 0.4rem; letter-spacing: -0.015em; }
+  p { margin: 0 0 1rem; color: var(--ink-2); }
+  .dugmeler { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.2rem; }
+  .dugmeler a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border-radius: 10px; font-weight: 700; text-decoration: none; }
+  .ana { background: var(--accent); color: var(--on-accent); }
+  .ikinci { border: 1px solid var(--line); color: var(--ink); }
+  .ana:focus-visible, .ikinci:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .kucuk { font-size: 0.875rem; color: var(--muted); margin: 1.1rem 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <a class="marka" href="/" aria-label="White Note ana sayfa">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#3F5BD8"/><path d="M10 9h12M10 14h12M10 19h8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
+    White Note
+  </a>
+  <div class="kart">
+    <span class="kod">404</span>
+    <h1>Bu sayfa yok</h1>
+    <p>Adres değişmiş ya da yanlış yazılmış olabilir. Notların bu sayfadan etkilenmez; uygulamayı açınca yerinde durur.</p>
+    <div class="dugmeler">
+      <a class="ana" href="/">Uygulamayı aç</a>
+      <a class="ikinci" href="/gizlilik.html">Gizlilik</a>
+    </div>
+    <p class="kucuk">Bir bağlantıdan geldiysen bağlantıyı gönderen kişiye adresin doğru olup olmadığını sor.</p>
+  </div>
+</main>
+</body>
+</html>

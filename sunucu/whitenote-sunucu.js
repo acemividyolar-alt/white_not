@@ -2701,7 +2701,8 @@ function duyuruOku() {
   let d = null;
   try { d = JSON.parse(ayarOku('duyuru', 'null')); } catch (e) {}
   if (!d || typeof d !== 'object' || !d.metin || (d.bitis && d.bitis < Date.now())) return null;
-  return { id: String(d.id || ''), metin: String(d.metin).slice(0, 400), tur: d.tur === 'uyari' ? 'uyari' : 'bilgi', bitis: +d.bitis || 0, zaman: +d.zaman || 0 };
+  return { id: String(d.id || ''), metin: String(d.metin).slice(0, 400), tur: d.tur === 'uyari' ? 'uyari' : d.tur === 'bakim' ? 'bakim' : 'bilgi',
+    bas: +d.bas || 0, bitis: +d.bitis || 0, zaman: +d.zaman || 0 };
 }
 function duyuruYay() {
   const d = { duyuru: duyuruOku() };
@@ -2718,9 +2719,20 @@ yol('POST', /^\/api\/yonetim\/duyuru$/, (req, res, p, b, k) => {
     return json(res, 200, { tamam: true, duyuru: null });
   }
   const gun = Math.min(30, Math.max(0, Math.floor(+b.gun) || 0));
-  const d = { id: rastgele(8), metin: m, tur: b.tur === 'uyari' ? 'uyari' : 'bilgi', bitis: gun ? Date.now() + gun * GUN : 0, zaman: Date.now(), kim: k.id };
+  const tur = b.tur === 'uyari' ? 'uyari' : b.tur === 'bakim' ? 'bakim' : 'bilgi';
+  // Bakım: başlangıç (ms) ve süre (5–240 dk); bitince duyuru kendiliğinden kalkar. Uygulama saati ve kalan süreyi gösterir.
+  let bas = 0, bitis = gun ? Date.now() + gun * GUN : 0;
+  if (tur === 'bakim') {
+    bas = Math.floor(+b.bas) || 0;
+    const dk = Math.min(240, Math.max(5, Math.floor(+b.dk) || 15));
+    if (bas < Date.now() - 4 * 3600000 || bas > Date.now() + 30 * GUN) return hata(res, 400, 'Bakımın başlangıç saati geçersiz.');
+    bitis = bas + dk * 60000;
+    if (bitis <= Date.now()) return hata(res, 400, 'Bu bakımın saati geçmiş.');
+  }
+  const d = { id: rastgele(8), metin: m, tur, bas, bitis, zaman: Date.now(), kim: k.id };
   ayarYaz('duyuru', JSON.stringify(d));
-  yonetimKaydi('duyuru', null, k, req, (d.tur === 'uyari' ? 'uyarı · ' : '') + (gun ? gun + ' gün · ' : '') + m.slice(0, 120));
+  yonetimKaydi('duyuru', null, k, req, (d.tur === 'uyari' ? 'uyarı · ' : d.tur === 'bakim' ? 'bakım · ' + new Date(bas).toISOString().slice(0, 16).replace('T', ' ') + ' UTC · ' : '') +
+    (gun && tur !== 'bakim' ? gun + ' gün · ' : '') + m.slice(0, 120));
   duyuruYay();
   json(res, 200, { tamam: true, duyuru: duyuruOku() });
 });
@@ -2970,25 +2982,39 @@ function sayfa() {
     etag: '"s' + crypto.createHash('sha256').update(buf).digest('base64url').slice(0, 22) + '"' };
   return sayfaOnb;
 }
+/* Bulunmayan adres: tarayıcının sayfa isteğine (Accept: text/html) 404.html gider (durum yine 404); ötekilere kısa hata */
+function bulunamadi(req, res) {
+  if ((req.method === 'GET' || req.method === 'HEAD') && /text\/html/.test(String(req.headers.accept || ''))) {
+    res.wnYanit = true;
+    return fs.readFile(path.join(AYAR.uygulama, '404.html'), (e, buf) => {
+      if (e) return hata(res, 404, 'Bulunamadı.');
+      guvenlikBasliklari(res);
+      res.writeHead(404, { 'Content-Type': TURLER['.html'], 'Cache-Control': 'no-cache', 'Content-Length': buf.length,
+        'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" });
+      res.end(req.method === 'HEAD' ? undefined : buf);
+    });
+  }
+  hata(res, 404, 'Bulunamadı.');
+}
 function dosya(req, res, url) {
   let ad;
   try { ad = decodeURIComponent(url.pathname); } catch (e) { return hata(res, 400, 'Geçersiz adres.'); }
   if (ad === '/' || ad === '') ad = '/index.html';
-  if (/[\u0000-\u001f\\]/.test(ad)) return hata(res, 404, 'Bulunamadı.');   // NUL, kontrol karakteri, ters bölü
+  if (/[\u0000-\u001f\\]/.test(ad)) return bulunamadi(req, res);   // NUL, kontrol karakteri, ters bölü
   const parcalar = ad.split('/').filter(Boolean);
   // gizli dosyalar, sunucu klasörü ve izin verilmeyen türler sunulmaz
-  if (parcalar.some(x => x.startsWith('.')) || parcalar[0] === 'sunucu' || !TURLER[path.extname(ad).toLowerCase()]) return hata(res, 404, 'Bulunamadı.');
+  if (parcalar.some(x => x.startsWith('.')) || parcalar[0] === 'sunucu' || !TURLER[path.extname(ad).toLowerCase()]) return bulunamadi(req, res);
   const tam = path.resolve(AYAR.uygulama, '.' + path.posix.normalize('/' + parcalar.join('/')));
-  if (!tam.startsWith(AYAR.uygulama + path.sep)) return hata(res, 404, 'Bulunamadı.');
+  if (!tam.startsWith(AYAR.uygulama + path.sep)) return bulunamadi(req, res);
   if (tam === path.join(AYAR.uygulama, 'index.html')) {
     const s = sayfa();
-    if (!s) return hata(res, 404, 'Bulunamadı.');
+    if (!s) return bulunamadi(req, res);
     guvenlikBasliklari(res);
     sikistirVeGonder(req, res, { 'Content-Type': TURLER['.html'], 'Cache-Control': 'no-cache', 'Content-Security-Policy': s.csp }, 'index', s.etag, s.buf);
     return;
   }
   fs.stat(tam, (err, st) => {
-    if (err || !st.isFile()) return hata(res, 404, 'Bulunamadı.');
+    if (err || !st.isFile()) return bulunamadi(req, res);
     const tur = TURLER[path.extname(tam).toLowerCase()];
     const etag = '"' + st.size.toString(36) + '-' + Math.floor(st.mtimeMs).toString(36) + '"';
     guvenlikBasliklari(res);
@@ -3002,7 +3028,7 @@ function dosya(req, res, url) {
       if (z && z.etag === etag) return sikistirVeGonder(req, res, h, tam, etag, z.buf);
       if (etagTutar(req, etag)) { h['ETag'] = etag; h['Vary'] = 'Accept-Encoding'; res.writeHead(304, h); res.end(); return; }
       // ilk istek: dosya okunur, sıkıştırması arka planda hazırlanır; bu sefer olduğu gibi gider
-      fs.readFile(tam, (e, buf) => { if (e) return hata(res, 404, 'Bulunamadı.'); sikistirVeGonder(req, res, h, tam, etag, buf); });
+      fs.readFile(tam, (e, buf) => { if (e) return bulunamadi(req, res); sikistirVeGonder(req, res, h, tam, etag, buf); });
       return;
     }
     if (etagTutar(req, etag)) { res.writeHead(304, h); res.end(); return; }
