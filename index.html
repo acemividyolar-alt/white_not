@@ -2985,6 +2985,81 @@
     button.tag { padding: 0.3rem 0.7rem; }
     .df { height: 34px; }
   }
+
+  /* ===== Yol haritası aşama 0: tasarım tuvalindeki öneriler ===== */
+  /* Bilgisayarda da 36 piksellik düğmeler: kartın Sabitle / Sil'i ve biçim düğmeleri; Projeyi sil çarpısı telefondaki gibi 32 */
+  .actions button { height: 36px; padding: 0 0.7rem; }
+  .md-tools button { min-width: 36px; height: 36px; }
+  .proj-x { width: 32px; height: 32px; }
+
+  /* Pano: "+ Sütun ekle" ve "Pano şablonu" sütunların üstünde, solda */
+  .pano-ust { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin: 0 0 0.7rem; flex-shrink: 0; }
+  body:not(.view-board) .pano-ust, .pano-ust:empty { display: none; }
+  .pano-ust .add-column { width: auto; height: 36px; min-height: 36px; padding: 0 0.85rem; font-size: 0.85rem; scroll-snap-align: none; }
+
+  /* Akış ipuçları penceresi: şekiller ve hareketler */
+  .fl-hareket-baslik { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; color: var(--muted); margin: 0 0 0.4rem; }
+  .fl-hareket { margin: 0.9rem 0 0.2rem; }
+  .fl-hareket ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.3rem; font-size: 0.875rem; line-height: 1.4; }
+
+  /* Telefonda üst çubuk (Paylaş, ⋯) ve Akış araçları: bilgisayarda gizli */
+  .pd-btn, .daha-wrap, .fl-daha-btn, .fl-soru { display: none; }
+  .daha-menu button { gap: 0.65rem; min-height: 46px; font-size: 0.9375rem; }
+  .daha-menu .ico { width: 18px; height: 18px; color: var(--muted); flex-shrink: 0; }
+  .pd-nokta { position: absolute; right: -4px; bottom: -3px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--bg); background: var(--warn); }
+  .pd-nokta.yeni { background: var(--accent); }
+  .pd-nokta.hata { background: var(--danger); }
+  .pd-nokta[hidden] { display: none; }
+  .pd-btn.sesli .team-ico { color: var(--green); }
+  .pd-alt { margin: 0 0 0.8rem; color: var(--muted); font-size: 0.875rem; }
+  .pd-liste { display: grid; gap: 0.5rem; padding-bottom: 0.4rem; }
+  .pd-satir {
+    display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 62px; padding: 0.6rem 0.75rem; text-align: left;
+    background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-lg); color: var(--ink); font: inherit; cursor: pointer;
+  }
+  .pd-satir:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .pd-satir[hidden] { display: none; }
+  .pd-ico { width: 38px; height: 38px; flex-shrink: 0; display: grid; place-items: center; border-radius: var(--r); background: var(--accent-soft); color: var(--accent); }
+  .pd-ico .ico { width: 18px; height: 18px; }
+  .pd-yazi { flex: 1; min-width: 0; display: grid; gap: 0.1rem; line-height: 1.3; }
+  .pd-yazi b { font-size: 0.9375rem; font-weight: 650; }
+  .pd-yazi small { font-size: 0.8rem; color: var(--muted); }
+  .pd-durum { font-size: 0.75rem; color: var(--muted); white-space: nowrap; max-width: 7.5rem; overflow: hidden; text-overflow: ellipsis; }
+  .pd-satir > .ico { width: 16px; height: 16px; color: var(--muted); flex-shrink: 0; }
+  .fla-liste { display: grid; gap: 0.1rem; }
+  .fla-liste > button {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 48px; padding: 0 0.75rem;
+    background: transparent; border: 0; border-radius: var(--r); color: var(--ink); font: inherit; font-size: 0.95rem; text-align: left; cursor: pointer;
+  }
+  .fla-liste > button:hover { background: var(--paper-2); }
+  .fla-liste > button:disabled { opacity: 0.45; cursor: default; }
+  .fla-durum { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.03em; color: var(--muted); }
+  .fla-liste > button[aria-checked="true"] .fla-durum { color: var(--accent); }
+  .fla-zoom { display: flex; align-items: center; justify-content: center; gap: 0.6rem; margin-top: 0.5rem; padding: 0.7rem 0 0.4rem; border-top: 1px solid var(--line); }
+  .fla-zoom .er-btn.icon { width: 44px; height: 44px; font-size: 1.2rem; }
+  .fla-zoom span { min-width: 4rem; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
+  @media (max-width: 760px) {
+    #ghBtn, #shBtn, #teamBtn, #ydBtn, #themeBtn, #export { display: none !important; }
+    .pd-btn { display: inline-flex; padding: 0 0.7rem 0 0.6rem; border-color: var(--line-2); background: var(--paper); }
+    body.team-mode .pd-btn { border-color: var(--line-2); background: var(--paper); }
+    .pd-label { font-size: 0.8125rem; }
+    .daha-wrap { display: block; position: relative; flex-shrink: 0; }
+    .topbar-right { gap: 0.25rem; }
+
+    /* Akış araç çubuğu tek satıra kaydırmadan sığar */
+    #flWrap .er-toolbar { overflow-x: visible; justify-content: space-between; }
+    #flWrap .er-toolbar::after { display: none; }
+    #flLayout, #flFit, #flNumBtn, #flSplitBtn, #flMultiBtn, #flMiniBtn, #flZoomOut, #flZoomLabel, #flZoomIn, #flFileBtn, #flHelpBtn,
+    #flWrap .er-toolbar .er-sep { display: none; }
+    .fl-daha-btn { display: inline-flex; }
+    .fl-soru {
+      display: grid; place-items: center; position: absolute; top: 0.5rem; right: 0.5rem; z-index: 6;
+      width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line-2); background: var(--paper);
+      color: var(--ink); font: inherit; font-weight: 760; font-size: 1.05rem; box-shadow: var(--shadow-2); cursor: pointer;
+    }
+    .wn-ipucu-gorunumler.kisa { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .wn-ipucu-gorunumler.kisa button { min-height: 36px; padding: 0.3rem 0.75rem; justify-content: center; }
+  }
 </style>
 </head>
 <body>
@@ -3074,6 +3149,20 @@
           </button>
           <!-- Tüm projelerde ara (Ctrl+K); masaüstünde aynı düğme kenar çubuğunda -->
           <button class="theme-btn gs-top" id="gsBtn" aria-label="Tüm projelerde ara" title="Tüm projelerde ara (Ctrl+K)"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+          <!-- Telefonda üst çubuk: altı yazısız simge yerine Ara, yazılı Paylaş ve ⋯ (Daha fazla). Paylaş: GitHub, Ekip, Sohbet
+               (alttan açılan sayfa); ⋯: Yardım, Görünüm ve tema, Dışa / İçe aktar. Bilgisayarda gizlidir, asıl düğmeler görünür. -->
+          <button class="team-btn pd-btn" id="paylasBtn" type="button" aria-haspopup="dialog" title="Paylaş: GitHub, Ekip, Sohbet">
+            <span class="team-ico"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2v8.3M5.2 5 8 2.2 10.8 5"/><path d="M4.8 7.2h-1a1.3 1.3 0 0 0-1.3 1.3v4.2a1.3 1.3 0 0 0 1.3 1.3h8.4a1.3 1.3 0 0 0 1.3-1.3V8.5a1.3 1.3 0 0 0-1.3-1.3h-1"/></svg><span class="pd-nokta" id="paylasNokta" hidden></span></span>
+            <span class="pd-label">Paylaş</span>
+          </button>
+          <div class="daha-wrap">
+            <button class="theme-btn" id="dahaBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="dahaMenu" aria-label="Daha fazla" title="Daha fazla"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="3.4" cy="8" r="1.2" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.2" fill="currentColor" stroke="none"/><circle cx="12.6" cy="8" r="1.2" fill="currentColor" stroke="none"/></svg></button>
+            <div class="menu daha-menu" id="dahaMenu" role="menu" aria-label="Daha fazla">
+              <button type="button" role="menuitem" data-daha="yardim"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M6.25 6.2a1.8 1.8 0 0 1 3.5.55c0 1.25-1.75 1.5-1.75 2.75"/><path d="M8 11.55v.05"/></svg>Yardım</button>
+              <button type="button" role="menuitem" data-daha="gorunum"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8a6.2 6.2 0 1 0 0 12.4c.95 0 1.45-.75 1.1-1.55-.35-.8.2-1.6 1.1-1.6h1.6a2.4 2.4 0 0 0 2.4-2.4C14.2 4.85 11.4 1.8 8 1.8z"/><circle cx="4.9" cy="7.4" r=".85" fill="currentColor" stroke="none"/><circle cx="7.3" cy="4.7" r=".85" fill="currentColor" stroke="none"/><circle cx="10.5" cy="5.4" r=".85" fill="currentColor" stroke="none"/></svg>Görünüm ve tema</button>
+              <button type="button" role="menuitem" data-daha="aktar"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5v9.5M2.5 9.5 5 12l2.5-2.5M11 13.5V4M8.5 6.5 11 4l2.5 2.5"/></svg>Dışa / İçe aktar</button>
+            </div>
+          </div>
           <!-- Yardımcı: sorulara cevap veren küçük sohbet penceresi (internetsiz; bilgisayarda yazılı, telefonda yalnız simge) -->
           <button class="team-btn yd-btn" id="ydBtn" type="button" aria-haspopup="dialog" title="Yardımcı: bir şey sor" aria-label="Yardımcı">
             <span class="team-ico"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M6.25 6.2a1.8 1.8 0 0 1 3.5.55c0 1.25-1.75 1.5-1.75 2.75"/><path d="M8 11.55v.05"/></svg></span>
@@ -3250,6 +3339,8 @@
 
       <!-- PANO GÖRÜNÜMÜ: sütunlar JS tarafından buraya yazılır.
            Liste görünümündeyken CSS ile gizlidir. -->
+      <!-- Pano: "+ Sütun ekle" ve "Pano şablonu" sütunların üstünde (JS yazar) -->
+      <div class="pano-ust" id="panoUst"></div>
       <div class="board-wrap" id="boardWrap"></div>
 
       <!-- ŞEMA GÖRÜNÜMÜ: SQLite tabloları ve aralarındaki ilişkiler (serbest tuval).
@@ -3364,11 +3455,15 @@
             <button class="er-btn" id="flRunBtn" title="Algoritmayı adım adım çalıştır: değişkenleri ve çıktıyı izle"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.3v9.4L12.6 8z" fill="currentColor"/></svg>Çalıştır</button>
             <button class="er-btn dark" id="flAlgoBtn" title="Şemayı numaralı algoritma adımlarına çevir ya da yazılı algoritmadan şema oluştur">Algoritma</button>
             <button class="er-btn icon fl-help-btn" id="flHelpBtn" title="Hangi şekil ne işe yarar?" aria-label="Yardım: şekillerin anlamı">?</button>
+            <!-- Telefonda: araç çubuğuna sığmayanlar bu düğmenin açtığı yazılı listede -->
+            <button class="er-btn icon fl-daha-btn" id="flDahaBtn" type="button" aria-haspopup="dialog" aria-label="Araçlar" title="Araçlar"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="3.4" cy="8" r="1.2" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.2" fill="currentColor" stroke="none"/><circle cx="12.6" cy="8" r="1.2" fill="currentColor" stroke="none"/></svg></button>
           </div>
         </div>
         <!-- Solda şekil şablonu (telefonda tuvalin altında yatay şerit), sağda tuval.
              data-addkind: tıklanınca o şekil eklenir (simgeleri JS çizer) -->
         <div class="fl-stage">
+          <!-- Telefonda tuvalin köşesindeki ?: şekillerin anlamı ve hareketler (bilgisayardaki ipucu satırı buraya taşınır) -->
+          <button class="fl-soru" id="flSoruBtn" type="button" aria-label="Akış ipuçları: şekiller ve hareketler" title="Akış ipuçları">?</button>
           <div class="fl-stencil" id="flPalette" role="toolbar" aria-label="Şekil ekle">
             <button class="fl-shape-btn" type="button" data-addkind="start" title="Başla — algoritmanın başlangıcı"><span class="lbl">Başla</span></button>
             <button class="fl-shape-btn" type="button" data-addkind="input" title="Giriş — kullanıcıdan veri al (Oku a, b)"><span class="lbl">Giriş</span></button>
@@ -3442,7 +3537,7 @@
           <div class="fl-ask" id="flAsk" style="display:none">
             <label for="flAskIn" id="flAskLabel"></label>
             <input id="flAskIn" type="text" autocomplete="off" spellcheck="false" enterkeyhint="done">
-            <button class="er-btn primary" id="flAskBtn">Gir</button>
+            <button class="er-btn primary" id="flAskBtn">Tamam</button>
           </div>
           <div class="fl-run-body" id="flRunBody">
             <div><div class="fl-run-label">Değişkenler</div><div id="flVars"></div></div>
@@ -4026,6 +4121,50 @@
   </div>
 </div>
 
+<!-- Telefonda "Paylaş": paylaşma işleri tek yerde, kısa açıklamalarıyla (satırlar asıl düğmelere basar) -->
+<div class="modal-overlay pd-overlay" id="paylasModal" role="dialog" aria-modal="true" aria-labelledby="paylasBaslik">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-heading" id="paylasBaslik">Paylaş</div>
+      <button class="modal-close" id="paylasKapat" aria-label="Kapat">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p class="pd-alt">Bu projeyi başka cihazlarda ya da başkalarıyla kullan.</p>
+      <div class="pd-liste">
+        <button type="button" class="pd-satir" data-pd="github"><span class="pd-ico"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 12.4H4a2.9 2.9 0 0 1-.3-5.8 4.3 4.3 0 0 1 8.3-1 3.1 3.1 0 0 1 0 6.8h-.6"/><path d="M8 14V8.6M5.9 10.7 8 8.6l2.1 2.1"/></svg></span><span class="pd-yazi"><b>GitHub'a kaydet</b><small>Notları kendi GitHub deponda sakla, başka cihazdan çek</small></span><span class="pd-durum" data-pd-durum="github"></span><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 4.5 10 8l-3.5 3.5"/></svg></button>
+        <button type="button" class="pd-satir" data-pd="ekip"><span class="pd-ico"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5.4" r="2.4"/><path d="M1.6 13.2c.4-2.4 2.2-3.7 4.4-3.7s4 1.3 4.4 3.7"/><path d="M10.6 3.3a2.2 2.2 0 0 1 0 4.2M12.2 9.7c1.2.4 2 1.6 2.2 3.5"/></svg></span><span class="pd-yazi"><b>Ekip</b><small>Aynı projede birlikte çalış, değişiklikler herkese gelsin</small></span><span class="pd-durum" data-pd-durum="ekip"></span><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 4.5 10 8l-3.5 3.5"/></svg></button>
+        <button type="button" class="pd-satir" data-pd="sohbet" hidden><span class="pd-ico"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.2h11v7.3H7.6L4.6 13v-2.5H2.5z"/><path d="M5.2 6.1h5.6M5.2 8h3.6"/></svg></span><span class="pd-yazi"><b>Sohbet</b><small>Ekibin yazılı ve sesli kanalları</small></span><span class="pd-durum" data-pd-durum="sohbet"></span><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 4.5 10 8l-3.5 3.5"/></svg></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Telefonda Akış "⋯": araç çubuğuna sığmayan araçlar yazılı bir listede (satırlar asıl düğmelere basar) -->
+<div class="modal-overlay fla-overlay" id="flAraclarModal" role="dialog" aria-modal="true" aria-labelledby="flAraclarBaslik">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-heading" id="flAraclarBaslik">Araçlar</div>
+      <button class="modal-close" id="flAraclarKapat" aria-label="Kapat">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="fla-liste">
+        <button type="button" data-fla="flLayout">Otomatik diz</button>
+        <button type="button" data-fla="flFit">Ekrana sığdır</button>
+        <button type="button" data-fla="flNumBtn" class="tgl" role="switch" aria-checked="false">Adım numarası<span class="fla-durum"></span></button>
+        <button type="button" data-fla="flSplitBtn" class="tgl" role="switch" aria-checked="false">Yan yana yaz<span class="fla-durum"></span></button>
+        <button type="button" data-fla="flMultiBtn" class="tgl" role="switch" aria-checked="false">Çoklu seçim<span class="fla-durum"></span></button>
+        <button type="button" data-fla="flMiniBtn" class="tgl" role="switch" aria-checked="false">Mini harita<span class="fla-durum"></span></button>
+        <button type="button" data-fla="flFileBtn">Dosya: kaydet, indir&hellip;</button>
+      </div>
+      <div class="fla-zoom" role="group" aria-label="Yakınlaştırma">
+        <button type="button" class="er-btn icon" data-fla="flZoomOut" aria-label="Uzaklaştır">&minus;</button>
+        <span id="flaZoom" aria-live="polite">100%</span>
+        <button type="button" class="er-btn icon" data-fla="flZoomIn" aria-label="Yakınlaştır">+</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="kbdModal">
   <div class="modal wide">
     <div class="modal-head">
@@ -4191,11 +4330,21 @@
 <div class="modal-overlay" id="flHelpModal">
   <div class="modal">
     <div class="modal-head">
-      <div class="modal-heading">Şekiller ne işe yarar?</div>
+      <div class="modal-heading">Akış ipuçları</div>
       <button class="modal-close" id="flHelpClose" aria-label="Kapat">&times;</button>
     </div>
     <div class="modal-body">
+      <div class="fl-hareket-baslik">ŞEKİLLER</div>
       <div class="fl-legend" id="flLegend"></div>
+      <div class="fl-hareket">
+        <div class="fl-hareket-baslik">HAREKETLER</div>
+        <ul>
+          <li><b>Şekli tutup sürükle:</b> taşı</li>
+          <li><b>Kenarındaki noktadan başka şekle sürükle:</b> ok çiz</li>
+          <li><b>Çift tıkla</b> (telefonda çift dokun): yazısını düzenle</li>
+          <li><b>Oka tıkla</b> (telefonda dokun): Evet / Hayır seç ya da sil</li>
+        </ul>
+      </div>
       <div class="fl-help fl-leg-tips">
         <b>Okuma sırası:</b> Başla'dan başlanır, okları izleyerek ilerlenir, Bitir'de durulur.<br>
         <b>Kısa yollar:</b> şekle çift tık = düzenle · seçiliyken <code>Delete</code> = sil · <code>Ctrl+Z</code> = geri al ·
@@ -6002,7 +6151,7 @@
     // Pano görünmüyorken çizilmez (her not eklemede / işaretlemede gizli pano da baştan kuruluyordu);
     // Pano'ya geçilince setView çizer.
     if (currentView !== 'board') return;
-    if (!activeProject) { wrap.innerHTML = ''; return; }
+    if (!activeProject) { wrap.innerHTML = ''; el('panoUst').innerHTML = ''; return; }
 
     const cols = projectColumns(activeProject);
     const sf = searchFilter(); // arama panoyu da süzer
@@ -6054,10 +6203,10 @@
       '</div>';
     });
 
-    // En sağda "yeni sütun ekle" ve pano şablonları
-    html += '<div class="add-col-wrap"><button class="add-column" id="addColumnBtn">+ Sütun ekle</button>' +
+    // "Yeni sütun ekle" ve pano şablonları sütunların üstünde, solda (en sağdayken uzun panoda yarım kalıyordu)
+    el('panoUst').innerHTML = '<button class="add-column" id="addColumnBtn" type="button">+ Sütun ekle</button>' +
       '<div class="er-menu-wrap board-tpl-wrap"><button class="add-column tpl" id="boardTplBtn" type="button" aria-haspopup="menu">&#9638; Pano şablonu</button>' +
-      '<div class="menu" id="boardTplMenu" role="menu"></div></div></div>';
+      '<div class="menu" id="boardTplMenu" role="menu"></div></div>';
     wrap.innerHTML = html;
     bindBoardEvents();
     panoGozle();
@@ -6509,8 +6658,8 @@
       const r = c.getBoundingClientRect();
       if (x < r.left + r.width / 2) { wrap.insertBefore(colDrag.placeholder, c); return; }
     }
-    // Hiçbir sütunun ortasını geçmediyse en sona ("+ Sütun ekle" kutusunun önüne)
-    wrap.insertBefore(colDrag.placeholder, el('addColumnBtn'));
+    // Hiçbir sütunun ortasını geçmediyse en sona
+    wrap.appendChild(colDrag.placeholder);
   }
 
   /* Bırakınca: boşluğun yerine göre tüm sütunlara yeni sıra numarası ver ve kaydet. */
@@ -19422,7 +19571,9 @@
 
     el('flAsk').style.display = R.ask ? '' : 'none';
     if (R.ask) {
-      el('flAskLabel').textContent = flTargetLabel(R.ask.names[R.ask.i]) + ' = ';
+      // Soru algoritmadaki kelimeyle sorulur ("Oku a:"); şekilde başka bir giriş kelimesi yoksa "Oku"
+      const askKel = (n && /^\s*(Oku|Okut|Gir|Al|İste|Input|Read|Scan|Get)(?=[\s:])/i.exec(n.text || '') || [])[1] || 'Oku';
+      el('flAskLabel').textContent = askKel + ' ' + flTargetLabel(R.ask.names[R.ask.i]) + ':';
       const inp = el('flAskIn');
       if (document.activeElement !== inp) { inp.value = ''; setTimeout(() => inp.focus(), 0); }
     }
@@ -23976,11 +24127,14 @@
     if (ipucuOkunan()[v] || !(v === 'list' || metin[v])) { ipucuGizle(); return; }
     let govde;
     if (v === 'list') {
-      govde = '<b>White Note\'a hoş geldin!</b> Notların, görevlerin, veritabanı şemaların ve akış şemaların tek yerde; yazdığın her şey bu cihaza kendiliğinden kaydedilir. Beş görünüm var, birine dokunup bak:' +
-        '<div class="wn-ipucu-gorunumler">' +
+      // Telefonda kısa hâl: tek cümle ve beş görünüm düğmesi (açıklamalar her sekmenin kendi şeridinde var)
+      const kisa = matchMedia('(max-width: 760px)').matches;
+      govde = (kisa ? '<b>White Note\'a hoş geldin!</b> Her şey bu cihaza kendiliğinden kaydedilir. Beş görünümden birine dokun:'
+        : '<b>White Note\'a hoş geldin!</b> Notların, görevlerin, veritabanı şemaların ve akış şemaların tek yerde; yazdığın her şey bu cihaza kendiliğinden kaydedilir. Beş görünüm var, birine dokunup bak:') +
+        '<div class="wn-ipucu-gorunumler' + (kisa ? ' kisa' : '') + '">' +
         [['list', 'Liste', 'Not ve görevler alt alta'], ['board', 'Pano', 'Görevleri sütunlarda sürükle'], ['schema', 'Şema', 'SQL tabloları ve ilişkileri'],
           ['flow', 'Akış', 'Algoritma / akış şeması'], ['calendar', 'Takvim', 'Son tarihler, ders programı']]
-          .map(([g, b, a]) => '<button type="button" data-ip="git" data-v="' + g + '"><b>' + b + '</b><span>' + a + '</span></button>').join('') +
+          .map(([g, b, a]) => '<button type="button" data-ip="git" data-v="' + g + '"><b>' + b + '</b>' + (kisa ? '' : '<span>' + a + '</span>') + '</button>').join('') +
         '</div>';
     } else govde = metin[v];
     k.className = 'wn-ipucu' + (v === 'list' ? ' karsila' : '');
@@ -24392,7 +24546,11 @@
   function ydCevap(g) {
     let eylem = [];
     try { eylem = g.g() || []; } catch (e) {}
-    ydMesaj('yd', g.c, eylem);
+    // Telefonda GitHub, Ekip, Sohbet "Paylaş"ta; Yardım, Görünüm, Dışa / İçe aktar "⋯" menüsünde
+    let c = g.c;
+    if (matchMedia('(max-width: 760px)').matches && /<b>(Ekip|Sohbet|GitHub[^<]*|Görünüm[^<]*)<\/b>|Dışa \/ İçe aktar/.test(c))
+      c += '<br><small>Telefonda <b>GitHub</b>, <b>Ekip</b> ve <b>Sohbet</b> üstteki <b>Paylaş</b> düğmesinde; <b>Yardım</b>, <b>Görünüm</b> ve <b>Dışa / İçe aktar</b> <b>⋯</b> menüsünde.</small>';
+    ydMesaj('yd', c, eylem);
     ydOneriler(g.b && g.b.length ? g.b : null);
   }
   /* Soru için en uygun konu: emin (puan 1.4 ve üstü) ya da tahmin (1–1.4, çoğunlukla yazım hatası).
@@ -24456,6 +24614,118 @@
     ydSor(q);
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && el('ydModal').classList.contains('open')) { e.stopPropagation(); ydKapat(); } }, true);
+
+  /* TELEFONDA ÜST ÇUBUK: altı yazısız simge yerine Ara, yazılı Paylaş ve ⋯ (Daha fazla).
+     Asıl düğmeler (GitHub, Sohbet, Ekip, Yardım, Görünüm, Dışa / İçe aktar) yerinde kalır, telefonda CSS gizler;
+     buradaki satırlar onlara basar. Paylaş düğmesindeki nokta, gizlenen düğmelerin durumunu özetler. */
+  const PD_DURUM = { ok: 'güncel', saving: 'kaydediliyor…', offline: 'çevrimdışı', error: 'hata', dirty: 'kaydedilmemiş değişiklik', behind: 'yeni hâli var' };
+  function pdDurumYaz() {
+    const m = el('paylasModal');
+    m.querySelector('[data-pd-durum="github"]').textContent = PD_DURUM[el('ghBtn').dataset.sync] || '';
+    const ts = el('teamBtn').dataset.sync;
+    m.querySelector('[data-pd-durum="ekip"]').textContent = ts && ts !== 'personal'
+      ? (el('teamLabel').textContent.trim() + (PD_DURUM[ts] && ts !== 'ok' ? ' · ' + PD_DURUM[ts] : '')) : '';
+    m.querySelector('[data-pd-durum="sohbet"]').textContent = el('shNokta').hidden ? '' : 'yeni mesaj';
+    m.querySelector('[data-pd="sohbet"]').hidden = el('shBtn').hidden;
+  }
+  function pdNoktaYaz() {
+    const gs = el('ghBtn').dataset.sync, ts = el('teamBtn').dataset.sync, n = el('paylasNokta');
+    const sohbetYeni = !el('shBtn').hidden && !el('shNokta').hidden;
+    const tur = gs === 'error' || ts === 'error' ? 'hata' : gs === 'behind' || sohbetYeni ? 'yeni' : gs === 'dirty' ? 'uyari' : '';
+    n.hidden = !tur;
+    n.className = 'pd-nokta' + (tur && tur !== 'uyari' ? ' ' + tur : '');
+    el('paylasBtn').classList.toggle('sesli', el('shBtn').classList.contains('sesli'));
+    if (el('paylasModal').classList.contains('open')) pdDurumYaz();
+  }
+  function pdAc() {
+    dahaKapat(); closeExportMenu(); closeThemeMenu();
+    pdDurumYaz();
+    el('paylasModal').classList.add('open');
+    const ilk = el('paylasModal').querySelector('.pd-satir:not([hidden])');
+    if (ilk) ilk.focus();
+  }
+  function pdKapat() { el('paylasModal').classList.remove('open'); }
+  el('paylasBtn').addEventListener('click', pdAc);
+  el('paylasKapat').addEventListener('click', pdKapat);
+  el('paylasModal').addEventListener('click', e => {
+    if (e.target === el('paylasModal')) { pdKapat(); return; }
+    const b = e.target.closest('[data-pd]');
+    if (!b) return;
+    pdKapat();
+    const hedef = { github: 'ghBtn', ekip: 'teamBtn', sohbet: 'shBtn' }[b.dataset.pd];
+    setTimeout(() => el(hedef).click(), 0);
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && el('paylasModal').classList.contains('open')) { e.stopPropagation(); pdKapat(); el('paylasBtn').focus(); } }, true);
+  { const g = new MutationObserver(pdNoktaYaz);
+    g.observe(el('ghBtn'), { attributes: true, attributeFilter: ['data-sync'] });
+    g.observe(el('teamBtn'), { attributes: true, attributeFilter: ['data-sync'] });
+    g.observe(el('shBtn'), { attributes: true, attributeFilter: ['hidden', 'class'] });
+    g.observe(el('shNokta'), { attributes: true, attributeFilter: ['hidden'] });
+    g.observe(el('teamLabel'), { childList: true, characterData: true, subtree: true });
+    pdNoktaYaz(); }
+
+  /* ⋯ (Daha fazla): Yardım, Görünüm ve tema, Dışa / İçe aktar */
+  function dahaAcik() { return el('dahaMenu').classList.contains('open'); }
+  function dahaKapat() { if (!dahaAcik()) return; el('dahaMenu').classList.remove('open'); el('dahaBtn').setAttribute('aria-expanded', 'false'); }
+  el('dahaBtn').addEventListener('click', e => {
+    e.stopPropagation();
+    if (dahaAcik()) { dahaKapat(); return; }
+    closeExportMenu(); closeThemeMenu();
+    el('dahaMenu').classList.add('open');
+    el('dahaBtn').setAttribute('aria-expanded', 'true');
+    el('dahaMenu').querySelector('button').focus();
+  });
+  el('dahaMenu').addEventListener('click', e => {
+    const b = e.target.closest('[data-daha]');
+    if (!b) return;
+    e.stopPropagation();   // "dışarı tıklama" sayılıp az önce açılan menüyü kapatmasın
+    dahaKapat();
+    if (b.dataset.daha === 'yardim') ydAc();
+    else if (b.dataset.daha === 'gorunum') openThemeMenu();
+    else { closeThemeMenu(); openExportMenu(); const x = el('exportMenu').querySelector('button'); if (x) x.focus(); }
+  });
+  el('dahaMenu').addEventListener('keydown', e => {
+    const bs = [...el('dahaMenu').querySelectorAll('button')], i = bs.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); bs[(i + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length].focus(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dahaKapat(); el('dahaBtn').focus(); }
+    else if (e.key === 'Tab') dahaKapat();
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('.daha-wrap')) dahaKapat(); });
+
+  /* AKIŞ, TELEFONDA: görünen araçlar geri al, yinele, Çalıştır, Algoritma ve ⋯; gerisi ⋯'nin açtığı yazılı listede.
+     Tuvalin köşesindeki ? şekillerin anlamını ve hareketleri gösterir. */
+  function flaYaz() {
+    el('flAraclarModal').querySelectorAll('[data-fla]').forEach(b => {
+      const k = el(b.dataset.fla);
+      b.disabled = !!k.disabled;
+      if (b.classList.contains('tgl')) {
+        const acik = k.getAttribute('aria-pressed') === 'true';
+        b.setAttribute('aria-checked', acik);
+        b.querySelector('.fla-durum').textContent = acik ? 'AÇIK' : 'kapalı';
+      }
+    });
+    el('flaZoom').textContent = el('flZoomLabel').textContent;
+  }
+  function flaAc() { flaYaz(); el('flAraclarModal').classList.add('open'); }
+  function flaKapat() { el('flAraclarModal').classList.remove('open'); }
+  el('flDahaBtn').addEventListener('click', flaAc);
+  el('flAraclarKapat').addEventListener('click', flaKapat);
+  el('flAraclarModal').addEventListener('click', e => {
+    if (e.target === el('flAraclarModal')) { flaKapat(); return; }
+    const b = e.target.closest('[data-fla]');
+    if (!b || b.disabled) return;
+    const id = b.dataset.fla;
+    if (id === 'flFileBtn') {   // Dosya menüsü kendi alttan açılan listesiyle açılır
+      e.stopPropagation(); flaKapat();
+      setTimeout(() => el('flFileBtn').click(), 0);
+      return;
+    }
+    el(id).click();
+    // Sırayla birkaç şey açılıp kapatılabilsin: Adım numarası, Mini harita ve yakınlaştırma listeyi açık bırakır
+    if (id === 'flNumBtn' || id === 'flMiniBtn' || id === 'flZoomIn' || id === 'flZoomOut') flaYaz(); else flaKapat();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && el('flAraclarModal').classList.contains('open')) { e.stopPropagation(); flaKapat(); el('flDahaBtn').focus(); } }, true);
+  el('flSoruBtn').addEventListener('click', () => el('flHelpBtn').click());
   // Boş listedeki düğmeler
   el('list').addEventListener('click', e => {
     const b = e.target.closest('[data-bos]');
