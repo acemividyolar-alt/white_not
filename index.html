@@ -3436,6 +3436,46 @@
   .wn-bakim-kalan { font-weight: 700; white-space: nowrap; }
   .adm-bakim-alan { display: contents; }
   .adm-bakim-alan[hidden], #admDuyuruGun[hidden] { display: none !important; }
+
+  /* ===== Durumlar: Geri bildirim ===== */
+  .gb-modal { max-width: 520px; display: flex; flex-direction: column; max-height: calc(100vh - 2rem); max-height: calc(100dvh - 2rem); }
+  .gb-form { display: flex; flex-direction: column; gap: 0.55rem; overflow-y: auto; overscroll-behavior: contain; min-height: 0; padding-bottom: 0; }
+  .gb-form > * { flex-shrink: 0; }
+  .gb-tur { align-self: flex-start; }
+  .gb-tur button { min-width: 4.6rem; }
+  .gb-etiket { font-size: 0.8125rem; font-weight: 700; color: var(--ink-2); margin-top: 0.35rem; }
+  .gb-ist { font-weight: 500; color: var(--muted); margin-left: 0.3rem; }
+  .gb-form textarea { width: 100%; resize: vertical; min-height: 4.5rem; }
+  .gb-resim { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.3rem; }
+  .gb-onizle { display: flex; align-items: flex-start; gap: 0.6rem; width: 100%; }
+  .gb-onizle img { max-width: 220px; max-height: 140px; border-radius: var(--r-sm); border: 1px solid var(--line); object-fit: contain; background: var(--paper-2); }
+  .gb-onay { display: flex; align-items: center; gap: 0.45rem; font-size: 0.875rem; margin-top: 0.3rem; min-height: 32px; }
+  .gb-teknik { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.8rem; margin: 0; padding: 0.5rem 0.7rem; border-radius: var(--r); background: var(--paper-2);
+    font-size: 0.8125rem; color: var(--ink-2); }
+  .gb-teknik[hidden] { display: none; }
+  .gb-teknik dt { color: var(--muted); }
+  .gb-teknik dd { margin: 0; overflow-wrap: anywhere; }
+  .gb-not { font-size: 0.8125rem; color: var(--muted); margin: 0.2rem 0 0; }
+  #gbMesaj { margin: 0.2rem 0 0; }
+  #gbMesaj[hidden] { display: none; }
+  .gb-form .modal-actions { margin: 0.6rem 0 0; justify-content: flex-end; position: sticky; bottom: 0; z-index: 1; background: var(--paper); border-top: 0; padding: 0.7rem 0 calc(1.2rem + env(safe-area-inset-bottom, 0px)); }
+  /* ekran görüntüsü alınırken pencere görüntüye girmesin */
+  #gbModal.gb-yakala { opacity: 0 !important; transition: none !important; }
+  /* Yönetim › Geri bildirim */
+  .adm-gb-sayi { font-size: 0.875rem; font-weight: 700; margin: 0 0 0.6rem; }
+  .adm-gb-liste { display: flex; flex-direction: column; gap: 0.6rem; }
+  .adm-gb { border: 1px solid var(--line); border-radius: var(--r); padding: 0.65rem 0.8rem; background: var(--paper); }
+  .adm-gb.yeni { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); box-shadow: inset 3px 0 0 var(--accent); }
+  .adm-gb-ust { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-size: 0.8125rem; }
+  .adm-gb-tur { font-weight: 800; padding: 0.05rem 0.5rem; border-radius: 999px; background: var(--paper-2); }
+  .adm-gb-tur.hata { background: var(--danger-soft); }
+  .adm-gb-tur.oneri { background: var(--green-soft); }
+  .adm-gb-tur.soru { background: var(--accent-soft); }
+  .adm-gb-yeni { font-weight: 700; color: var(--accent); }
+  .adm-gb-ne { margin: 0.4rem 0 0.2rem; overflow-wrap: anywhere; }
+  .adm-gb-bek, .adm-gb-teknik { margin: 0.2rem 0; font-size: 0.8125rem; color: var(--ink-2); overflow-wrap: anywhere; }
+  .adm-gb-teknik { color: var(--muted); }
+  .adm-gb-resim { display: block; max-width: 100%; max-height: 360px; margin: 0.4rem 0; border-radius: var(--r-sm); border: 1px solid var(--line); }
 </style>
 </head>
 <body>
@@ -3546,6 +3586,7 @@
               <button type="button" role="menuitem" data-daha="gorunum"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8a6.2 6.2 0 1 0 0 12.4c.95 0 1.45-.75 1.1-1.55-.35-.8.2-1.6 1.1-1.6h1.6a2.4 2.4 0 0 0 2.4-2.4C14.2 4.85 11.4 1.8 8 1.8z"/><circle cx="4.9" cy="7.4" r=".85" fill="currentColor" stroke="none"/><circle cx="7.3" cy="4.7" r=".85" fill="currentColor" stroke="none"/><circle cx="10.5" cy="5.4" r=".85" fill="currentColor" stroke="none"/></svg>Görünüm ve tema</button>
               <button type="button" role="menuitem" data-daha="moduller"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><path d="M11.5 9.2v4.6M9.2 11.5h4.6"/></svg>Modüller</button>
               <button type="button" role="menuitem" data-daha="aktar"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5v9.5M2.5 9.5 5 12l2.5-2.5M11 13.5V4M8.5 6.5 11 4l2.5 2.5"/></svg>Dışa / İçe aktar</button>
+              <button type="button" role="menuitem" data-daha="geri"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z"/><path d="M8 5.5v2.2M8 9.2v.1"/></svg>Geri bildirim</button>
               <button type="button" role="menuitem" data-daha="yenilik"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8l1.7 3.7 4 .4-3 2.7.9 3.9L8 10.5l-3.6 2 .9-3.9-3-2.7 4-.4z"/></svg>Yenilikler<span class="yen-rozet" hidden>yeni</span></button>
             </div>
           </div>
@@ -3974,6 +4015,7 @@
   <button class="dc-hucre" id="dcCalisma" type="button"><span id="dcCalismaIco" aria-hidden="true"></span><span id="dcCalismaAd">Kişisel</span></button>
   <span class="dc-hucre" id="dcBag" title="Bağlantı yok: değişiklikler bu cihazda kalır, bağlantı gelince gönderilir" hidden><span class="dc-nokta" aria-hidden="true"></span>Çevrimdışı</span>
   <span class="dc-bosluk"></span>
+  <button class="dc-hucre" id="dcGeri" type="button" title="Hata, öneri ya da soru gönder">Geri bildirim</button>
   <button class="dc-hucre" id="dcKisayol" type="button" title="Klavye kısayolları (Ctrl+/ ya da ?)">Kısayollar <kbd>?</kbd></button>
 </footer>
 
@@ -4614,6 +4656,38 @@
 </div>
 
 <!-- Modüller: bölümleri aç / kapat, hazır profiller; yeni kullanıcıya ilk açılışta profil seçimi -->
+<!-- Geri bildirim: Hata / Öneri / Soru (Durumlar). Gönderilecek her şey düğmenin üstünde yazar. -->
+<div class="modal-overlay" id="gbModal" role="dialog" aria-modal="true" aria-labelledby="gbBaslik">
+  <div class="modal gb-modal">
+    <div class="modal-head">
+      <div class="modal-heading" id="gbBaslik">Geri bildirim</div>
+      <button class="modal-close" id="gbKapat" type="button" aria-label="Kapat">&times;</button>
+    </div>
+    <form class="modal-body gb-form" id="gbForm" novalidate autocomplete="off">
+      <div class="seg gb-tur" id="gbTurlar" role="group" aria-label="Geri bildirim türü">
+        <button type="button" data-gb-tur="hata" aria-pressed="true">Hata</button><button type="button" data-gb-tur="oneri" aria-pressed="false">Öneri</button><button type="button" data-gb-tur="soru" aria-pressed="false">Soru</button>
+      </div>
+      <label class="gb-etiket" for="gbNe" id="gbNeEtiket">Ne oldu?</label>
+      <textarea class="modal-desc" id="gbNe" rows="4" maxlength="2000"></textarea>
+      <div id="gbBekAlan">
+        <label class="gb-etiket" for="gbBek">Ne bekliyordun?<span class="gb-ist">İsteğe bağlı</span></label>
+        <textarea class="modal-desc" id="gbBek" rows="2" maxlength="1000"></textarea>
+      </div>
+      <div class="gb-resim">
+        <button type="button" class="modal-btn" id="gbResimAl">Ekran görüntüsü ekle</button>
+        <button type="button" class="link-btn" id="gbResimSec">Resim seç</button>
+        <input type="file" id="gbDosya" accept="image/png,image/jpeg,image/webp" hidden>
+        <div class="gb-onizle" id="gbOnizle" hidden><img id="gbResimImg" alt="Eklenen ekran görüntüsü"><button type="button" class="link-btn" id="gbResimSil">Kaldır</button></div>
+      </div>
+      <label class="gb-onay"><input type="checkbox" id="gbTeknik" checked> Teknik bilgi ekle</label>
+      <dl class="gb-teknik" id="gbTeknikListe"></dl>
+      <p class="gb-not">Not içeriğin, adın ve hesabın gönderilmez. <span id="gbOzet"></span></p>
+      <input class="wn-bal" id="gbBal" name="wn_web_adresi_gb" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="team-msg" id="gbMesaj" role="status" hidden></div>
+      <div class="modal-actions"><button type="button" class="modal-btn" id="gbKopyala" hidden>Metni kopyala</button><button type="submit" class="modal-btn primary" id="gbGonder">Gönder</button></div>
+    </form>
+  </div>
+</div>
 <div class="modal-overlay" id="modModal" role="dialog" aria-modal="true" aria-labelledby="modBaslik">
   <div class="modal mod-modal">
     <div class="modal-head">
@@ -5770,7 +5844,7 @@
       add('Ekip: Senden bahsedenler', () => openActivity('ment'), '', 'yorum bahsetme mention');
       if (cloud.prov === 'srv') add('Ekip: Etkinlik geçmişi', () => openActivity('act'), '', 'kim değiştirdi kayıt günlük');
     }
-    return modPaletSuz(C);
+    return modPaletSuz(gbPalet(C));
   }
   function gsSearch(q) {
     if (/^\s*>/.test(q)) {   // komut paleti
@@ -24951,6 +25025,9 @@
       { id: 'sekmeler', s: 'Sekmelerin sırasını değiştirebilir miyim?', k: 'sekme sekmeler sekmeyi sekmelerin sira sirasi sirasini siralama gizle gizlemek gizli acilis acilis_sayfasi baslangic baslangic_sayfasi sekme_sirasi sekmeyi_gizle kullanmiyorum',
         c: 'Evet. <b>Görünüm ayarları › Görünüm sekmeleri</b>nde Liste, Pano, Şema, Akış ve Takvim\'i <b>⋮⋮</b> tutamağıyla sürükle ya da <b>↑ ↓</b> düğmeleriyle taşı; kullanmadığının <b>Göster</b> kutusunu kaldırırsan sekmesi gizlenir (en az biri açık kalır). <b>Açılış sayfası</b>yla uygulamanın hangi görünümle açılacağını seçersin. <b>1–5</b> tuşları görünen sekmeleri soldan sağa açar; telefonda alt çubuk aynı sırayı izler.',
         g: () => [['Sekmeleri düzenle', () => gorAc('sekmeler')]], b: ['moduller', 'tema', 'kisayol'] },
+      { id: 'geri-bildirim', s: 'Hata ya da öneriyi nasıl bildiririm?', k: 'geri_bildirim geribildirim geri_bildirmek hata_bildir hata_bildirmek hata_bildirim hatayi_bildir oneri_gonder oneri_yap onerim_var oneri oneriyi onerim bildiririm bildirmek bildireyim ekran_goruntusu goruntusu sikayet sikayetim gorus gorusum gelistiriciye yazmak yapimciya iletmek ulasmak iletisim',
+        c: '<b>Geri bildirim</b> penceresinden <b>Hata</b>, <b>Öneri</b> ya da <b>Soru</b> gönderebilirsin: bilgisayarda alttaki çubukta <b>Geri bildirim</b>, telefonda <b>⋯ › Geri bildirim</b>, ya da komut paletinde. İstersen ekran görüntüsü ve teknik bilgi (sürüm, tarayıcı, ekran) eklersin; gönderilecek her şey düğmenin üstünde yazar. Not içeriğin, adın ve hesabın gönderilmez; yazdıkların gönderene kadar bu cihazda durur.',
+        g: () => [['Geri bildirim gönder', () => gbAc()]], b: ['sorun', 'durumlar', 'yenilikler'] },
       { id: 'durumlar', s: 'Sunucu bakımdayken ne olur?', k: 'bakim bakimda bakima planli_bakim sunucu_bakim sunucu_kapali sunucu_guncelleniyor guncelleniyor kalan_sure 404 sayfa_yok sayfa_bulunamadi bulunamadi yanlis_adres bildirimler_ust_uste ust_uste bildirim_kayboldu',
         c: 'Sunucu yöneticisi bakım planlarsa üstte şerit çıkar: saati ve bakım sırasında kalan süre yazar. Bakımda notların bu cihazda kalır, yazmaya devam edebilirsin; ekip, sohbet ve giriş bu sürede çalışmayabilir. Yanlış bir adres açarsan <b>Bu sayfa yok</b> sayfası çıkar; oradan uygulamaya dönersin, notların etkilenmez. Art arda birkaç bildirim gelirse en çok üçü üst üste durur; her birinin <b>Geri al</b>\'ı ayrı çalışır, fare üstündeyken kapanmaz.',
         g: () => [['Yenilikleri aç', () => yenilikAc()]], b: ['kabuk', 'internet', 'yenilikler'] },
@@ -25098,7 +25175,7 @@
     }
     const ara = [['Notlarımda ara: "' + soru.slice(0, 30) + '"', () => openGs(soru)]];
     if (komut.length) ydMesaj('yd', 'Bunu bilgi listemde bulamadım ama uygulamada şunlar işine yarayabilir:', komut.map(c => [c.title, c.run]).concat(ara));
-    else ydMesaj('yd', 'Bunu tam anlayamadım. Başka kelimelerle sorabilir ya da aşağıdaki konulardan birini seçebilirsin. Notlarında geçiyorsa aramayı da deneyebilirsin.', ara);
+    else ydMesaj('yd', 'Bunu tam anlayamadım. Başka kelimelerle sorabilir ya da aşağıdaki konulardan birini seçebilirsin. Notlarında geçiyorsa aramayı da deneyebilirsin.', ara.concat([['Geri bildirim gönder', () => gbAc('soru')]]));
     ydOneriler();
   }
   function ydYap(is) {
@@ -25205,6 +25282,7 @@
     else if (b.dataset.daha === 'yenilik') yenilikAc();
     else if (b.dataset.daha === 'gorunum') gorAc();
     else if (b.dataset.daha === 'moduller') modAc();
+    else if (b.dataset.daha === 'geri') gbAc();
     else { closeThemeMenu(); openExportMenu(); const x = el('exportMenu').querySelector('button'); if (x) x.focus(); }
   });
   el('dahaMenu').addEventListener('keydown', e => {
@@ -26744,6 +26822,193 @@
   try { modLinkOku(); modOku(); modUygula(); } catch (e) {}
 
   /* ===================================================================
+     GERİ BİLDİRİM (yol haritası aşama 1, Durumlar)
+     Hata / Öneri / Soru; "Ne oldu?" ve (hatada) "Ne bekliyordun?"; isteğe bağlı ekran görüntüsü (bilgisayarda yalnız bu
+     sekmenin görüntüsü, tarayıcının izniyle; ya da bir resim) ve teknik bilgi (sürüm, tarayıcı, ekran · görünüm, dil).
+     Gönderilecek her şey düğmenin üstünde yazar. Not içeriği, ad ve hesap gönderilmez. Yazılanlar gönderilene kadar bu
+     cihazda taslak olarak durur (resim hariç). Sunucuya bağlı olmayan kopyada metin kopyalanabilir.
+     =================================================================== */
+  var gbTur = 'hata', gbResim = '', gbAcilis = 0, gbMesgul = false;
+  const GB_ETIKET = { hata: ['Ne oldu?', 'Ör. Akışta "Adım" düğmesine hızlı basınca vurgu iki şekilde birden kalıyor.'],
+    oneri: ['Önerin ne?', 'Ör. Takvimde haftanın günleri Pazartesi\'den başlasın.'], soru: ['Sorun ne?', 'Ör. Şema görünümünü resim olarak nasıl alırım?'] };
+  function gbTarayici() {
+    const a = navigator.userAgent || '', m = (re) => { const x = re.exec(a); return x ? x[1] : ''; };
+    const br = /Edg\//.test(a) ? 'Edge ' + m(/Edg\/(\d+)/) : /OPR\//.test(a) ? 'Opera ' + m(/OPR\/(\d+)/) : /Firefox\//.test(a) ? 'Firefox ' + m(/Firefox\/(\d+)/)
+      : /Chrome\//.test(a) ? 'Chrome ' + m(/Chrome\/(\d+)/) : /Safari\//.test(a) ? 'Safari ' + m(/Version\/(\d+)/) : 'Bilinmeyen tarayıcı';
+    const os = /Windows/.test(a) ? 'Windows' : /Android/.test(a) ? 'Android' : /iPhone|iPad|iPod/.test(a) ? 'iOS' : /Mac OS X/.test(a) ? 'macOS' : /Linux/.test(a) ? 'Linux' : '';
+    return br.trim() + (os ? ', ' + os : '');
+  }
+  function gbTeknikVeri() {
+    let gor = '';
+    try { gor = GOR_ADI[currentView] || ''; } catch (e) {}
+    return { surum: (WN_SURUM || 'yerel kopya').slice(0, 40), tarayici: gbTarayici(), ekran: innerWidth + ' × ' + innerHeight + (gor ? ' · ' + gor : ''), dil: (navigator.language || '').slice(0, 20) };
+  }
+  function gbOzetYaz() {
+    const t = el('gbTeknik').checked, ne = el('gbNe').value.trim(), bek = gbTur === 'hata' && el('gbBek').value.trim();
+    const v = gbTeknikVeri();
+    el('gbTeknikListe').hidden = !t;
+    el('gbTeknikListe').innerHTML = '<dt>Sürüm</dt><dd>' + esc(v.surum) + '</dd><dt>Tarayıcı</dt><dd>' + esc(v.tarayici) + '</dd><dt>Ekran</dt><dd>' + esc(v.ekran) + '</dd>' + (v.dil ? '<dt>Dil</dt><dd>' + esc(v.dil) + '</dd>' : '');
+    const L = ['tür (' + { hata: 'Hata', oneri: 'Öneri', soru: 'Soru' }[gbTur] + ')', ne ? 'yazdığın metin' : '', bek ? 'beklediğin' : '', t ? 'teknik bilgi' : '', gbResim ? 'ekran görüntüsü' : ''].filter(Boolean);
+    el('gbOzet').textContent = 'Gönderilecek: ' + L.join(', ') + '.';
+  }
+  function gbTurSec(t) {
+    gbTur = GB_ETIKET[t] ? t : 'hata';
+    el('gbTurlar').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.gbTur === gbTur)));
+    el('gbNeEtiket').textContent = GB_ETIKET[gbTur][0];
+    el('gbNe').placeholder = GB_ETIKET[gbTur][1];
+    el('gbBekAlan').hidden = gbTur !== 'hata';
+    gbOzetYaz();
+  }
+  function gbMesaj(m, tur) {
+    const n = el('gbMesaj');
+    n.hidden = !m; n.className = 'team-msg' + (tur ? ' ' + tur : ''); n.textContent = m || '';
+  }
+  function gbTaslakYaz() {
+    localSet('pref:gbTaslak', el('gbNe').value.trim() || el('gbBek').value.trim() ? JSON.stringify({ t: gbTur, n: el('gbNe').value.slice(0, 2000), b: el('gbBek').value.slice(0, 1000) }) : '');
+  }
+  function gbAc(tur) {
+    try { dahaKapat(); closeExportMenu(); closeThemeMenu(); closeDrawer(); } catch (e) {}
+    try { if (el('ydModal').classList.contains('open')) ydKapat(); } catch (e) {}
+    gbMesaj('');
+    el('gbKopyala').hidden = true;
+    let tz = null;
+    try { tz = JSON.parse(localGet('pref:gbTaslak') || 'null'); } catch (e) {}
+    el('gbNe').value = tz && typeof tz.n === 'string' ? tz.n : '';
+    el('gbBek').value = tz && typeof tz.b === 'string' ? tz.b : '';
+    gbTurSec(tur || (tz && tz.t) || 'hata');
+    gbAcilis = Date.now();
+    el('gbModal').classList.add('open');
+    el('gbNe').focus();
+  }
+  function gbKapat() {
+    gbTaslakYaz();
+    el('gbModal').classList.remove('open');
+  }
+  // Resmi küçültüp JPEG yapar (en çok 1280 px genişlik, ~850 KB)
+  function gbResimKoy(kaynak, gen, yuk) {
+    let w = gen, h = yuk;
+    const olcek = Math.min(1, 1280 / w);
+    w = Math.max(1, Math.round(w * olcek)); h = Math.max(1, Math.round(h * olcek));
+    const c = document.createElement('canvas');
+    let veri = '';
+    for (let k = 0.75, tur = 0; tur < 5; tur++, k -= 0.12) {
+      c.width = w; c.height = h;
+      const x = c.getContext('2d');
+      x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
+      x.drawImage(kaynak, 0, 0, w, h);
+      veri = c.toDataURL('image/jpeg', Math.max(0.3, k));
+      if (veri.length < 1100000) break;
+      w = Math.round(w * 0.8); h = Math.round(h * 0.8);
+    }
+    if (!veri || veri.length >= 1100000) { gbMesaj('Resim çok büyük; daha küçük bir resim seç.', 'err'); return; }
+    gbResim = veri;
+    el('gbResimImg').src = veri;
+    el('gbOnizle').hidden = false;
+    el('gbResimAl').hidden = true; el('gbResimSec').hidden = true;
+    gbOzetYaz();
+  }
+  function gbResimSil() {
+    gbResim = '';
+    el('gbResimImg').removeAttribute('src');
+    el('gbOnizle').hidden = true;
+    el('gbResimAl').hidden = !gbEkranVar(); el('gbResimSec').hidden = false;
+    gbOzetYaz();
+  }
+  const gbEkranVar = () => !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) && matchMedia('(pointer: fine)').matches;
+  async function gbEkranAl() {   // bu sekmenin görüntüsü (tarayıcı izin sorar); pencere yakalanırken gizlenir
+    let akis = null;
+    try {
+      akis = await navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: 'browser' }, audio: false, preferCurrentTab: true, selfBrowserSurface: 'include', surfaceSwitching: 'exclude' });
+    } catch (e) {
+      gbMesaj(e && e.name === 'NotAllowedError' ? 'Ekran görüntüsü alınmadı. İstersen "resim seç" ile kendi aldığın görüntüyü ekleyebilirsin.' : 'Bu tarayıcı ekran görüntüsü alamıyor; "resim seç" ile ekleyebilirsin.', 'err');
+      return;
+    }
+    el('gbModal').classList.add('gb-yakala');
+    try {
+      const v = document.createElement('video');
+      v.muted = true; v.playsInline = true; v.srcObject = akis;
+      await v.play();
+      await new Promise(r => setTimeout(r, 400));   // pencere görüntüden çekilsin
+      if (v.videoWidth && v.videoHeight) gbResimKoy(v, v.videoWidth, v.videoHeight);
+    } catch (e) { gbMesaj('Ekran görüntüsü alınamadı; "resim seç" ile ekleyebilirsin.', 'err'); }
+    finally {
+      try { akis.getTracks().forEach(t => t.stop()); } catch (e) {}
+      el('gbModal').classList.remove('gb-yakala');
+    }
+  }
+  function gbDosyaOku(f) {
+    if (!f) return;
+    if (!/^image\/(png|jpeg|webp|gif)$/.test(f.type)) { gbMesaj('Yalnız resim eklenebilir (PNG, JPEG, WebP).', 'err'); return; }
+    if (f.size > 15 * 1024 * 1024) { gbMesaj('Resim çok büyük (en çok 15 MB).', 'err'); return; }
+    const u = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { try { gbResimKoy(im, im.naturalWidth, im.naturalHeight); } finally { URL.revokeObjectURL(u); } };
+    im.onerror = () => { URL.revokeObjectURL(u); gbMesaj('Resim açılamadı.', 'err'); };
+    im.src = u;
+  }
+  function gbMetin() {
+    const v = gbTeknikVeri(), bek = gbTur === 'hata' ? el('gbBek').value.trim() : '';
+    return '[' + { hata: 'Hata', oneri: 'Öneri', soru: 'Soru' }[gbTur] + '] ' + el('gbNe').value.trim() + (bek ? '\nBeklenen: ' + bek : '') +
+      (el('gbTeknik').checked ? '\nSürüm: ' + v.surum + ' · ' + v.tarayici + ' · ' + v.ekran : '');
+  }
+  async function gbGonder() {
+    if (gbMesgul) return;
+    const ne = el('gbNe').value.trim();
+    if (ne.length < 5) { gbMesaj('Ne olduğunu birkaç kelimeyle yaz.', 'err'); el('gbNe').focus(); return; }
+    if (!SRV.ok) {
+      gbMesaj('Bu kopya bir sunucuya bağlı değil; geri bildirim buradan gönderilemiyor. Metni kopyalayıp whitenote.com.tr\'deki geri bildirim penceresine yapıştırabilirsin.', 'err');
+      el('gbKopyala').hidden = false;
+      return;
+    }
+    gbMesgul = true; el('gbGonder').disabled = true; el('gbGonder').textContent = 'Gönderiliyor…';
+    gbMesaj('');
+    const govde = { tur: gbTur, ne: ne, beklenen: gbTur === 'hata' ? el('gbBek').value.trim() : '', teknik: el('gbTeknik').checked ? gbTeknikVeri() : null, resim: gbResim || null };
+    try {
+      const kalan = 1700 - (Date.now() - gbAcilis);   // sunucu, formun en az 1,5 sn açık kalmasını ister
+      if (kalan > 0) await new Promise(r => setTimeout(r, kalan));
+      for (let tur = 0; tur < 2; tur++) {
+        const pow = await srvPowCoz();
+        try { await srvApi('POST', 'geribildirim', Object.assign({}, govde, { _pow: pow, _bal: el('gbBal').value, _sure: Date.now() - gbAcilis }), 30000); break; }
+        catch (e) { if (tur === 0 && e && e.data && e.data.powYeniden && e.status === 400 && !/yenile/i.test(e.msg || '')) continue; throw e; }
+      }
+      el('gbNe').value = ''; el('gbBek').value = ''; localSet('pref:gbTaslak', ''); gbResimSil();
+      el('gbModal').classList.remove('open');
+      showSnack('Geri bildirimin gönderildi. Teşekkürler!', null, null, 'tamam');
+    } catch (e) {
+      gbMesaj((e && e.msg) || 'Gönderilemedi; bağlantını kontrol edip yeniden dene. Yazdıkların burada duruyor.', 'err');
+      el('gbKopyala').hidden = false;
+    } finally {
+      gbMesgul = false; el('gbGonder').disabled = false; el('gbGonder').textContent = 'Gönder';
+    }
+  }
+  function gbPalet(C) {
+    try { C.push({ title: 'Geri bildirim gönder (hata, öneri, soru)…', run: () => gbAc(), keys: '', kw: 'geri bildirim hata bildir öneri soru şikayet görüş sorun' }); } catch (e) {}
+    return C;
+  }
+  try {
+    el('gbKapat').addEventListener('click', gbKapat);
+    el('gbModal').addEventListener('click', e => { if (e.target === el('gbModal')) gbKapat(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && el('gbModal').classList.contains('open')) { e.stopPropagation(); gbKapat(); } }, true);
+    el('gbTurlar').addEventListener('click', e => { const b = e.target.closest('[data-gb-tur]'); if (b) { gbTurSec(b.dataset.gbTur); gbTaslakYaz(); } });
+    el('gbForm').addEventListener('input', () => { gbOzetYaz(); gbTaslakYaz(); });
+    el('gbTeknik').addEventListener('change', gbOzetYaz);
+    el('gbForm').addEventListener('submit', e => { e.preventDefault(); gbGonder(); });
+    el('gbResimAl').addEventListener('click', gbEkranAl);
+    el('gbResimSec').addEventListener('click', () => el('gbDosya').click());
+    el('gbDosya').addEventListener('change', e => { gbDosyaOku(e.target.files && e.target.files[0]); e.target.value = ''; });
+    el('gbResimSil').addEventListener('click', gbResimSil);
+    el('gbKopyala').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(gbMetin()); gbMesaj('Metin kopyalandı.', 'ok'); } catch (e) { gbMesaj('Kopyalanamadı; metni elle seçip kopyala.', 'err'); }
+    });
+    // Ekran görüntüsünü yapıştırma (Ctrl+V)
+    el('gbModal').addEventListener('paste', e => {
+      const f = [...((e.clipboardData && e.clipboardData.files) || [])].find(x => /^image\//.test(x.type));
+      if (f) { e.preventDefault(); gbDosyaOku(f); }
+    });
+    el('gbResimAl').hidden = !gbEkranVar();
+    if (el('dcGeri')) el('dcGeri').addEventListener('click', () => gbAc());
+  } catch (e) {}
+
+  /* ===================================================================
      DURUMLAR (yol haritası aşama 1, beşinci parça)
      - Bildirimler üst üste: yeni bildirim gelince eskisi kapanmaz, üstüne çıkar (en çok üç bildirim görünür).
        Eski bildirimin kendi süresi, "Geri al" düğmesi ve kapatma düğmesi çalışmaya devam eder; fare üstündeyken süre durur.
@@ -27980,6 +28245,10 @@ service cloud.firestore {
      paletinde ("Yenilikler") ve telefonda ⋯ menüsünde durur. İlk kez açan biri (cihazda bu sitenin kaydı yok) görmez,
      onun yerine karşılama kartını görür. Yeni sürüm çıkınca listenin en üstüne bir kayıt eklenir. */
   const YENILIKLER = [
+    { id: '2026-12-11-geri-bildirim', tarih: '11 Aralık 2026 · Geri bildirim', maddeler: [
+      ['yeni', 'Geri bildirim penceresi', 'Hata, öneri ya da soru gönder; istersen ekran görüntüsü ve teknik bilgi ekle. Bilgisayarda alttaki çubukta, telefonda ⋯ menüsünde.'],
+      ['iyi', 'Ne gittiği belli', 'Gönderilecek her şey düğmenin üstünde yazar; not içeriğin, adın ve hesabın gönderilmez.']
+    ] },
     { id: '2026-12-11-durumlar', tarih: '11 Aralık 2026 · Durumlar', maddeler: [
       ['iyi', 'Bildirimler üst üste', 'Art arda gelen bildirimler birbirini silmez: en çok üçü üst üste durur, her birinin Geri al\'ı ayrı çalışır.'],
       ['yeni', 'Bakım şeridi', 'Sunucu bakımı planlanınca saati üstte yazar; bakım sırasında kalan süreyi gösterir. Notların bu cihazda kalır.'],
@@ -31774,7 +32043,7 @@ service cloud.firestore {
     'alan-uye-cikarildi': 'Sohbet alanından çıkarıldı', 'alan-ayrildi': 'Sohbet alanından ayrıldı', 'alan-kanal-silindi': 'Sohbet kanalı silindi',
     'alan-mesaj-silindi': 'Sohbet mesajını yönetici sildi', 'alan-ses-susturuldu': 'Sesli kanalda yönetici susturdu', 'alan-ses-susturma-kalkti': 'Sesli kanalda susturma kaldırıldı', 'alan-ses-cikarildi': 'Sesli kanaldan yönetici çıkardı', 'yonetici-kodu': 'Yönetici giriş kodu', 'yonetici-kodu-hatali': 'Hatalı yönetici giriş kodu',
     'hesap-silindi-yonetici': 'Hesabı yönetici sildi', 'gorunen-degisti': 'Görünen adı değiştirildi', 'sifre-degissin': 'Şifresini değiştirmesi istendi',
-    'sifre-degissin-kaldirildi': 'Şifre değiştirme isteği kaldırıldı', 'ekip-silindi': 'Ekip silindi', 'alan-kurucu-degisti': 'Sohbet alanının kurucusu değişti', 'duyuru': 'Duyuru' };
+    'sifre-degissin-kaldirildi': 'Şifre değiştirme isteği kaldırıldı', 'ekip-silindi': 'Ekip silindi', 'alan-kurucu-degisti': 'Sohbet alanının kurucusu değişti', 'duyuru': 'Duyuru', 'geri-bildirim': 'Geri bildirim geldi', 'geri-bildirim-sil': 'Geri bildirim silindi' };
   const ADM_YAZILAN = /^(giris-hatali|totp-hatali|yonetici-kodu-hatali|kilitlendi)$/;   // kim: yazılan kullanıcı adı (hesap olmayabilir)
   const ADM_ROL = { sahip: 'sahip', yonetici: 'yönetici', uye: 'üye', okur: 'okur' };
   const admOnce = t => { const d = Math.max(0, Math.round((Date.now() - t) / 60000)); return !+t ? '—' : d < 1 ? 'az önce' : d < 60 ? d + ' dk önce' : d < 2880 ? Math.round(d / 60) + ' saat önce' : Math.round(d / 1440) + ' gün önce'; };
@@ -31800,7 +32069,7 @@ service cloud.firestore {
     crypto.getRandomValues(b);
     return Array.from(b, (x, i) => (i && i % 4 === 0 ? '-' : '') + ab[x % ab.length]).join('');
   }
-  const ADM_SEKMELER = [['ozet', 'Özet'], ['kisiler', 'Kullanıcılar'], ['topluluk', 'Ekipler ve alanlar'], ['olaylar', 'Kayıtlar'], ['eposta', 'E-posta']];
+  const ADM_SEKMELER = [['ozet', 'Özet'], ['kisiler', 'Kullanıcılar'], ['topluluk', 'Ekipler ve alanlar'], ['olaylar', 'Kayıtlar'], ['geri', 'Geri bildirim'], ['eposta', 'E-posta']];
   function srvAdminHTML() {
     const a = sp.adm || (sp.adm = { tab: 'ozet' }), me = sp.me;
     let h = '<div class="team-back"><button class="link-btn" type="button" data-tact="srv-home">← Ekip penceresine dön</button></div>' +
@@ -31817,7 +32086,7 @@ service cloud.firestore {
         '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-adm-onay-iptal">Vazgeç</button></div>';
     }
     if (a.sonuc) h += '<div class="team-msg ok" role="status">' + a.sonuc + '</div>';
-    return h + (a.tab === 'ozet' ? admOzetHTML(a, me) : a.tab === 'topluluk' ? admToplulukHTML(a) : a.tab === 'olaylar' ? admOlaylarHTML(a) : a.tab === 'eposta' ? admEpostaHTML(a, me) : admKisilerHTML(a, me));
+    return h + (a.tab === 'ozet' ? admOzetHTML(a, me) : a.tab === 'topluluk' ? admToplulukHTML(a) : a.tab === 'olaylar' ? admOlaylarHTML(a) : a.tab === 'geri' ? admGeriHTML(a) : a.tab === 'eposta' ? admEpostaHTML(a, me) : admKisilerHTML(a, me));
   }
   /* Özet: sunucunun durumu tek bakışta, son hatalı denemeler, herkese duyuru */
   function admOzetHTML(a, me) {
@@ -31854,7 +32123,33 @@ service cloud.firestore {
       '<span>Sürüm <b>' + esc(String(sur.kurulu || String(sur.uygulama || '').slice(0, 7) || '—').slice(0, 12)) + '</b>' + (+sur.kuruldu ? ' (' + esc(admZaman(sur.kuruldu)) + ' kuruldu)' : '') +
         (sur.durum && sur.durum !== 'tamam' ? ' · güncelleme: ' + esc(String(sur.durum).slice(0, 20)) : '') + ' · Node ' + esc(String(o.node || '').slice(0, 20)) + '</span>' +
       '<span>Sunucu son başlama: <b>' + esc(admOnce(+o.acilis)) + '</b></span></div>';
+    const gbo = o.geriBildirim && typeof o.geriBildirim === 'object' ? o.geriBildirim : null;
+    if (gbo && +gbo.yeni) h += '<div class="adm-kart-uyari" role="note"><b>' + (+gbo.yeni) + ' yeni geri bildirim</b> var. <button class="link-btn" type="button" data-tact="srv-adm-tab" data-tab="geri">Geri bildirimleri aç</button></div>';
     return h + admDuyuruHTML(a);
+  }
+  /* Geri bildirimler (uygulamadaki Geri bildirim penceresinden; kimin gönderdiği saklanmaz) */
+  const GB_TUR_AD = { hata: 'Hata', oneri: 'Öneri', soru: 'Soru' };
+  const GB_ID = /^[A-Za-z0-9_-]{6,24}$/;
+  function admGeriHTML(a) {
+    const g = a.gb;
+    if (!g) return '<p class="team-hint">' + esc(a.hata || 'Yükleniyor…') + '</p>';
+    let h = '<p class="team-hint">Uygulamadaki <b>Geri bildirim</b> penceresinden gelenler. Kimin gönderdiği saklanmaz; teknik bilgi ve ekran görüntüsü kişi isterse gelir. En çok 1000 kayıt durur, ekran görüntüsü en yeni 50 kayıtta.</p>' +
+      '<div class="adm-gb-sayi">' + (+g.yeni || 0) + ' yeni · toplam ' + (+g.toplam || 0) + '</div>';
+    if (!g.liste.length) return h + '<p class="team-hint">Henüz geri bildirim yok.</p>';
+    h += '<div class="adm-gb-liste">' + g.liste.map(x => {
+      const t = x.teknik, r = a.gbResim && a.gbResim[x.id];
+      return '<article class="adm-gb' + (x.okundu ? '' : ' yeni') + '">' +
+        '<div class="adm-gb-ust"><span class="adm-gb-tur ' + x.tur + '">' + GB_TUR_AD[x.tur] + '</span><span class="adm-z">' + esc(admZaman(x.zaman)) + '</span>' + (x.okundu ? '' : '<span class="adm-gb-yeni">yeni</span>') + '</div>' +
+        '<p class="adm-gb-ne">' + esc(x.ne).replace(/\n/g, '<br>') + '</p>' +
+        (x.beklenen ? '<p class="adm-gb-bek"><b>Beklenen:</b> ' + esc(x.beklenen).replace(/\n/g, '<br>') + '</p>' : '') +
+        (t ? '<p class="adm-gb-teknik">' + ['surum', 'tarayici', 'ekran', 'dil'].filter(k => typeof t[k] === 'string' && t[k]).map(k => esc(t[k].slice(0, 80))).join(' · ') + '</p>' : '') +
+        (x.resim ? (r ? '<img class="adm-gb-resim" src="' + escAttr(r) + '" alt="Gönderilen ekran görüntüsü">'
+          : '<button class="link-btn" type="button" data-tact="srv-adm-gb-resim" data-id="' + x.id + '">Ekran görüntüsünü göster (' + Math.max(1, Math.round(x.boyut / 1024)) + ' KB)</button>') : '') +
+        '<div class="team-row-acts"><button class="modal-btn" type="button" data-tact="srv-adm-gb-oku" data-id="' + x.id + '" data-islem="' + (x.okundu ? 'okunmadi' : 'okundu') + '"' + srvDis() + '>' + (x.okundu ? 'Okunmadı yap' : 'Okundu') + '</button>' +
+        '<button class="modal-btn danger" type="button" data-tact="srv-adm-gb-sil" data-id="' + x.id + '"' + srvDis() + '>Sil</button></div></article>';
+    }).join('') + '</div>';
+    if (g.dahaVar) h += '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-adm-gb-daha">Daha eskiler</button></div>';
+    return h;
   }
   /* Herkese duyuru: giriş yapmış herkesin uygulamasının üstünde şerit */
   function admDuyuruHTML(a) {
@@ -32133,6 +32428,14 @@ service cloud.firestore {
             a.engel = { engeller: Array.isArray(e.engeller) ? e.engeller.filter(x => x && typeof x === 'object') : [], botlar: Array.isArray(e.botlar) ? e.botlar.filter(x => x && typeof x === 'object') : [] };
           } catch (x) { a.engel = null; }
         }
+      } else if (ne === 'geri') {
+        const once = daha && a.gb && a.gb.liste.length ? a.gb.liste[a.gb.liste.length - 1].zaman : 0;
+        const r = await srvApi('GET', 'yonetim/geribildirim' + (once ? '?once=' + encodeURIComponent(once) : ''), null, 10000);
+        const L = (Array.isArray(r.liste) ? r.liste : []).filter(x => x && GB_ID.test(x.id || '') && typeof x.ne === 'string').slice(0, 100).map(x => ({
+          id: x.id, tur: GB_TUR_AD[x.tur] ? x.tur : 'soru', ne: x.ne.slice(0, 2000), beklenen: typeof x.beklenen === 'string' ? x.beklenen.slice(0, 1000) : '',
+          teknik: x.teknik && typeof x.teknik === 'object' && !Array.isArray(x.teknik) ? x.teknik : null, resim: !!x.resim, boyut: +x.boyut || 0, zaman: +x.zaman || 0, okundu: !!x.okundu }));
+        a.gb = { liste: daha && a.gb ? a.gb.liste.concat(L) : L, dahaVar: !!r.dahaVar, yeni: +r.yeni || 0, toplam: +r.toplam || 0 };
+        a.gbResim = a.gbResim || {};
       } else if (ne === 'eposta') {
         const r = await srvApi('GET', 'yonetim/eposta', null, 10000);
         a.ep = { kurulu: !!r.kurulu, ayar: r.ayar && typeof r.ayar === 'object' ? r.ayar : null };
@@ -32694,6 +32997,28 @@ service cloud.firestore {
       case 'srv-adm-uret': { const n = el(node.dataset.hedef || ''); if (n) { n.value = admSifreUret(); n.focus(); n.select(); } return; }
       case 'srv-adm-onay-iptal': sp.adm.onayIste = false; sp.adm.bekleyen = null; tp.msg = ''; renderTeamPanel(); return;
       case 'srv-adm-daha': srvAdminLoad('olaylar', true); return;
+      case 'srv-adm-gb-daha': srvAdminLoad('geri', true); return;
+      case 'srv-adm-gb-resim': {
+        const a = sp.adm, id = node.dataset.id || '';
+        if (!GB_ID.test(id)) return;
+        try {
+          const r = await srvApi('GET', 'yonetim/geribildirim/' + id + '/resim', null, 15000);
+          if (r && typeof r.resim === 'string' && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(r.resim)) { (a.gbResim || (a.gbResim = {}))[id] = r.resim; renderTeamPanel(); }
+        } catch (e) { srvFail(e); }
+        return;
+      }
+      case 'srv-adm-gb-oku': {
+        const id = node.dataset.id || '', islem = node.dataset.islem === 'okunmadi' ? 'okunmadi' : 'okundu';
+        if (!GB_ID.test(id)) return;
+        await admYap(() => srvApi('POST', 'yonetim/geribildirim/' + id, { islem: islem }, 10000), islem === 'okundu' ? 'Okundu olarak işaretlendi.' : 'Okunmadı olarak işaretlendi.');
+        return;
+      }
+      case 'srv-adm-gb-sil': {
+        const id = node.dataset.id || '';
+        if (!GB_ID.test(id) || !confirm('Bu geri bildirim kalıcı olarak silinsin mi? Geri alınamaz.')) return;
+        await admYap(() => srvApi('POST', 'yonetim/geribildirim/' + id, { islem: 'sil' }, 10000), () => { if (sp.adm.gbResim) delete sp.adm.gbResim[id]; return 'Geri bildirim silindi.'; });
+        return;
+      }
       case 'srv-adm-cihaz': {
         const a = sp.adm, id = node.dataset.id || '';
         if (!SAFE_UID.test(id)) return;

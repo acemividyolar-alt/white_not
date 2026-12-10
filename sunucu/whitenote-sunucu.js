@@ -136,6 +136,10 @@ function veritabaniAc() {
       kullanici TEXT NOT NULL REFERENCES kullanici(id) ON DELETE CASCADE, amac TEXT NOT NULL, ozet TEXT NOT NULL,
       deger TEXT, bitis INTEGER NOT NULL, deneme INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (kullanici, amac));
     CREATE TABLE IF NOT EXISTS ayar (k TEXT PRIMARY KEY, v TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS geribildirim (
+      id TEXT PRIMARY KEY, tur TEXT NOT NULL, ne TEXT NOT NULL, beklenen TEXT NOT NULL DEFAULT '', teknik TEXT NOT NULL DEFAULT '',
+      resim BLOB, resim_tur TEXT NOT NULL DEFAULT '', zaman INTEGER NOT NULL, okundu INTEGER NOT NULL DEFAULT 0);
+    CREATE INDEX IF NOT EXISTS geribildirim_z ON geribildirim (zaman);
     CREATE TABLE IF NOT EXISTS onceki (
       id INTEGER PRIMARY KEY AUTOINCREMENT, ekip TEXT NOT NULL REFERENCES ekip(id) ON DELETE CASCADE,
       k TEXT NOT NULL, d TEXT NOT NULL, t INTEGER NOT NULL, u TEXT NOT NULL, b INTEGER NOT NULL DEFAULT 0);
@@ -2585,6 +2589,7 @@ yol('GET', /^\/api\/yonetim\/ozet$/, (req, res, p, b, k) => {
     son24: { giris: say('giris'), hataliGiris: say('giris-hatali', 'totp-hatali', 'yonetici-kodu-hatali'), bot: say('bot-engellendi', 'hiz-siniri'),
       kilit: say('kilitlendi'), eposta: say('eposta-gonderildi'), epostaHata: say('eposta-hatasi'), hata: say('sunucu-hatasi', 'yedek-hatasi') },
     sorunlar: sorunlar.map(x => ({ zaman: x.zaman, olay: x.olay, kim: adlar.get(x.kim) || x.kim || '', ip: x.ip || '' })),
+    geriBildirim: { yeni: n('SELECT COUNT(*) AS n FROM geribildirim WHERE okundu = 0'), toplam: n('SELECT COUNT(*) AS n FROM geribildirim') },
     duyuru: duyuruOku()
   });
 });
@@ -2735,6 +2740,87 @@ yol('POST', /^\/api\/yonetim\/duyuru$/, (req, res, p, b, k) => {
     (gun && tur !== 'bakim' ? gun + ' gün · ' : '') + m.slice(0, 120));
   duyuruYay();
   json(res, 200, { tamam: true, duyuru: duyuruOku() });
+});
+
+/* ---------- geri bildirim (yol haritası aşama 1, Durumlar) ----------
+   Uygulamadaki "Geri bildirim" penceresinden gelir: tür (hata / öneri / soru), ne oldu, ne bekliyordu (isteğe bağlı),
+   teknik bilgi (isteğe bağlı: sürüm, tarayıcı, ekran ve görünüm) ve isteğe bağlı bir ekran görüntüsü (JPEG / PNG).
+   Kimin gönderdiği saklanmaz (giriş yapmış olsa da): hesap, ad ve not içeriği yoktur. Bot koruması herkese açık
+   formlardaki gibi (işlem kanıtı, bal küpü, en kısa süre); bir adresten saatte en çok 6, hepsinden günde en çok 300 gönderim.
+   En çok 1000 kayıt tutulur: dolunca en eski okunmuşlar, gerekirse en eskiler silinir; ekran görüntüsü yalnız en yeni
+   50 kayıtta kalır. Yönetim › Geri bildirim'de görünür. */
+const GB_TUR = { hata: 'Hata', oneri: 'Öneri', soru: 'Soru' };
+const GB_SAAT = 6, GB_GUNLUK = 300, GB_EN_COK = 1000, GB_RESIM_MAX = 900 * 1024;
+const gbSayac = new Map();   // ip -> { n, t }
+setInterval(() => { const s = Date.now(); for (const [ip, x] of gbSayac) if (s - x.t > SAAT) gbSayac.delete(ip); }, 600000).unref();
+function gbResim(v) {   // data:image/(jpeg|png);base64,... → { tur, buf } ya da null; bozuksa false
+  if (v == null || v === '') return null;
+  const m = /^data:image\/(jpeg|png);base64,([A-Za-z0-9+/]+={0,2})$/.exec(String(v));
+  if (!m) return false;
+  const buf = Buffer.from(m[2], 'base64');
+  if (!buf.length || buf.length > GB_RESIM_MAX) return false;
+  // dosya imzası türüyle tutmalı (JPEG: FF D8 FF, PNG: 89 50 4E 47)
+  if (m[1] === 'jpeg' ? !(buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) : buf.readUInt32BE(0) !== 0x89504e47) return false;
+  return { tur: 'image/' + m[1], buf };
+}
+yol('POST', /^\/api\/geribildirim$/, (req, res, p, b) => {
+  if (botMu(req, res, b, 'geri bildirim', 1500)) return;
+  const ip = ipOf(req), s = Date.now();
+  let x = gbSayac.get(ip);
+  if (!x || s - x.t > SAAT) { x = { n: 0, t: s }; gbSayac.set(ip, x); }
+  if (x.n >= GB_SAAT) return hata(res, 429, 'Bu saatte çok geri bildirim gönderildi; biraz sonra yeniden dene.');
+  if (Q('SELECT COUNT(*) AS n FROM geribildirim WHERE zaman > ?').get(s - GUN).n >= GB_GUNLUK) return hata(res, 429, 'Bugün çok geri bildirim geldi; yarın yeniden dene.');
+  const tur = GB_TUR[b.tur] ? b.tur : '';
+  const ne = mesajMetni(b.ne).slice(0, 2000).trim(), bek = mesajMetni(b.beklenen).slice(0, 1000).trim();
+  if (!tur) return hata(res, 400, 'Türü seç: hata, öneri ya da soru.');
+  if (ne.length < 5) return hata(res, 400, 'Ne olduğunu biraz daha anlat.');
+  let teknik = '';
+  if (b.teknik && typeof b.teknik === 'object' && !Array.isArray(b.teknik)) {
+    const t = {};
+    for (const [a, n] of [['surum', 40], ['tarayici', 80], ['ekran', 80], ['dil', 20]]) if (typeof b.teknik[a] === 'string' && b.teknik[a].trim()) t[a] = b.teknik[a].replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
+    if (Object.keys(t).length) teknik = JSON.stringify(t);
+  }
+  const r = gbResim(b.resim);
+  if (r === false) return hata(res, 400, 'Ekran görüntüsü okunamadı ya da çok büyük (en çok 900 KB).');
+  x.n++;
+  const id = rastgele(10);
+  Q('INSERT INTO geribildirim (id, tur, ne, beklenen, teknik, resim, resim_tur, zaman) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .run(id, tur, ne, bek, teknik, r ? r.buf : null, r ? r.tur : '', s);
+  // ekran görüntüsü yalnız en yeni 50 kayıtta tutulur (veritabanı ve gece yedekleri şişmesin)
+  Q("UPDATE geribildirim SET resim = NULL, resim_tur = '' WHERE resim_tur != '' AND id NOT IN (SELECT id FROM geribildirim WHERE resim_tur != '' ORDER BY zaman DESC LIMIT 50)").run();
+  const fazla = Q('SELECT COUNT(*) AS n FROM geribildirim').get().n - GB_EN_COK;
+  if (fazla > 0) Q('DELETE FROM geribildirim WHERE id IN (SELECT id FROM geribildirim ORDER BY okundu DESC, zaman ASC LIMIT ?)').run(fazla);
+  gunluk('geri-bildirim', null, null, GB_TUR[tur] + (r ? ' · ekran görüntüsüyle' : ''));
+  json(res, 200, { tamam: true });
+}, { acik: true });
+yol('GET', /^\/api\/yonetim\/geribildirim$/, (req, res, p, b, k, rol, url) => {
+  if (yoneticiDegil(res, k)) return;
+  const once = Math.floor(+url.searchParams.get('once')) || 0;
+  const L = Q('SELECT id, tur, ne, beklenen, teknik, resim_tur, length(resim) AS boyut, zaman, okundu FROM geribildirim' + (once ? ' WHERE zaman < ?' : '') +
+    ' ORDER BY zaman DESC LIMIT 51').all(...(once ? [once] : []));
+  const dahaVar = L.length > 50;
+  json(res, 200, {
+    liste: L.slice(0, 50).map(x => {
+      let t = null; try { t = x.teknik ? JSON.parse(x.teknik) : null; } catch (e) {}
+      return { id: x.id, tur: x.tur, ne: x.ne, beklenen: x.beklenen, teknik: t, resim: !!x.resim_tur, boyut: +x.boyut || 0, zaman: x.zaman, okundu: !!x.okundu };
+    }),
+    dahaVar, yeni: Q('SELECT COUNT(*) AS n FROM geribildirim WHERE okundu = 0').get().n, toplam: Q('SELECT COUNT(*) AS n FROM geribildirim').get().n
+  });
+});
+yol('GET', /^\/api\/yonetim\/geribildirim\/([A-Za-z0-9_-]{6,24})\/resim$/, (req, res, p, b, k) => {
+  if (yoneticiDegil(res, k)) return;
+  const x = Q('SELECT resim, resim_tur FROM geribildirim WHERE id = ?').get(p[1]);
+  if (!x || !x.resim_tur) return hata(res, 404, 'Ekran görüntüsü yok.');
+  json(res, 200, { resim: 'data:' + x.resim_tur + ';base64,' + Buffer.from(x.resim).toString('base64') });
+});
+yol('POST', /^\/api\/yonetim\/geribildirim\/([A-Za-z0-9_-]{6,24})$/, (req, res, p, b, k) => {
+  if (yoneticiDegil(res, k, b.islem === 'sil')) return;
+  const x = Q('SELECT tur FROM geribildirim WHERE id = ?').get(p[1]);
+  if (!x) return hata(res, 404, 'Bu geri bildirim artık yok.');
+  if (b.islem === 'okundu' || b.islem === 'okunmadi') Q('UPDATE geribildirim SET okundu = ? WHERE id = ?').run(b.islem === 'okundu' ? 1 : 0, p[1]);
+  else if (b.islem === 'sil') { Q('DELETE FROM geribildirim WHERE id = ?').run(p[1]); yonetimKaydi('geri-bildirim-sil', null, k, req, GB_TUR[x.tur] || x.tur); }
+  else return hata(res, 400, 'Bilinmeyen işlem.');
+  json(res, 200, { tamam: true, yeni: Q('SELECT COUNT(*) AS n FROM geribildirim WHERE okundu = 0').get().n });
 });
 
 /* ---------- yöneticiye uyarı e-postaları ----------
