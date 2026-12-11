@@ -1983,6 +1983,25 @@
   .gs-empty { padding: 2rem 1rem; text-align: center; color: var(--muted); }
   .gs-foot { display: flex; gap: 1.1rem; padding: 0.55rem 1rem; border-top: 1px solid var(--line); font-size: 0.75rem; color: var(--muted); background: var(--paper-2); }
   .gs-foot kbd { margin-right: 0.15rem; }
+  /* 2. aşama, ikinci parça: arama kısaltmaları, sonuç sayısı, önizleme */
+  .gs-foot { flex-wrap: wrap; }
+  .gs-say { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .gs-ipucu-satir { margin: 0.6rem 1rem 0.5rem; padding: 0.55rem 0.75rem; border-radius: var(--r); background: var(--paper-2); font-size: 0.8125rem; color: var(--ink-2); line-height: 1.8; }
+  .gs-ipucu-satir code { font-family: var(--font-mono); font-size: 0.78rem; background: var(--paper); border: 1px solid var(--line); border-radius: 4px; padding: 0 0.3rem; color: var(--ink); white-space: nowrap; }
+  #gsModal.gs-onizlemeli .gs-box { max-width: 1040px; display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto minmax(0, 1fr) auto; }
+  #gsModal.gs-onizlemeli .gs-head, #gsModal.gs-onizlemeli .gs-foot { grid-column: 1 / -1; }
+  #gsModal.gs-onizlemeli .gs-list { grid-column: 1; grid-row: 2; min-height: 0; }
+  .gs-onizle { grid-column: 2; grid-row: 2; min-height: 0; overflow-y: auto; border-left: 1px solid var(--line); padding: 1rem 1.15rem; display: flex; flex-direction: column; gap: 0.55rem; }
+  .gs-onizle[hidden] { display: none; }
+  .gs-on-ust { font-size: 0.75rem; font-weight: 640; color: var(--muted); }
+  .gs-on-baslik { font-size: 1.05rem; font-weight: 720; margin: 0; line-height: 1.35; overflow-wrap: anywhere; }
+  .gs-on-baslik.done { text-decoration: line-through; color: var(--muted); }
+  .gs-on-etiket { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .gs-on-etiket span { font-size: 0.75rem; font-weight: 600; padding: 0.05rem 0.5rem; border-radius: 999px; background: var(--accent-soft); color: var(--ink); }
+  .gs-on-metin { margin: 0; font-size: 0.875rem; line-height: 1.6; color: var(--ink-2); overflow-wrap: anywhere; }
+  .gs-on-metin.bos { color: var(--muted); font-style: italic; }
+  .gs-on-alt { font-size: 0.75rem; color: var(--muted); }
+  .gs-onizle mark { background: var(--hl); color: var(--hl-ink); border-radius: 2px; padding: 0 1px; }
 
   /* ---- Uygulama olarak yükle penceresi ---- */
   .install-steps { display: grid; gap: 0.6rem; }
@@ -4576,7 +4595,8 @@
       <button class="gs-esc" id="gsClose" type="button" aria-label="Kapat">Esc</button>
     </div>
     <div class="gs-list" id="gsList" role="listbox" aria-label="Sonuçlar"></div>
-    <div class="gs-foot"><span><kbd>↑</kbd><kbd>↓</kbd> seç</span><span><kbd>Enter</kbd> aç</span><span><kbd>&gt;</kbd> ile başla: komutlar</span><span class="gs-foot-k"><kbd>Ctrl</kbd>+<kbd>K</kbd> her yerden açar</span></div>
+    <aside class="gs-onizle" id="gsOnizle" hidden aria-label="Önizleme"></aside>
+    <div class="gs-foot"><span><kbd>↑</kbd><kbd>↓</kbd> seç</span><span><kbd>Enter</kbd> aç</span><span><kbd>&gt;</kbd> ile başla: komutlar</span><span class="gs-foot-k"><kbd>Ctrl</kbd>+<kbd>K</kbd> her yerden açar</span><span class="gs-say" id="gsSay"></span></div>
   </div>
 </div>
 
@@ -5904,7 +5924,7 @@
       list.sort((a, b) => b.score - a.score);
       return [{ key: 'cmd', label: 'Komutlar', max: 60, list: list }];
     }
-    const words = gsWords(q);
+    const S = gsSorgu(q), words = S.isaret;
     const pname = id => (projects.find(p => p.id === id) || {}).name || '';
     const groups = [
       { key: 'proj', label: 'Projeler', max: 6, list: [] },
@@ -5919,25 +5939,31 @@
       sub: plain && (i.title || plain.length > 90) ? gsMark(plain, words, 120) : '',
       meta: pname(i.projectId) + (i.due ? ' · ' + fmtDay(i.due) : '')
     });
-    if (!words.length) { // boş arama: projeler ve son eklenenler (hızlı geçiş)
+    if (!words.length && !S.ozel) { // boş arama: son aramalar, projeler ve son eklenenler (hızlı geçiş)
       projects.forEach(p => G.proj.push({ kind: 'proj', id: p.id, pid: p.id, icon: 'proj', title: esc(p.name), meta: items.filter(i => i.projectId === p.id).length + ' öğe' }));
       items.slice().sort((a, b) => b.created - a.created).slice(0, 6)
         .forEach(i => G.item.push(itemRes(i, mdPlain(i.body).replace(/\s+/g, ' ').trim(), 0)));
       groups[1].label = 'Son eklenenler';
+      const son = gsSonlar();
+      if (son.length) groups.unshift({ key: 'son', label: 'Son aramalar', max: 7, list: son.map(x => ({ kind: 'son', q: x, icon: 'son', title: esc(x), meta: '' }))
+        .concat([{ kind: 'sonsil', icon: 'sil', title: 'Son aramaları temizle', meta: '' }]) });
       return groups;
     }
-    projects.forEach(p => { if (gsHas(p.name, words)) G.proj.push({ kind: 'proj', id: p.id, pid: p.id, icon: 'proj', score: 0, title: gsMark(p.name, words), meta: items.filter(i => i.projectId === p.id).length + ' öğe' }); });
+    projects.forEach(p => { if ((!S.tur || S.tur === 'proje') && !S.etiket.length && (words.length || S.tur === 'proje') && gsUyar(p.name, null, S)) G.proj.push({ kind: 'proj', id: p.id, pid: p.id, icon: 'proj', score: 0, title: gsMark(p.name, words), meta: items.filter(i => i.projectId === p.id).length + ' öğe' }); });
     items.forEach(i => {
       const plain = mdPlain(i.body).replace(/\s+/g, ' ').trim();
       const tags = (i.tags || []).map(t => '#' + t).join(' ');
-      if (!gsHas((i.title || '') + ' ' + plain + ' ' + tags, words)) return;
+      if (S.tur && S.tur !== (i.type === 'task' ? 'gorev' : 'not')) return;
+      if (!gsUyar((i.title || '') + ' ' + plain + ' ' + tags, i.tags, S)) return;
       const r = itemRes(i, plain, (gsHas(i.title, words) ? 100 : 0) + (i.projectId === activeProject ? 10 : 0) - (i.type === 'task' && i.done ? 20 : 0) + i.created / 1e13);
-      if (!r.sub && tags && !gsHas((i.title || '') + ' ' + plain, words)) r.sub = gsMark(tags, words);
+      if (!r.sub && tags && (S.etiket.length || !gsHas((i.title || '') + ' ' + plain, words))) r.sub = gsMark(tags, words.concat(S.etiket.map(e => '#' + e)));
       G.item.push(r);
     });
     dbTables.forEach(t => {
-      const fields = t.fields.filter(f => gsHas(f.name, words));
-      const byName = gsHas(t.name + ' ' + (t.note || ''), words);
+      if (S.etiket.length || (S.tur && S.tur !== 'tablo')) return;
+      if (S.haric.length && !gsUyar(t.name + ' ' + (t.note || '') + ' ' + t.fields.map(f => f.name).join(' '), null, { kelime: [], ifade: [], haric: S.haric, etiket: [] })) return;
+      const fields = words.length ? t.fields.filter(f => gsHas(f.name, words)) : [];
+      const byName = (words.length || S.tur === 'tablo') && gsUyar(t.name + ' ' + (t.note || ''), null, S);
       if (!byName && !fields.length) return;
       G.table.push({ kind: 'table', id: t.id, pid: t.projectId, icon: 'table', score: byName ? 100 : 0,
         title: byName ? gsMark(t.name, words) : esc(t.name),
@@ -5945,22 +5971,27 @@
         meta: pname(t.projectId) });
     });
     flowCharts.forEach(c => {
-      if (gsHas(c.name, words)) G.flow.push({ kind: 'chart', id: c.id, cid: c.id, pid: c.projectId, icon: 'chart', score: 100, title: gsMark(c.name, words),
+      if ((!S.tur || S.tur === 'akis') && !S.etiket.length && (words.length || S.tur === 'akis') && gsUyar(c.name, null, S)) G.flow.push({ kind: 'chart', id: c.id, cid: c.id, pid: c.projectId, icon: 'chart', score: 100, title: gsMark(c.name, words),
         sub: esc(flowNodes.filter(n => n.chartId === c.id).length + ' adım'), meta: pname(c.projectId) });
     });
     flowNodes.forEach(n => {
-      if (!gsHas(n.text, words)) return;
+      if (!words.length || S.etiket.length || (S.tur && S.tur !== 'akis') || !gsUyar(n.text, null, S)) return;
       const c = findChart(n.chartId);
       if (!c) return;
       G.flow.push({ kind: 'node', id: n.id, cid: c.id, pid: n.projectId, icon: 'node', score: 0, title: gsMark(n.text.replace(/\s+/g, ' '), words, 90),
         sub: esc((FL_KINDS[n.kind] ? FL_KINDS[n.kind].name : 'Adım') + ' · ' + c.name), meta: pname(n.projectId) });
     });
     groups.forEach(g => g.list.sort((a, b) => b.score - a.score));
+    if (words.length && !S.ozel) {   // düz aramada adı uyan komutlar da (en çok 3; notların ardından)
+      const cl = paletteCommands().filter(c => gsHas(c.title, words)).slice(0, 3)
+        .map((c, i) => ({ kind: 'cmd', run: c.run, icon: 'cmd', score: -i, title: gsMark(c.title, words), meta: c.keys }));
+      if (cl.length) groups.splice(2, 0, { key: 'cmd', label: 'Komutlar', max: 3, list: cl });
+    }
     return groups;
   }
   function renderGs() {
     const q = el('gsInput').value;
-    const groups = gsSearch(q);
+    const t0 = performance.now(), groups = gsSearch(q);
     gsResults = [];
     let html = '';
     groups.forEach(g => {
@@ -5977,6 +6008,7 @@
     });
     el('gsList').innerHTML = html || '<div class="gs-empty">' + (/^\s*>/.test(q) ? 'Bu adla bir komut yok.' : q.trim() ? '"' + esc(q.trim()) + '" hiçbir projede bulunamadı.' : 'Henüz bir şey yok.') + '</div>';
     gsSel = 0;
+    gsSayYaz(q, groups, t0);
     gsHighlight();
   }
   function gsHighlight(scroll) {
@@ -5984,6 +6016,7 @@
     const cur = el('gs' + gsSel);
     el('gsInput').setAttribute('aria-activedescendant', cur ? cur.id : '');
     if (cur && scroll) cur.scrollIntoView({ block: 'nearest' });
+    gsOnizle();
   }
   function openGs(prefill) {
     closeDrawer();
@@ -6005,6 +6038,9 @@
   }
   async function gsOpen(r) {
     if (!r) return;
+    if (r.kind === 'son') { el('gsInput').value = r.q; renderGs(); el('gsInput').focus(); const n = r.q.length; el('gsInput').setSelectionRange(n, n); return; }
+    if (r.kind === 'sonsil') { try { localSet('gs:son', ''); } catch (e) {} renderGs(); el('gsInput').focus(); return; }
+    if (!/^\s*>/.test(el('gsInput').value)) gsSonKaydet(el('gsInput').value);
     closeGs();
     if (r.kind === 'cmd') { await r.run(); return; }
     switchProject(r.pid);
@@ -25074,8 +25110,11 @@
         c: 'Her proje ayrı bir defterdir (ör. her ders için bir proje). Bilgisayarda soldaki listeden, telefonda sol üstteki <b>☰</b> menüsünden projeler arasında geçersin; en alttaki kutuya ad yazıp <b>+</b> ile yeni proje açarsın. Projenin adını değiştirmek için üstteki proje adına dokun; listede projenin yanındaki <b>Projeyi sil</b> düğmesi projeyi siler.',
         g: () => [['Projeleri göster', () => { if (telefon()) openDrawer(); else el('newProj').focus(); }]], b: ['not-ekle', 'ara'] },
       { id: 'ara', s: 'Bir notu nasıl bulurum?', k: 'ara arama bul bulurum bulmak bulamiyorum filtre suz search',
-        c: 'Listenin üstündeki kutu <b>bu projede</b> arar (başlık, içerik, <b>#etiket</b>). <b>Her yerde ara</b> (Ctrl+K ya da büyüteç) bütün projelerdeki notları, görevleri, tabloları ve akışları birlikte arar.',
+        c: 'Listenin üstündeki kutu <b>bu projede</b> arar (başlık, içerik, <b>#etiket</b>). <b>Her yerde ara</b> (Ctrl+K ya da büyüteç) bütün projelerdeki notları, görevleri, tabloları ve akışları birlikte arar; <b>#etiket</b>, <b>tür:görev</b>, <b>"tam ifade"</b> ve <b>-hariç</b> kısaltmaları orada çalışır.',
         g: () => [['Her yerde ara', () => openGs('')]], b: ['etiket', 'komut'] },
+      { id: 'arama-kisaltma', s: 'Aramada #etiket, tür: ve tırnak nasıl kullanılır?', k: 'kisaltma kisaltmalar kisaltmalari arama_kisaltmalari aramada_etiket aramada_tirnak aramada_tur etiketle_ara tirnak_isareti etiket_tirnak aramada_#etiket #etiket_tur tur_tirnak tirnak_kullanilir tam_ifade kelimesi_kelimesine tirnak haric haric_tut haric_tutmak cikar disla tur_gorev tur_not tur_tablo tur_akis tur_proje sadece_gorevlerde son_aramalar son_arama aramalarim operator',
+        c: '<b>Her yerde ara</b> kutusunda (Ctrl+K): <b>#fizik</b> o etiketli kartları, <b>tür:görev</b> (ya da tür:not, tür:tablo, tür:akış, tür:proje) yalnız o türü, <b>"tam ifade"</b> kelimesi kelimesine geçenleri getirir; <b>-kelime</b> o kelimenin geçtiklerini çıkarır. Birlikte de yazılır: <b>#sınav tür:görev -bitti</b>. Kutu boşken <b>son aramaların</b> çıkar; düz aramada adı uyan komutlar da listelenir. Geniş ekranda seçili kartın önizlemesi sağda.',
+        g: () => [['Her yerde ara', () => openGs('')]], b: ['ara', 'suzgec', 'komut'] },
       { id: 'komut', s: 'Komut paleti nedir?', k: 'komut komutlar palet paleti ctrl shift >',
         c: 'Aramaya <b>&gt;</b> ile başlarsan (ya da <b>Ctrl+Shift+P</b>) komut paleti açılır: görünüm, tema, yazı boyutu, yedek, akış ve şema işleri yazarak bulunur, Enter ile çalışır.',
         g: () => [['Komut paletini aç', () => openGs('>')]], b: ['kisayol', 'ara'] },
@@ -26885,6 +26924,95 @@
   el('modModal').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'modLinkGir') { e.preventDefault(); const b = el('modGovde').querySelector('[data-m="ilk-link-uygula"]'); if (b) b.click(); } });
   el('gorAyarlar').addEventListener('click', e => { if (e.target.closest('[data-mod-ac]')) { gorKapat(); modAc(); } });
   try { modLinkOku(); modOku(); modUygula(); } catch (e) {}
+  /* ===== 2. aşama, ikinci parça: Arama =====
+     Arama kısaltmaları (Ctrl+K kutusunda): #etiket, tür:görev / tür:not / tür:tablo / tür:akış / tür:proje, "tam ifade", -hariç.
+     Boş kutuda son aramalar; düz aramada eşleşen komutlar da çıkar; geniş ekranda seçili notun önizlemesi. */
+  var GS_TUR = { not: 'not', notlar: 'not', gorev: 'gorev', gorevler: 'gorev', tablo: 'tablo', tablolar: 'tablo', sema: 'tablo',
+    akis: 'akis', akislar: 'akis', adim: 'akis', proje: 'proje', projeler: 'proje' };
+  var GS_TUR_AD = { not: 'Notlar', gorev: 'Görevler', tablo: 'Şema tabloları', akis: 'Akış şemaları', proje: 'Projeler' };
+  GS_ICON.son = 'M8 2.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11zM8 5v3.2l2.1 1.3';
+  GS_ICON.sil = 'M3.5 4.5h9M6.5 4.5V3h3v1.5M5 4.5l.6 8.5h4.8l.6-8.5';
+  function gsSorgu(q) {
+    const s = { kelime: [], ifade: [], haric: [], etiket: [], tur: null, isaret: [], ozel: false };
+    const re = /(-?)"([^"]*)"?|(\S+)/g;
+    let m;
+    q = String(q || '');
+    while ((m = re.exec(q))) {
+      if (m[2] !== undefined) {   // "tam ifade" ya da -"hariç ifade"
+        const f = flFold(m[2]).replace(/\s+/g, ' ').trim();
+        if (!f) continue;
+        s.ozel = true;
+        if (m[1]) s.haric.push(f); else { s.ifade.push(f); s.isaret.push(f); }
+        continue;
+      }
+      const f = flFold(m[3]);
+      const t = /^tur:(.+)$/.exec(f);
+      if (t && GS_TUR[t[1]]) { s.tur = GS_TUR[t[1]]; s.ozel = true; continue; }
+      if (f.length > 1 && f[0] === '-') { s.haric.push(f.slice(1)); s.ozel = true; continue; }
+      if (f.length > 1 && f[0] === '#') { s.etiket.push(f.slice(1)); s.ozel = true; continue; }
+      s.kelime.push(f); s.isaret.push(f);
+    }
+    return s;
+  }
+  /* metin aramaya uyuyor mu: bütün kelimeler ve ifadeler geçmeli, hariçler geçmemeli; etiketler (baştan) eşleşmeli */
+  function gsUyar(metin, etiketler, s) {
+    const f = flFold(String(metin || '')).replace(/\s+/g, ' ');
+    if (!s.kelime.every(w => f.includes(w)) || !s.ifade.every(w => f.includes(w)) || s.haric.some(w => f.includes(w))) return false;
+    if (s.etiket.length) {
+      const e = (etiketler || []).map(x => flFold(String(x)));
+      if (!s.etiket.every(x => e.some(t => t.startsWith(x)))) return false;
+    }
+    return true;
+  }
+  /* Son aramalar (bu cihazda, en çok 6) */
+  function gsSonlar() { const a = localJSON('gs:son', []); return Array.isArray(a) ? a.filter(x => typeof x === 'string').slice(0, 6) : []; }
+  function gsSonKaydet(q) {
+    q = String(q || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (q.length < 2 || q[0] === '>') return;
+    const a = gsSonlar().filter(x => flFold(x) !== flFold(q));
+    a.unshift(q);
+    try { localSet('gs:son', JSON.stringify(a.slice(0, 6))); } catch (e) {}
+  }
+  /* Geniş ekranda seçili sonucun önizlemesi (sonuçlarda not ya da görev varken; pencere genişliği seçim değiştikçe oynamasın) */
+  var GS_ON_TUR = { proj: 'Proje', table: 'Şema tablosu', chart: 'Akış şeması', node: 'Akış adımı', cmd: 'Komut', son: 'Son arama', sonsil: 'Son aramalar' };
+  function gsOnizle() {
+    const k = el('gsOnizle');
+    if (!k) return;
+    const r = gsResults[gsSel];
+    const genis = matchMedia('(min-width: 1100px)').matches, varNot = gsResults.some(x => x.kind === 'item');
+    el('gsModal').classList.toggle('gs-onizlemeli', genis && varNot);
+    if (!genis || !varNot || !r) { k.hidden = true; k.innerHTML = ''; return; }
+    k.hidden = false;
+    const i = r.kind === 'item' ? items.find(x => x.id === r.id) : null;
+    if (!i) {
+      k.innerHTML = '<div class="gs-on-ust">' + (GS_ON_TUR[r.kind] || '') + (r.meta ? ' · ' + esc(r.meta) : '') + '</div><h3 class="gs-on-baslik">' + r.title + '</h3>' +
+        (r.sub ? '<p class="gs-on-metin">' + r.sub + '</p>' : '') + '<div class="gs-on-alt"><kbd>Enter</kbd> ' + (r.kind === 'cmd' ? 'çalıştır' : r.kind === 'son' ? 'yeniden ara' : r.kind === 'sonsil' ? 'temizle' : 'aç') + '</div>';
+      return;
+    }
+    const S = gsSorgu(el('gsInput').value), w = S.isaret;
+    const plain = mdPlain(i.body).replace(/\s+/g, ' ').trim();
+    const p = projects.find(x => x.id === i.projectId);
+    let gecen = 0;
+    if (w.length) { const f = flFold(plain); w.forEach(x => { let j = f.indexOf(x); while (j >= 0 && gecen < 99) { gecen++; j = f.indexOf(x, j + x.length); } }); }
+    k.innerHTML = '<div class="gs-on-ust">' + (i.type === 'task' ? 'Görev' : 'Not') + ' · ' + esc(p ? p.name : '') + (i.due ? ' · ' + esc(fmtDay(i.due)) : '') + '</div>' +
+      '<h3 class="gs-on-baslik' + (i.type === 'task' && i.done ? ' done' : '') + '">' + gsMark(i.title || plain.slice(0, 80) || '(başlıksız)', w, 120) + '</h3>' +
+      ((i.tags || []).length ? '<div class="gs-on-etiket">' + i.tags.slice(0, 8).map(t => '<span>#' + gsMark(t, S.etiket, 40) + '</span>').join('') + '</div>' : '') +
+      (plain ? '<p class="gs-on-metin">' + gsMark(plain, w, 520) + '</p>' : '<p class="gs-on-metin bos">Bu kartın içeriği boş.</p>') +
+      (gecen ? '<div class="gs-on-alt">Metinde ' + gecen + ' yerde geçiyor</div>' : '') +
+      '<div class="gs-on-alt"><kbd>Enter</kbd> aç</div>';
+  }
+  /* Sonuç sayısı (alt çubukta) ve boş kutuda kısaltmalar */
+  function gsSayYaz(q, groups, t0) {
+    const s = el('gsSay');
+    if (!q.trim()) {
+      el('gsList').insertAdjacentHTML('beforeend', '<div class="gs-ipucu-satir"><b>Kısaltmalar:</b> <code>#etiket</code> · <code>tür:görev</code> · <code>"tam ifade"</code> · <code>-hariç</code> · <code>&gt;</code> komutlar</div>');
+      if (s) s.textContent = '';
+      return;
+    }
+    if (/^\s*>/.test(q)) { if (s) s.textContent = ''; return; }
+    const S = gsSorgu(q), n = groups.filter(g => g.key !== 'son' && g.key !== 'cmd').reduce((t, g) => t + g.list.length, 0);
+    if (s) s.textContent = n + ' sonuç' + (S.tur ? ' · yalnız ' + GS_TUR_AD[S.tur].toLocaleLowerCase('tr') : '') + ' · ' + Math.max(1, Math.round(performance.now() - t0)) + ' ms';
+  }
   /* ===== 2. aşama, ilk parça: Liste hızlı kazanımlar =====
      Süzgeç hapları (sayılı; ▲ Yüksek ve en çok kullanılan etiketler), toplu işlemde Geri al, örnekli boş proje kartı,
      geri alınamayan ya da çok şey silen işlemlerde kırmızı onay penceresi (odak Vazgeç'te; Esc ve dışarı tıklama vazgeçer). */
@@ -28460,6 +28588,12 @@ service cloud.firestore {
      paletinde ("Yenilikler") ve telefonda ⋯ menüsünde durur. İlk kez açan biri (cihazda bu sitenin kaydı yok) görmez,
      onun yerine karşılama kartını görür. Yeni sürüm çıkınca listenin en üstüne bir kayıt eklenir. */
   const YENILIKLER = [
+    { id: '2026-12-11-arama', tarih: '11 Aralık 2026 · Arama', maddeler: [
+      ['yeni', 'Arama kısaltmaları', 'Her yerde ara kutusunda #etiket, tür:görev (not, tablo, akış, proje), "tam ifade" ve -hariç; birlikte de yazılır.'],
+      ['yeni', 'Son aramalar', 'Kutu boşken son aramaların çıkar; tek dokunuşla yeniden ararsın, istersen temizlersin.'],
+      ['iyi', 'Komutlar da aramada', 'Düz aramada adı uyan komutlar notların ardından listelenir; alt çubukta sonuç sayısı yazar.'],
+      ['iyi', 'Önizleme', 'Geniş ekranda seçili kartın içeriği sağda, aranan kelime işaretli.']
+    ] },
     { id: '2026-12-11-liste', tarih: '11 Aralık 2026 · Liste', maddeler: [
       ['yeni', 'Süzgeç hapları', 'Listenin üstünde Tümü, Gecikenler, Bugün, ▲ Yüksek ve en çok kullandığın etiketler; her hapta kaç kart olduğu yazar. Aynı hapa yeniden dokununca süzgeç kalkar.'],
       ['yeni', 'Toplu işlemde Geri al', 'Birlikte tamamladığın, etiketlediğin, önceliğini ya da tarihini değiştirdiğin, taşıdığın kartlar alttaki Geri al ile eski hâline döner. Toplu silme artık sormadan çöp kutusuna taşır; o da Geri al ile döner.'],
