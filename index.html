@@ -2002,6 +2002,54 @@
   .gs-on-metin.bos { color: var(--muted); font-style: italic; }
   .gs-on-alt { font-size: 0.75rem; color: var(--muted); }
   .gs-onizle mark { background: var(--hl); color: var(--hl-ink); border-radius: 2px; padding: 0 1px; }
+  /* 2. aşama, üçüncü parça: akıllı klasörler */
+  .ak-bolum { padding: 0 0.6rem; margin-bottom: 0.5rem; }
+  .ak-baslik { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; padding: 0 0.15rem 0.2rem 0.5rem; font-size: 0.75rem; font-weight: 640; color: var(--muted); }
+  .ak-yeni { width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 1.1rem; line-height: 1; cursor: pointer; }
+  .ak-yeni:hover { background: var(--paper-2); color: var(--ink); }
+  .ak-liste { max-height: 30vh; overflow-y: auto; }
+  .ak-ac { display: flex; align-items: center; gap: 0.55rem; width: 100%; min-height: 36px; padding: 0 0.55rem 0 0.7rem; margin-bottom: 1px; border: 0; border-radius: var(--r); background: transparent; color: var(--ink-2); font: inherit; font-size: 0.9rem; text-align: left; cursor: pointer; }
+  .ak-ac:hover, .ak-ac.acik { background: var(--paper-2); color: var(--ink); }
+  .ak-ad { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ak-ic { display: inline-grid; place-items: center; flex-shrink: 0; color: var(--muted); }
+  .ak-ic svg { width: 16px; height: 16px; }
+  .ak-modal { max-width: 620px; }
+  .ak-modal .modal-heading { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+  .ak-modal .modal-heading .ak-ic svg { width: 18px; height: 18px; }
+  .ak-ozet { margin: 0 0 0.75rem; font-size: 0.8125rem; color: var(--muted); line-height: 1.5; overflow-wrap: anywhere; }
+  .ak-sonuc { display: flex; flex-direction: column; gap: 2px; max-height: min(52vh, 460px); overflow-y: auto; margin: 0 -0.4rem; }
+  .ak-kart { display: flex; align-items: flex-start; gap: 0.6rem; width: 100%; min-height: 44px; padding: 0.5rem 0.6rem; border: 0; border-radius: var(--r); background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  .ak-kart:hover, .ak-kart:focus-visible { background: var(--paper-2); }
+  .ak-kart .ak-ic { margin-top: 0.2rem; }
+  .ak-kart-y { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+  .ak-kart-t { font-weight: 600; font-size: 0.9375rem; overflow-wrap: anywhere; }
+  .ak-kart-t.done { text-decoration: line-through; color: var(--muted); }
+  .ak-kart-s { font-size: 0.78rem; color: var(--muted); overflow-wrap: anywhere; }
+  .ak-bos, .ak-not { font-size: 0.8125rem; color: var(--muted); line-height: 1.5; margin: 0.6rem 0 0; }
+  .ak-etiket { display: block; font-size: 0.8125rem; font-weight: 640; margin-bottom: 0.3rem; }
+  #akAd { width: 100%; }
+  .ak-alt-baslik { margin: 1rem 0 0.45rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+  .ak-kural { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1.35fr) 36px; gap: 0.4rem; align-items: center; margin-bottom: 0.4rem; }
+  .ak-kural .modal-select, .ak-kural .modal-tags-input { width: 100%; min-width: 0; }
+  .ak-ksil { width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 1.1rem; cursor: pointer; }
+  .ak-ksil:hover { background: var(--danger-soft); color: var(--danger); }
+  .ak-kural-ekle { min-height: 36px; margin-top: 0.15rem; padding: 0.35rem 0.85rem; border: 1px dashed var(--line); border-radius: var(--r); background: transparent; color: var(--ink-2); font: inherit; font-size: 0.875rem; cursor: pointer; }
+  .ak-kural-ekle:hover:not(:disabled) { color: var(--ink); border-color: var(--ink-2); }
+  .ak-kural-ekle:disabled { opacity: 0.55; cursor: default; }
+  .ak-satir { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.9rem; font-size: 0.875rem; }
+  .ak-onizle { margin: 0.8rem 0 0; padding: 0.55rem 0.75rem; border-radius: var(--r); background: var(--paper-2); font-size: 0.8125rem; color: var(--ink-2); line-height: 1.5; overflow-wrap: anywhere; }
+  @media (max-width: 560px) {
+    .ak-kural { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; padding-bottom: 0.45rem; border-bottom: 1px solid var(--line); }
+    .ak-kural > .ak-a { grid-column: 1; grid-row: 1; }
+    .ak-kural > .ak-o { grid-column: 2; grid-row: 1; }
+    .ak-kural > .ak-ksil { grid-column: 3; grid-row: 1; }
+    .ak-kural > .ak-d { grid-column: 1 / 3; grid-row: 2; }
+    .ak-kural > .ak-d-yok { display: none; }
+  }
+  @media (pointer: coarse) {
+    .ak-yeni, .ak-ksil { width: 44px; height: 44px; }
+    .ak-ac, .ak-kural-ekle { min-height: 44px; }
+  }
 
   /* ---- Uygulama olarak yükle penceresi ---- */
   .install-steps { display: grid; gap: 0.6rem; }
@@ -3575,6 +3623,11 @@
       <svg class="ws-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
     <button class="gs-open" id="gsSide" type="button" title="Tüm projelerde ara"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Her yerde ara</span><kbd class="gs-kbd">Ctrl K</kbd></button>
+    <!-- Akıllı klasörler: kurala uyan kartları bütün projelerden toplar (bu cihazda saklanır) -->
+    <div class="ak-bolum" id="akBolum">
+      <div class="ak-baslik"><span>Akıllı klasörler</span><button type="button" class="ak-yeni" id="akYeni" title="Yeni akıllı klasör" aria-label="Yeni akıllı klasör">+</button></div>
+      <div class="ak-liste" id="akListe"></div>
+    </div>
     <div class="side-label">Projeler</div>
     <div class="proj-list" id="projList"></div>   <!-- Projeler JS tarafından buraya yazılır -->
     <button class="trash-btn" id="trashBtn" type="button" title="Silinenler 30 gün burada kalır">
@@ -4709,6 +4762,39 @@
 
 <!-- Modüller: bölümleri aç / kapat, hazır profiller; yeni kullanıcıya ilk açılışta profil seçimi -->
 <!-- Geri bildirim: Hata / Öneri / Soru (Durumlar). Gönderilecek her şey düğmenin üstünde yazar. -->
+<!-- Akıllı klasör: uyan kartlar ya da kurallar -->
+<div class="modal-overlay" id="akModal">
+  <div class="modal ak-modal" role="dialog" aria-modal="true" aria-labelledby="akBaslik">
+    <div class="modal-head">
+      <div class="modal-heading"><span class="ak-ic" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M2 4.5h4.5l1.2 1.5H14v7.5H2zM5.5 10.5h5M6.5 8.5h3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span id="akBaslik">Akıllı klasör</span></div>
+      <button class="modal-close" id="akKapatX" type="button" aria-label="Kapat">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div id="akGoster">
+        <p class="ak-ozet" id="akOzet"></p>
+        <div class="ak-sonuc" id="akSonuc"></div>
+        <div class="modal-actions">
+          <button class="modal-btn" id="akDuzenle" type="button">Kuralları düzenle</button>
+          <div class="modal-actions-right"><button class="modal-btn primary" id="akKapat" type="button">Kapat</button></div>
+        </div>
+      </div>
+      <form id="akDuzen" hidden autocomplete="off">
+        <label class="ak-etiket" for="akAd">Adı</label>
+        <input class="modal-tags-input" id="akAd" type="text" maxlength="40" placeholder="ör. Bu hafta teslim" enterkeyhint="done">
+        <div class="ak-alt-baslik" id="akKuralBaslik">Kurallar · hepsi uysun</div>
+        <div id="akKurallar" role="group" aria-labelledby="akKuralBaslik"></div>
+        <button class="ak-kural-ekle" id="akKuralEkle" type="button">+ Kural</button>
+        <div class="ak-satir"><label for="akSira">Sırala</label><select class="modal-select" id="akSira"></select></div>
+        <p class="ak-onizle" id="akOnizle" role="status" aria-live="polite"></p>
+        <p class="ak-not">Akıllı klasör kopya tutmaz; bir kart birden çok klasörde aynı anda görünebilir. Klasörler bu cihazda saklanır.</p>
+        <div class="modal-actions">
+          <button class="modal-btn danger" id="akSil" type="button">Klasörü sil</button>
+          <div class="modal-actions-right"><button class="modal-btn" id="akVazgec" type="button">Vazgeç</button><button class="modal-btn primary" id="akKaydet" type="submit">Kaydet</button></div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
 <div class="modal-overlay" id="tehlikeModal" role="alertdialog" aria-modal="true" aria-labelledby="tehBaslik" aria-describedby="tehMetin">
   <div class="modal teh-modal">
     <div class="modal-head">
@@ -5876,6 +5962,8 @@
     add('Yeni not ya da görev', () => focusComposer(), 'N', 'ekle yaz kart');
     if (SPEECH) add('Sesle not yaz (dikte)', () => dictateNew(), '', 'mikrofon konuşma ses söyle');
     add('Yeni proje…', () => el('addProj').click(), '', 'proje ekle oluştur');
+    add('Yeni akıllı klasör…', () => akYeni(), '', 'akıllı klasör kayıtlı arama kural süzgeç');
+    akKlasorler().forEach(f => add('Akıllı klasör: ' + f.ad, () => akAc(f.id), '', 'akıllı klasör aç'));
     projects.filter(p => p.id !== activeProject).forEach(p => add('Projeye geç: ' + p.name, () => switchProject(p.id), '', 'proje aç'));
     THEMES.forEach(t => add('Tema: ' + t.name, () => setThemePref(t.id), themePref === t.id ? 'seçili' : '', 'görünüm renk ' + t.note));
     FONT_SIZES.forEach(f => add('Yazı boyutu: ' + f.name, () => setFontPref(f.id), fontPref === f.id ? 'seçili' : '', 'yazı büyüt küçült erişilebilirlik'));
@@ -5987,6 +6075,8 @@
         .map((c, i) => ({ kind: 'cmd', run: c.run, icon: 'cmd', score: -i, title: gsMark(c.title, words), meta: c.keys }));
       if (cl.length) groups.splice(2, 0, { key: 'cmd', label: 'Komutlar', max: 3, list: cl });
     }
+    if ((words.length || S.ozel) && groups.some(g => g.list.length && g.key !== 'cmd'))
+      groups.push({ key: 'akyap', label: 'Akıllı klasör', max: 1, list: [{ kind: 'akyap', icon: 'akilli', score: 0, title: 'Bu aramayı akıllı klasör yap', sub: 'Kurala uyan yeni kartlar da kendiliğinden girer', meta: '', q: q.trim() }] });
     return groups;
   }
   function renderGs() {
@@ -6042,6 +6132,7 @@
     if (r.kind === 'sonsil') { try { localSet('gs:son', ''); } catch (e) {} renderGs(); el('gsInput').focus(); return; }
     if (!/^\s*>/.test(el('gsInput').value)) gsSonKaydet(el('gsInput').value);
     closeGs();
+    if (r.kind === 'akyap') { akYeni(r.q); return; }
     if (r.kind === 'cmd') { await r.run(); return; }
     switchProject(r.pid);
     if (r.kind === 'item') {
@@ -6152,6 +6243,7 @@
      projects dizisini gezip her proje için bir satır HTML'i üretir ve ekrana yazar.
      Sonra her satıra tıklama olayını bağlar (seçme / silme). */
   function renderProjects() {
+    akCizSonra();
     el('projList').innerHTML = projects.map(p => {
       const cnt = items.filter(i => i.projectId === p.id).length; // öğe sayısı rozeti
       const late = items.filter(i => i.projectId === p.id && isLate(i)).length; // gecikmiş görev
@@ -6555,6 +6647,7 @@
      4) Sabitlenmişleri öne, sonra yeniden eskiye sıralar.
      5) Her öğeyi HTML'e çevirip ekrana basar. */
   function renderMain() {
+    akCizSonra();
     const p = projects.find(x => x.id === activeProject);
     el('projTitle').textContent = p ? p.name : '—';
     rememberProject(p);
@@ -25115,6 +25208,9 @@
       { id: 'arama-kisaltma', s: 'Aramada #etiket, tür: ve tırnak nasıl kullanılır?', k: 'kisaltma kisaltmalar kisaltmalari arama_kisaltmalari aramada_etiket aramada_tirnak aramada_tur etiketle_ara tirnak_isareti etiket_tirnak aramada_#etiket #etiket_tur tur_tirnak tirnak_kullanilir tam_ifade kelimesi_kelimesine tirnak haric haric_tut haric_tutmak cikar disla tur_gorev tur_not tur_tablo tur_akis tur_proje sadece_gorevlerde son_aramalar son_arama aramalarim operator',
         c: '<b>Her yerde ara</b> kutusunda (Ctrl+K): <b>#fizik</b> o etiketli kartları, <b>tür:görev</b> (ya da tür:not, tür:tablo, tür:akış, tür:proje) yalnız o türü, <b>"tam ifade"</b> kelimesi kelimesine geçenleri getirir; <b>-kelime</b> o kelimenin geçtiklerini çıkarır. Birlikte de yazılır: <b>#sınav tür:görev -bitti</b>. Kutu boşken <b>son aramaların</b> çıkar; düz aramada adı uyan komutlar da listelenir. Geniş ekranda seçili kartın önizlemesi sağda.',
         g: () => [['Her yerde ara', () => openGs('')]], b: ['ara', 'suzgec', 'komut'] },
+      { id: 'akilli-klasor', s: 'Akıllı klasör nedir, nasıl kurulur?', k: 'akilli akilli_klasor akilli_klasorler akilli_klasoru klasor klasorler klasoru kayitli_arama kayitli_aramalar aramayi_kaydet aramayi_kaydetmek klasor_kurali klasor_kurallari bu_hafta_teslim hafta_teslim otomatik_toplayan toplayan toplayan_liste butun_projelerdeki projelerdeki_odevleri tek_yerde butun_projelerden tum_projelerden projeler_arasi ortak_liste otomatik_klasor otomatik_liste',
+        c: 'Kenar çubuğundaki <b>Akıllı klasörler</b> başlığında <b>+</b> ile kurulur. Kurallar hepsi birden uyacak biçimde yazılır: tür, durum, bitiş (ör. ≤ 7 gün sonra, gecikmiş), etiket, öncelik, proje, metin (arama kısaltmalarıyla) ve eklenme. Uyan kartlar <b>bütün projelerden</b> toplanır; kart kopyalanmaz, kurala uyan yeni kart kendiliğinden girer. Her yerde ara kutusunda bir aramadan sonra <b>Bu aramayı akıllı klasör yap</b> da olur. Klasörler bu cihazda saklanır.',
+        g: () => [['Yeni akıllı klasör', () => akYeni()]], b: ['arama-kisaltma', 'suzgec', 'ara'] },
       { id: 'komut', s: 'Komut paleti nedir?', k: 'komut komutlar palet paleti ctrl shift >',
         c: 'Aramaya <b>&gt;</b> ile başlarsan (ya da <b>Ctrl+Shift+P</b>) komut paleti açılır: görünüm, tema, yazı boyutu, yedek, akış ve şema işleri yazarak bulunur, Enter ile çalışır.',
         g: () => [['Komut paletini aç', () => openGs('>')]], b: ['kisayol', 'ara'] },
@@ -26974,7 +27070,7 @@
     try { localSet('gs:son', JSON.stringify(a.slice(0, 6))); } catch (e) {}
   }
   /* Geniş ekranda seçili sonucun önizlemesi (sonuçlarda not ya da görev varken; pencere genişliği seçim değiştikçe oynamasın) */
-  var GS_ON_TUR = { proj: 'Proje', table: 'Şema tablosu', chart: 'Akış şeması', node: 'Akış adımı', cmd: 'Komut', son: 'Son arama', sonsil: 'Son aramalar' };
+  var GS_ON_TUR = { proj: 'Proje', table: 'Şema tablosu', chart: 'Akış şeması', node: 'Akış adımı', cmd: 'Komut', son: 'Son arama', sonsil: 'Son aramalar', akyap: 'Akıllı klasör' };
   function gsOnizle() {
     const k = el('gsOnizle');
     if (!k) return;
@@ -26986,7 +27082,7 @@
     const i = r.kind === 'item' ? items.find(x => x.id === r.id) : null;
     if (!i) {
       k.innerHTML = '<div class="gs-on-ust">' + (GS_ON_TUR[r.kind] || '') + (r.meta ? ' · ' + esc(r.meta) : '') + '</div><h3 class="gs-on-baslik">' + r.title + '</h3>' +
-        (r.sub ? '<p class="gs-on-metin">' + r.sub + '</p>' : '') + '<div class="gs-on-alt"><kbd>Enter</kbd> ' + (r.kind === 'cmd' ? 'çalıştır' : r.kind === 'son' ? 'yeniden ara' : r.kind === 'sonsil' ? 'temizle' : 'aç') + '</div>';
+        (r.sub ? '<p class="gs-on-metin">' + r.sub + '</p>' : '') + '<div class="gs-on-alt"><kbd>Enter</kbd> ' + (r.kind === 'cmd' ? 'çalıştır' : r.kind === 'son' ? 'yeniden ara' : r.kind === 'sonsil' ? 'temizle' : r.kind === 'akyap' ? 'kuralları gör, kaydet' : 'aç') + '</div>';
       return;
     }
     const S = gsSorgu(el('gsInput').value), w = S.isaret;
@@ -27010,9 +27106,279 @@
       return;
     }
     if (/^\s*>/.test(q)) { if (s) s.textContent = ''; return; }
-    const S = gsSorgu(q), n = groups.filter(g => g.key !== 'son' && g.key !== 'cmd').reduce((t, g) => t + g.list.length, 0);
+    const S = gsSorgu(q), n = groups.filter(g => g.key !== 'son' && g.key !== 'cmd' && g.key !== 'akyap').reduce((t, g) => t + g.list.length, 0);
     if (s) s.textContent = n + ' sonuç' + (S.tur ? ' · yalnız ' + GS_TUR_AD[S.tur].toLocaleLowerCase('tr') : '') + ' · ' + Math.max(1, Math.round(performance.now() - t0)) + ' ms';
   }
+  /* ===== 2. aşama, üçüncü parça: Akıllı klasörler =====
+     Kurala uyan kartları bütün projelerden toplayan kayıtlı aramalar (kopya tutmaz; bir kart birden çok klasörde görünebilir).
+     Kenar çubuğunda "Akıllı klasörler"; kurallar: tür, durum, bitiş, etiket, öncelik, proje, metin (arama kısaltmalarıyla), eklenme.
+     Bu cihazda saklanır (pref:akilli). */
+  var AK_EN_COK = 20, AK_KURAL_EN_COK = 8;
+  var AK_IKON = 'M2 4.5h4.5l1.2 1.5H14v7.5H2zM5.5 10.5h5M6.5 8.5h3';
+  GS_ICON.akilli = AK_IKON;
+  var AK_ALAN = {
+    tur: { ad: 'Tür', op: [['=', '='], ['!=', '≠']], deger: () => [['task', 'Görev'], ['note', 'Not']] },
+    durum: { ad: 'Durum', op: [['=', '='], ['!=', '≠']], deger: () => [['bitti', 'Bitti'], ['acik', 'Bitmedi']] },
+    bitis: { ad: 'Bitiş', op: [['gun', '≤ … gün sonra'], ['gecikti', 'gecikmiş'], ['bugun', 'bugün'], ['var', 'tarihi var'], ['yok', 'tarihi yok']], sayi: ['gun'] },
+    etiket: { ad: 'Etiket', op: [['var', 'içerir'], ['yok', 'içermez']], metin: 'ör. sınav' },
+    oncelik: { ad: 'Öncelik', op: [['=', '='], ['!=', '≠']], deger: () => [['1', 'Yüksek'], ['2', 'Orta'], ['3', 'Düşük'], ['0', 'Yok']] },
+    proje: { ad: 'Proje', op: [['=', '='], ['!=', '≠']], deger: () => projects.map(p => [p.id, p.name]) },
+    metin: { ad: 'Metin', op: [['icerir', 'içerir']], metin: 'ör. #lab tür:görev -bitti' },
+    eklenme: { ad: 'Eklenme', op: [['gun', 'son … gün içinde']], sayi: ['gun'] }
+  };
+  var AK_SIRA = [['bitis', 'Bitişe göre'], ['ad', 'Ada göre'], ['yeni', 'Yeniden eskiye'], ['oncelik', 'Önceliğe göre']];
+  var akTaslak = null, akAcikId = null, akOnceki = null, akCizBekliyor = false, akSonHtml = null;
+
+  function akKural(k) {
+    const a = AK_ALAN[k && k.a] ? k.a : 'tur', A = AK_ALAN[a];
+    const o = A.op.some(x => x[0] === (k && k.o)) ? k.o : A.op[0][0];
+    let d = k && k.d != null ? String(k.d).slice(0, 120) : '';
+    if (A.deger) { const v = A.deger(); if (!v.some(x => x[0] === d) && !(a === 'proje' && d)) d = v.length ? v[0][0] : ''; }   // silinmiş proje: kural korunur, hiçbir kart uymaz
+    else if (A.sayi && A.sayi.includes(o)) { const n = parseInt(d, 10); d = String(isFinite(n) ? Math.max(0, Math.min(365, n)) : 7); }
+    else if (!A.metin) d = '';
+    return { a: a, o: o, d: d };
+  }
+  function akKlasorler() {
+    const a = localJSON('pref:akilli', []);
+    if (!Array.isArray(a)) return [];
+    return a.filter(f => f && typeof f.id === 'string' && typeof f.ad === 'string').slice(0, AK_EN_COK).map(f => ({
+      id: f.id, ad: f.ad.slice(0, 40) || 'Akıllı klasör',
+      kurallar: (Array.isArray(f.kurallar) ? f.kurallar : []).slice(0, AK_KURAL_EN_COK).filter(k => k && AK_ALAN[k.a]).map(k => ({ a: k.a, o: String(k.o || ''), d: k.d == null ? '' : String(k.d) })),
+      sira: AK_SIRA.some(s => s[0] === f.sira) ? f.sira : 'bitis'
+    }));
+  }
+  function akYaz(list) { localSet('pref:akilli', list.length ? JSON.stringify(list.slice(0, AK_EN_COK)) : ''); akCiz(); }
+
+  /* Bir kart bir kurala uyuyor mu */
+  function akUyar(i, k) {
+    const esit = k.o === '=';
+    switch (k.a) {
+      case 'tur': return (i.type === k.d) === esit;
+      case 'durum': return ((i.type === 'task' && !!i.done) === (k.d === 'bitti')) === esit;
+      case 'oncelik': return (String(i.prio || 0) === k.d) === esit;
+      case 'proje': return (i.projectId === k.d) === esit;
+      case 'bitis': {
+        if (k.o === 'yok') return !i.due;
+        if (!i.due) return false;
+        if (k.o === 'var') return true;
+        if (k.o === 'gecikti') return isLate(i);
+        const g = dayDiff(i.due);
+        if (k.o === 'bugun') return g === 0;
+        return g <= (parseInt(k.d, 10) || 0);
+      }
+      case 'etiket': {
+        const e = flFold(String(k.d || '').replace(/^#/, '').trim());
+        if (!e) return true;
+        const var_ = (i.tags || []).some(t => flFold(String(t)) === e);
+        return k.o === 'yok' ? !var_ : var_;
+      }
+      case 'metin': {
+        const q = String(k.d || '').trim();
+        if (!q) return true;
+        const S = gsSorgu(q);
+        if (S.tur && S.tur !== (i.type === 'task' ? 'gorev' : 'not')) return false;
+        return gsUyar((i.title || '') + ' ' + mdPlain(i.body || '') + ' ' + (i.tags || []).join(' '), i.tags, S);
+      }
+      case 'eklenme': return (i.created || 0) >= Date.now() - (parseInt(k.d, 10) || 0) * 86400000;
+    }
+    return true;
+  }
+  function akUyanlar(f) {
+    const k = f.kurallar.map(akKural);
+    const list = items.filter(i => k.every(x => akUyar(i, x)));
+    const ad = i => (i.title || mdPlain(i.body || '')).trim();
+    const sira = f.sira || 'bitis';
+    list.sort((a, b) => {
+      if (sira === 'ad') return ad(a).localeCompare(ad(b), 'tr');
+      if (sira === 'yeni') return (b.created || 0) - (a.created || 0);
+      if (sira === 'oncelik') return (a.prio || 9) - (b.prio || 9) || (b.created || 0) - (a.created || 0);
+      if (!a.due !== !b.due) return a.due ? -1 : 1;
+      return (a.due || '').localeCompare(b.due || '') || (a.time || '').localeCompare(b.time || '') || ad(a).localeCompare(ad(b), 'tr');
+    });
+    return list;
+  }
+  /* Kuralın okunur hâli: "Tür = Görev", "Bitiş ≤ 7 gün sonra" */
+  function akKuralYazi(k) {
+    k = akKural(k);
+    const A = AK_ALAN[k.a], op = (A.op.find(x => x[0] === k.o) || A.op[0])[1];
+    if (A.deger) return A.ad + ' ' + op + ' ' + ((A.deger().find(x => x[0] === k.d) || [0, '(silinmiş proje)'])[1]);
+    if (A.sayi && A.sayi.includes(k.o)) return A.ad + ' ' + op.replace('…', k.d);
+    if (A.metin) return A.ad + ' ' + op + ' “' + (k.d || '…') + '”';
+    return A.ad + ' ' + op;
+  }
+
+  /* Kenar çubuğu */
+  function akCiz() {
+    akCizBekliyor = false;
+    const L = el('akListe');
+    if (!L || typeof AK_ALAN === 'undefined' || !AK_ALAN) return;
+    const list = akKlasorler();
+    const html = list.map(f => {
+      const n = akUyanlar(f).length;
+      return '<button type="button" class="ak-ac' + (f.id === akAcikId ? ' acik' : '') + '" data-ak="' + esc(f.id) + '" title="' + esc(f.kurallar.map(akKuralYazi).join(' · ') || 'Kural yok: bütün kartlar') + '">' +
+        '<span class="ak-ic" aria-hidden="true">' + gsIcon('akilli') + '</span><span class="ak-ad">' + esc(f.ad) + '</span>' +
+        '<span class="proj-count" aria-label="' + n + ' kart">' + n + '</span></button>';
+    }).join('');
+    if (html !== akSonHtml || L.children.length !== list.length) {   // değişmediyse dokunma (odak kaybolmasın)
+      const odak = document.activeElement && document.activeElement.closest && document.activeElement.closest('#akListe [data-ak]');
+      L.innerHTML = html; akSonHtml = html;
+      if (odak) { const b = L.querySelector('[data-ak="' + CSS.escape(odak.dataset.ak) + '"]'); if (b) b.focus(); }
+    }
+    el('akBolum').classList.toggle('bos', !list.length);
+  }
+  function akCizSonra() {
+    if (akCizBekliyor) return;
+    akCizBekliyor = true;
+    requestAnimationFrame(akCiz);
+  }
+
+  /* Pencere: klasörü göster ya da kurallarını düzenle */
+  function akPencereAc() {
+    if (!el('akModal').classList.contains('open')) {
+      akOnceki = document.activeElement;
+      try { dahaKapat(); closeExportMenu(); closeThemeMenu(); closeDrawer(); } catch (e) {}
+      el('akModal').classList.add('open');
+    }
+  }
+  function akKapat() {
+    el('akModal').classList.remove('open');
+    akTaslak = null; akAcikId = null;
+    akCiz();
+    let o = akOnceki; akOnceki = null;
+    if (o && !o.isConnected && o.dataset && o.dataset.ak) o = el('akListe').querySelector('[data-ak="' + CSS.escape(o.dataset.ak) + '"]');   // liste yeniden çizildiyse aynı klasör
+    if (o && o.isConnected && typeof o.focus === 'function') try { o.focus(); } catch (e) {}
+  }
+  function akAc(id) {
+    const f = akKlasorler().find(x => x.id === id);
+    if (!f) return;
+    akAcikId = id; akTaslak = null;
+    akPencereAc();
+    el('akGoster').hidden = false; el('akDuzen').hidden = true;
+    el('akBaslik').textContent = f.ad;
+    const list = akUyanlar(f);
+    el('akOzet').textContent = (f.kurallar.length ? f.kurallar.map(akKuralYazi).join(' · ') : 'Kural yok: bütün kartlar') + ' — ' + list.length + ' kart';
+    el('akSonuc').innerHTML = list.length ? list.slice(0, 200).map(i => {
+      const p = projects.find(x => x.id === i.projectId);
+      const alt = [p ? p.name : '', i.due ? fmtDay(i.due) + (isLate(i) ? ' (gecikti)' : '') : '', (i.tags || []).slice(0, 3).map(t => '#' + t).join(' ')].filter(Boolean).join(' · ');
+      return '<button type="button" class="ak-kart" data-akid="' + esc(i.id) + '"><span class="ak-ic" aria-hidden="true">' + gsIcon(i.type === 'task' ? 'task' : 'note') + '</span>' +
+        '<span class="ak-kart-y"><span class="ak-kart-t' + (i.type === 'task' && i.done ? ' done' : '') + '">' + esc((i.title || mdPlain(i.body || '').slice(0, 80) || '(başlıksız)').trim()) + '</span>' +
+        (alt ? '<span class="ak-kart-s">' + esc(alt) + '</span>' : '') + '</span></button>';
+    }).join('') + (list.length > 200 ? '<p class="ak-not">İlk 200 kart gösteriliyor.</p>' : '')
+      : '<p class="ak-bos">Şu an bu kurallara uyan kart yok. Kurala uyan kart eklenince kendiliğinden burada görünür.</p>';
+    akCiz();
+    const ilk = el('akSonuc').querySelector('.ak-kart');
+    (ilk || el('akDuzenle')).focus();
+  }
+  /* Yeni klasör: boş, ya da aramadan (metin kuralıyla) */
+  function akYeni(q) {
+    if (akKlasorler().length >= AK_EN_COK) { showSnack('En çok ' + AK_EN_COK + ' akıllı klasör olabilir; önce birini sil.', null, null, 'uyari'); return; }
+    q = typeof q === 'string' ? q.replace(/\s+/g, ' ').trim().slice(0, 120) : '';
+    akDuzenAc({ id: null, ad: q ? q.slice(0, 40) : '', kurallar: q ? [{ a: 'metin', o: 'icerir', d: q }] : [{ a: 'tur', o: '=', d: 'task' }, { a: 'durum', o: '!=', d: 'bitti' }, { a: 'bitis', o: 'gun', d: '7' }], sira: 'bitis' });
+  }
+  function akDuzenAc(f) {
+    akTaslak = { id: f.id, ad: f.ad, kurallar: f.kurallar.map(akKural), sira: f.sira || 'bitis' };
+    akAcikId = f.id;
+    akPencereAc();
+    el('akGoster').hidden = true; el('akDuzen').hidden = false;
+    el('akBaslik').textContent = f.id ? 'Akıllı klasörü düzenle' : 'Yeni akıllı klasör';
+    el('akAd').value = akTaslak.ad;
+    el('akSira').innerHTML = AK_SIRA.map(s => '<option value="' + s[0] + '"' + (s[0] === akTaslak.sira ? ' selected' : '') + '>' + s[1] + '</option>').join('');
+    el('akSil').hidden = !f.id;
+    akKurallarCiz();
+    el('akAd').focus();
+    if (!f.id && akTaslak.ad) el('akAd').select();
+  }
+  function akKurallarCiz(odak) {
+    const sec = (cls, list, v, etiket) => '<select class="modal-select ' + cls + '" aria-label="' + etiket + '">' + list.map(x => '<option value="' + esc(x[0]) + '"' + (x[0] === v ? ' selected' : '') + '>' + esc(x[1]) + '</option>').join('') + '</select>';
+    el('akKurallar').innerHTML = akTaslak.kurallar.map((k, n) => {
+      const A = AK_ALAN[k.a];
+      let deger = '<span class="ak-d-yok"></span>';
+      if (A.deger) { const v = A.deger(); if (!v.some(x => x[0] === k.d)) v.push([k.d, '(silinmiş proje)']); deger = sec('ak-d', v, k.d, 'Değer'); }
+      else if (A.sayi && A.sayi.includes(k.o)) deger = '<input class="modal-tags-input ak-d ak-sayi" type="number" min="0" max="365" inputmode="numeric" value="' + esc(k.d) + '" aria-label="Gün sayısı">';
+      else if (A.metin) deger = '<input class="modal-tags-input ak-d" type="text" maxlength="120" value="' + esc(k.d) + '" placeholder="' + esc(A.metin) + '" aria-label="' + (k.a === 'etiket' ? 'Etiket' : 'Aranacak metin') + '">';
+      return '<div class="ak-kural" data-k="' + n + '" role="group" aria-label="Kural ' + (n + 1) + '">' +
+        sec('ak-a', Object.keys(AK_ALAN).map(a => [a, AK_ALAN[a].ad]), k.a, 'Alan') + sec('ak-o', A.op, k.o, 'Koşul') + deger +
+        '<button type="button" class="ak-ksil" aria-label="Kuralı sil" title="Kuralı sil">&times;</button></div>';
+    }).join('') || '<p class="ak-not">Kural yok: bütün kartlar bu klasörde görünür.</p>';
+    el('akKuralEkle').disabled = akTaslak.kurallar.length >= AK_KURAL_EN_COK;
+    if (odak) { const s = el('akKurallar').querySelector('[data-k="' + odak[0] + '"] .' + odak[1]); if (s) s.focus(); }
+    akOnizle();
+  }
+  function akOnizle() {
+    const list = akUyanlar({ kurallar: akTaslak.kurallar, sira: akTaslak.sira });
+    const ad = i => (i.title || mdPlain(i.body || '').slice(0, 60) || '(başlıksız)').trim();
+    el('akOnizle').textContent = list.length ? list.length + ' kart uyuyor: ' + list.slice(0, 4).map(ad).join(', ') + (list.length > 4 ? '…' : '') : 'Şu an uyan kart yok.';
+  }
+  function akKaydet() {
+    if (!akTaslak) return;
+    let ad = el('akAd').value.replace(/\s+/g, ' ').trim().slice(0, 40);
+    const list = akKlasorler();
+    if (!ad) ad = 'Akıllı klasör ' + (list.length + (akTaslak.id ? 0 : 1));
+    const f = { id: akTaslak.id || ('ak' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), ad: ad, kurallar: akTaslak.kurallar.map(akKural), sira: akTaslak.sira };
+    const k = list.findIndex(x => x.id === f.id);
+    if (k >= 0) list[k] = f; else list.push(f);
+    akYaz(list);
+    showSnack('“' + ad + '” akıllı klasörü kaydedildi.');
+    akAc(f.id);
+  }
+  function akSil() {
+    if (!akTaslak || !akTaslak.id) return;
+    const list = akKlasorler(), k = list.findIndex(x => x.id === akTaslak.id);
+    if (k < 0) return;
+    const f = list.splice(k, 1)[0];
+    akYaz(list);
+    akKapat();
+    showSnack('“' + f.ad + '” akıllı klasörü silindi; kartlara dokunulmadı.', () => { const l = akKlasorler(); l.splice(Math.min(k, l.length), 0, f); akYaz(l); });
+  }
+  async function akKartAc(id) {
+    const i = items.find(x => x.id === id);
+    if (!i) return;
+    akKapat();
+    switchProject(i.projectId);
+    if (currentView === 'schema' || currentView === 'flow') await setView('list');
+    openCard(id);
+  }
+
+  (function akBagla() {
+    el('akYeni').addEventListener('click', () => akYeni());
+    el('akListe').addEventListener('click', e => { const b = e.target.closest('[data-ak]'); if (b) akAc(b.dataset.ak); });
+    el('akKapatX').addEventListener('click', akKapat);
+    el('akKapat').addEventListener('click', akKapat);
+    el('akModal').addEventListener('click', e => { if (e.target === el('akModal')) akKapat(); });
+    el('akDuzenle').addEventListener('click', () => { const f = akKlasorler().find(x => x.id === akAcikId); if (f) akDuzenAc(f); });
+    el('akSonuc').addEventListener('click', e => { const b = e.target.closest('[data-akid]'); if (b) akKartAc(b.dataset.akid); });
+    el('akSil').addEventListener('click', akSil);
+    el('akVazgec').addEventListener('click', () => { if (akTaslak && akTaslak.id) akAc(akTaslak.id); else akKapat(); });
+    el('akDuzen').addEventListener('submit', e => { e.preventDefault(); akKaydet(); });
+    el('akKuralEkle').addEventListener('click', () => {
+      if (!akTaslak || akTaslak.kurallar.length >= AK_KURAL_EN_COK) return;
+      akTaslak.kurallar.push(akKural({ a: 'etiket', o: 'var', d: '' }));
+      akKurallarCiz([akTaslak.kurallar.length - 1, 'ak-a']);
+    });
+    el('akSira').addEventListener('change', () => { if (akTaslak) { akTaslak.sira = el('akSira').value; akOnizle(); } });
+    el('akAd').addEventListener('input', () => { if (akTaslak) akTaslak.ad = el('akAd').value; });
+    el('akKurallar').addEventListener('click', e => {
+      const b = e.target.closest('.ak-ksil');
+      if (!b || !akTaslak) return;
+      const n = +b.closest('.ak-kural').dataset.k;
+      akTaslak.kurallar.splice(n, 1);
+      akKurallarCiz();
+      const s = el('akKurallar').querySelector('[data-k="' + Math.min(n, akTaslak.kurallar.length - 1) + '"] .ak-ksil');
+      (s || el('akKuralEkle')).focus();
+    });
+    const degisti = e => {
+      const r = e.target.closest('.ak-kural');
+      if (!r || !akTaslak) return;
+      const n = +r.dataset.k, k = akTaslak.kurallar[n];
+      if (e.target.classList.contains('ak-a')) { akTaslak.kurallar[n] = akKural({ a: e.target.value }); akKurallarCiz([n, 'ak-a']); return; }
+      if (e.target.classList.contains('ak-o')) { akTaslak.kurallar[n] = akKural({ a: k.a, o: e.target.value, d: k.d }); akKurallarCiz([n, 'ak-o']); return; }
+      if (e.target.classList.contains('ak-d')) { k.d = e.target.value; if (e.type === 'change') akTaslak.kurallar[n] = akKural(k); akOnizle(); }
+    };
+    el('akKurallar').addEventListener('change', degisti);
+    el('akKurallar').addEventListener('input', degisti);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && el('akModal').classList.contains('open')) { e.stopPropagation(); e.preventDefault(); akKapat(); } }, true);
+    akCiz();
+  })();
   /* ===== 2. aşama, ilk parça: Liste hızlı kazanımlar =====
      Süzgeç hapları (sayılı; ▲ Yüksek ve en çok kullanılan etiketler), toplu işlemde Geri al, örnekli boş proje kartı,
      geri alınamayan ya da çok şey silen işlemlerde kırmızı onay penceresi (odak Vazgeç'te; Esc ve dışarı tıklama vazgeçer). */
@@ -28588,6 +28954,11 @@ service cloud.firestore {
      paletinde ("Yenilikler") ve telefonda ⋯ menüsünde durur. İlk kez açan biri (cihazda bu sitenin kaydı yok) görmez,
      onun yerine karşılama kartını görür. Yeni sürüm çıkınca listenin en üstüne bir kayıt eklenir. */
   const YENILIKLER = [
+    { id: '2026-12-11-akilli', tarih: '11 Aralık 2026 · Akıllı klasörler', maddeler: [
+      ['yeni', 'Akıllı klasörler', 'Kenar çubuğunda kurala uyan kartları bütün projelerden toplayan klasörler; sayıları kendiliğinden güncellenir.'],
+      ['yeni', 'Kurallar', 'Tür, durum, bitiş (≤ N gün sonra, gecikmiş, bugün), etiket, öncelik, proje, metin ve eklenme; hepsi birden uyar. Bitişe, ada, yeniye ya da önceliğe göre sıralanır.'],
+      ['iyi', 'Aramadan klasöre', 'Her yerde ara kutusunda “Bu aramayı akıllı klasör yap”; arama kısaltmaları kuralda da çalışır.']
+    ] },
     { id: '2026-12-11-arama', tarih: '11 Aralık 2026 · Arama', maddeler: [
       ['yeni', 'Arama kısaltmaları', 'Her yerde ara kutusunda #etiket, tür:görev (not, tablo, akış, proje), "tam ifade" ve -hariç; birlikte de yazılır.'],
       ['yeni', 'Son aramalar', 'Kutu boşken son aramaların çıkar; tek dokunuşla yeniden ararsın, istersen temizlersin.'],
