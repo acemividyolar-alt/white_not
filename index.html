@@ -373,7 +373,7 @@
      kutusuna taşmasın. Proje silme çarpısı ve sütun menüsü düğmesi de büyür. */
   @media (pointer: coarse) {
     .task-check, .card-check, .modal-check, .md li.md-check input, .cal-row input[type="checkbox"] { position: relative; }
-    .task-check::before, .card-check::before, .modal-check::before, .md li.md-check input::before, .cal-row input[type="checkbox"]::before { content: ""; position: absolute; inset: -11px; }
+    .task-check::before, .card-check::before, .modal-check::before, .md li.md-check input::before, .cal-row input[type="checkbox"]::before { content: ""; position: absolute; inset: -13px; }   /* 44 px: çerçeve içinden ölçülür */
     .md li.md-check input::before { inset: -3px -11px; }
     .cal-row input[type="checkbox"]::before { inset: -10px -11px; }
     .subs-mini li input { width: 20px; height: 20px; }
@@ -2106,6 +2106,62 @@
   #cardModal.odak .md-label > span:first-child { visibility: hidden; }
   #cardModal.odak .modal-title-input { font-size: 1.55rem; }
   #cardModal.odak #modalDesc, #cardModal.odak #modalPreview { min-height: 62vh; font-size: 1.05rem; line-height: 1.75; }
+  /* 2. aşama, altıncı parça: telefon (kart alt sayfası, Şema Kaydır / Seç, seçili tablo çubuğu) */
+  .kart-tut, .er-mod, .er-eylem { display: none; }
+  @media (max-width: 760px) {
+    /* Kart: alttan yarım yükseklikte açılır; tutamağa dokun ya da yukarı çek: tam ekran, aşağı çek: kapat */
+    #cardModal > .modal { height: min(62dvh, calc(94dvh - var(--klavye, 0px))); transition: height 0.22s ease; }
+    #cardModal > .modal.tam, #cardModal.odak > .modal { height: calc(100dvh - 8px - var(--klavye, 0px)); max-height: calc(100dvh - 8px - var(--klavye, 0px)); }
+    #cardModal > .modal.cekiliyor { transition: none; max-height: calc(100dvh - 8px); }
+    .kart-tut {
+      display: grid; place-items: center; position: sticky; top: 0; z-index: 4; width: 100%; height: 44px; margin: 0 0 -0.75rem;
+      padding: 0; border: 0; background: var(--paper); cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent;
+    }
+    .kart-tut span { width: 42px; height: 5px; border-radius: 999px; background: var(--muted); opacity: 0.75; }
+    .kart-tut:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: var(--r-xl) var(--r-xl) 0 0; }
+    #cardModal .modal-head { padding-top: 0.35rem; }
+    #cardModal.odak .kart-tut { display: none; }
+    body.az-hareket #cardModal > .modal { transition: none; }
+
+    /* Şema: Kaydır / Seç */
+    .er-mod { display: inline-flex; flex-shrink: 0; gap: 2px; padding: 2px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--paper-2); }
+    .er-mod button { min-height: 40px; padding: 0 0.85rem; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 0.85rem; font-weight: 650; cursor: pointer; }
+    .er-mod button[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: var(--shadow-1); }
+    .er-mod button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    body.er-kaydir .er-table, body.er-kaydir .er-table-head, body.er-kaydir .er-field { touch-action: pan-x pan-y; }
+    body.er-kaydir .er-table-head { cursor: default; }
+    .er-table.secili { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+    /* Seçili tablo çubuğu: alttaki gezinme çubuğunun yerine geçer */
+    body.view-schema.er-secim .view-toggle, body.view-schema.er-secim .fab-ekle { display: none; }
+    body.view-schema.er-secim .main { padding-bottom: calc(118px + env(safe-area-inset-bottom, 0px)); }
+    .er-eylem {
+      display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 41;
+      padding: 0.2rem 0.5rem calc(0.45rem + env(safe-area-inset-bottom, 0px));
+      background: var(--paper); border-top: 1px solid var(--line); box-shadow: var(--shadow-3);
+    }
+    .er-eylem[hidden] { display: none; }
+    .klavye-acik .er-eylem { display: none; }
+    .er-eylem-ust { display: flex; align-items: center; gap: 0.4rem; padding-left: 0.35rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+    .er-eylem-ust b { min-width: 0; max-width: 58vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+    .er-eylem-ust button { margin-left: auto; min-height: 44px; padding: 0 0.9rem; border: 0; border-radius: var(--r); background: transparent; color: var(--accent); font: inherit; font-size: 0.9rem; font-weight: 700; letter-spacing: 0; text-transform: none; cursor: pointer; }
+    .er-eylem-dug { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.3rem; }
+    .er-eylem-dug button { min-height: 44px; padding: 0 0.2rem; border: 1px solid var(--line); border-radius: var(--r); background: var(--paper-2); color: var(--ink); font: inherit; font-size: 0.8rem; font-weight: 650; cursor: pointer; }
+    .er-eylem-dug button.danger { color: var(--danger); }
+    .er-eylem button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .er-iliski {
+      position: absolute; left: 0.5rem; right: 0.5rem; bottom: calc(100% + 0.4rem); max-height: 50dvh; overflow-y: auto; overscroll-behavior: contain;
+      padding: 0.35rem; background: var(--paper); border: 1px solid var(--line-2); border-radius: var(--r-xl); box-shadow: var(--shadow-3);
+    }
+    .er-iliski[hidden] { display: none; }
+    .er-iliski-bas { margin: 0.25rem 0.5rem 0.35rem; font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+    .er-iliski button { display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; width: 100%; min-height: 48px; padding: 0.45rem 0.6rem; border: 0; border-radius: var(--r); background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+    .er-iliski button:hover, .er-iliski button:focus-visible { background: var(--paper-2); }
+    .er-iliski button span { font-size: 0.78rem; color: var(--muted); }
+    .er-iliski button[disabled] { cursor: default; }
+    .er-iliski button[disabled] b { color: var(--muted); }
+  }
+  @media (max-width: 760px) and (prefers-reduced-motion: reduce) { #cardModal > .modal { transition: none; } }
   /* 2. aşama, beşinci parça: takvim hafta çizelgesi */
   .cal-grid.weekv { display: block; background: var(--paper); --cw-sol: 3.6rem; }
   .cal-wrap[data-mode="weekv"] .cal-day { display: none; }
@@ -4086,6 +4142,7 @@
       <div class="er-wrap" id="erWrap">
         <div class="er-toolbar">
           <div class="er-group">
+            <div class="er-mod" id="erMod" role="group" aria-label="Dokunma modu"><button type="button" data-ermod="kaydir" aria-pressed="true" title="Parmak tuvali gezdirir, tablolar yerinde kalır">Kaydır</button><button type="button" data-ermod="sec" aria-pressed="false" title="Tabloyu seç, başlığından tutup taşı">Seç</button></div>
             <button class="er-btn primary" id="erAddTable">+ Tablo</button>
             <button class="er-btn icon" id="erUndo" title="Geri al (Ctrl+Z)" aria-label="Geri al" disabled><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 3.5 2.5 6.5l3 3M2.5 6.5h7.25a3.25 3.25 0 0 1 0 6.5H7"/></svg></button>
             <button class="er-btn icon" id="erRedo" title="Yinele (Ctrl+Y)" aria-label="Yinele" disabled><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 3.5l3 3-3 3M13.5 6.5H6.25a3.25 3.25 0 0 0 0 6.5H9"/></svg></button>
@@ -4122,6 +4179,18 @@
             </div>
             <button class="er-btn" id="erConsoleBtn" title="Şemayı gerçek SQLite'ta çalıştır, veri ekle, sorgu yaz (MySQL, PostgreSQL, SQL Server yazımı da olur)">Konsol</button>
             <button class="er-btn dark" id="erSqlBtn" title="Şemayı SQL komutları olarak göster">SQL</button>
+          </div>
+        </div>
+        <!-- Telefonda seçili tablo çubuğu: alttaki gezinme çubuğunun yerine geçer -->
+        <div class="er-eylem" id="erEylem" role="toolbar" aria-label="Seçili tablo" hidden>
+          <div class="er-iliski" id="erIliski" role="group" aria-labelledby="erIliskiBas" hidden></div>
+          <div class="er-eylem-ust"><b id="erEylemAd"></b> seçili<button type="button" id="erEylemBitti">Bitti</button></div>
+          <div class="er-eylem-dug" id="erEylemDug">
+            <button type="button" data-erey="sutun" title="Tabloya alan (sütun) ekle">Sütun</button>
+            <button type="button" data-erey="iliski" aria-expanded="false" title="Başka bir tabloya bağla (FOREIGN KEY)">İlişki</button>
+            <button type="button" data-erey="duzenle" title="Tablo penceresini aç">Düzenle</button>
+            <button type="button" data-erey="kopyala" title="Tablonun kopyasını oluştur">Kopyala</button>
+            <button type="button" data-erey="sil" class="danger" title="Tabloyu sil">Sil</button>
           </div>
         </div>
         <div class="er-canvas" id="erCanvas">
@@ -4320,6 +4389,7 @@
 
 <div class="modal-overlay" id="cardModal">
   <div class="modal">
+    <button type="button" class="kart-tut" id="kartTut" aria-label="Pencereyi büyüt" aria-expanded="false"><span aria-hidden="true"></span></button>
     <img class="modal-cover" id="modalCover" style="display:none" alt="Kapak">
     <div class="modal-head">
       <input type="checkbox" class="modal-check" id="modalCheck" title="Görev tamamlandı" style="display:none">
@@ -8164,6 +8234,7 @@
     updateModalCover(i.cover);
     updateCardTeamUI(i);   // ekip: atananlar, yorumlar; geçmiş
 
+    ktAc();
     el('cardModal').classList.add('open');
     try { kartIlk = kartAlanlari(); } catch (e) {}   // panelde değişiklik yapıldı mı diye bakmak için
   }
@@ -10105,6 +10176,7 @@
     if (nTip) stats += ' <button class="er-issue-btn tip" data-issues="tip" title="Tasarım / normalizasyon önerileri">' + nTip + ' ipucu</button>';
     el('erStats').innerHTML = stats;
     updateUndoButtons();
+    erSecUygula();
   }
 
   /* Tuvalin boyutunu, en uzaktaki tablonun biraz ötesine kadar büyütür
@@ -13878,6 +13950,7 @@
   // (Tablolar her çizimde yeniden oluşturulduğu için olaylar kapsayıcıya bir kez bağlanır.)
   el('erTables').addEventListener('pointerdown', e => {
     if (e.target.closest('[data-tbledit], [data-addfield]')) return; // düğmeler kendi işini yapsın
+    if (erDokunBas(e)) return;   // telefonda Kaydır: parmak tuvali gezdirir
     const tableEl = e.target.closest('.er-table');
     const t = tableEl && findTable(tableEl.dataset.tbl);
     if (!t) return;
@@ -13890,6 +13963,7 @@
     }
   });
   el('erTables').addEventListener('click', e => {
+    erDokunTik(e);
     const ed = e.target.closest('[data-tbledit]');
     if (ed) { openTableModal(ed.dataset.tbledit); return; }
     const add = e.target.closest('[data-addfield]');
@@ -13924,6 +13998,7 @@
   // Çizgiye tıkla -> seç (ayar kutusu açılır); boş yere tıkla -> seçimi kaldır
   el('erCanvas').addEventListener('click', e => {
     if (erJustDragged || e.target.closest('.er-link-panel')) return;
+    if (erSecili && !e.target.closest('.er-table')) erSecBirak();
     const hit = e.target.closest('.er-link-hit');
     if (hit) { selectedLinkId = hit.dataset.link; renderLinkPanel(); drawErLinks(); return; }
     if (!e.target.closest('.er-table') && selectedLinkId) { selectedLinkId = null; renderLinkPanel(); drawErLinks(); }
@@ -25350,8 +25425,14 @@
         c: 'Güncel <b>Chrome, Edge, Firefox ve Safari</b>\'de, telefonda da bilgisayarda da çalışır. Bazı özellikler tarayıcıya bağlı:<ul><li><b>Sesle yazma</b> yalnız Chrome ve Edge\'de (konuşman yazıya çevrilmek için Google ya da Microsoft\'a gider).</li><li><b>Uygulama olarak yükleme</b>: Chrome ve Edge\'de; iPhone\'da yalnız Safari\'de <b>Paylaş → Ana Ekrana Ekle</b>.</li><li><b>Bildirimler</b> tarayıcının izin vermesine bağlı.</li></ul>',
         g: () => [], b: ['yukle', 'ses'] },
       { id: 'telefon-kul', s: 'Telefonda nasıl kullanılır?', k: 'telefonda mobil cep dokunmatik basili parmak',
-        c: '<ul><li>Projeler sol üstteki <b>☰</b> menüsünde.</li><li>Yeni not ya da görev: sağ alttaki <b>+</b>.</li><li>Pano\'da kartı sürüklemek için karta <b>basılı tut</b>, sonra kaydır; basılı tutmadan kaydırırsan sayfa kayar.</li><li>Akış\'ta şekiller alttaki şeritte; çoklu seçim için araç çubuğundaki düğme.</li><li>Uygulama olarak yüklersen tam ekran açılır, internetsiz de çalışır.</li></ul>',
-        g: () => [], b: ['yukle', 'paylas'] },
+        c: '<ul><li>Projeler sol üstteki <b>☰</b> menüsünde.</li><li>Yeni not ya da görev: sağ alttaki <b>+</b>.</li><li>Pano\'da kartı sürüklemek için karta <b>basılı tut</b>, sonra kaydır; basılı tutmadan kaydırırsan sayfa kayar.</li><li>Akış\'ta şekiller alttaki şeritte; çoklu seçim için araç çubuğundaki düğme.</li><li>Kart alttan <b>yarım</b> açılır: üstteki çizgiyi yukarı çekince tam ekran, aşağı çekince kapanır.</li><li>Şema\'da <b>Kaydır / Seç</b>: Kaydır\'da parmak tuvali gezdirir, Seç\'te tablo taşınır.</li><li>Uygulama olarak yüklersen tam ekran açılır, internetsiz de çalışır.</li></ul>',
+        g: () => [], b: ['kart-alt-sayfa', 'sema-kaydir-sec', 'yukle'] },
+      { id: 'kart-alt-sayfa', s: 'Telefonda kart penceresi nasıl tam ekran olur?', k: 'alt_sayfa karti_tam telefonda_karti kart_tam yarim yarim_acil yarim_ekran tam_ekran ekran_kart kart_penceresi kart_yarim pencere_yarim pencereyi_buyut buyut buyutur buyuturum kucult asagi_cek asagi_cekince yukari_cek yukari_cekince cekince tutamak cizgi',
+        c: 'Telefonda kart alttan <b>yarım yükseklikte</b> açılır; arkada liste görünür. Üstteki çizgiye <b>dokun</b> ya da <b>yukarı çek</b>: tam ekran olur. <b>Aşağı çek</b>: önce yarıma iner, daha çekersen kapanır. Başlığa ya da açıklamaya yazmaya başlayınca kendiliğinden tam ekran olur; <b>Odak</b> modu da tam ekrandır.',
+        g: () => [], b: ['telefon-kul', 'odak-modu'] },
+      { id: 'sema-kaydir-sec', s: 'Telefonda Şema\'da tablo nasıl taşınır?', k: 'kaydir_sec telefonda_semada semada_tablo semada_tabloyu sec_modu kaydir_modu tablo_tasi tablo_tasinir tablo_nasil tablolar_yanlislikla yanlislikla kayiyor kaydirirken tuvali_kaydir secili_tablo tabloyu_kopyala tablo_kopyala kopyalarim tabloyu_nasil',
+        c: 'Telefonda Şema\'nın araç çubuğunda <b>Kaydır / Seç</b> var. <b>Kaydır</b>\'da parmak tuvali gezdirir, tablolar yerinde kalır (yanlışlıkla sürükleme olmaz). <b>Seç</b>\'te tabloyu renkli başlığından tutup taşırsın; bir alandan başka tablodaki alana çekince ilişki kurulur. Bir tabloya dokununca alttaki çubuk değişir: <b>Sütun</b>, <b>İlişki</b> (başka tabloya bağlar), <b>Düzenle</b>, <b>Kopyala</b>, <b>Sil</b>; <b>Bitti</b> çubuğu kapatır.',
+        g: () => [['Şemayı aç', git('schema')]], b: ['sema', 'iliski', 'telefon-kul'] },
       { id: 'konular', s: 'Neler sorabilirim?', k: 'neler sorabilirim konular konu icerik biliyorsun ozellikler ozellik',
         c: 'Uygulamadaki hemen her şeyi sorabilirsin. Örneğin:<ul><li><b>Liste ve görevler</b>: not ekleme, etiket, öncelik, son tarih, tekrar, hatırlatma, alt görev</li><li><b>Pano ve Takvim</b>: sütunlar, şablonlar, gün planı, ders programı, .ics</li><li><b>Şema</b>: tablo, alan, ilişki, SQL, konsol, ödev çıktısı</li><li><b>Akış</b>: şekiller, algoritma yazımı, çalıştırma, izleme tablosu, testler, koda çevirme</li><li><b>Veri</b>: yedek, otomatik yedek, çöp kutusu, gizlilik</li><li><b>Ekip ve sohbet</b>: davet, roller, atama, yorum, sesli kanal, şifre ve hesap</li><li><b>Sorunlar</b>: kaybolan notlar, gelmeyen bildirim, çalışmayan mikrofon</li></ul>',
         g: () => [], b: ['gorunumler', 'not-ekle', 'sorun', 'yedek', 'akis', 'ekip'] },
@@ -26899,7 +26980,7 @@
   const MOD_KONU = {
     pano: 'board', 'pano-sutun': 'board', 'pano-sablon': 'board',
     takvim: 'calendar', ics: 'calendar', 'gun-plan': 'calendar', 'ders-prog': 'dersprog', 'not-ort': 'notort',
-    sema: 'schema', 'sema-tablo': 'schema', iliski: 'schema', 'sql-cikti': 'schema', 'sql-ice': 'schema', 'sema-uyari': 'schema', konsol: 'konsol',
+    sema: 'schema', 'sema-tablo': 'schema', 'sema-kaydir-sec': 'schema', iliski: 'schema', 'sql-cikti': 'schema', 'sql-ice': 'schema', 'sema-uyari': 'schema', konsol: 'konsol',
     akis: 'flow', 'akis-sekil': 'flow', yazim: 'flow', 'akis-duzen': 'flow', 'akis-coklu': 'flow', 'alt-program': 'flow', izleme: 'flow',
     'akis-test': 'flow', gif: 'flow', algoritma: 'flow', kod: 'flow', calistir: 'flow',
     ekip: 'ekip', 'ekip-kur': 'ekip', davet: 'ekip', roller: 'ekip', atama: 'ekip', yorum: 'ekip', yonetim: 'ekip', 'sesli-kanal': 'ekip',
@@ -28435,6 +28516,208 @@
     }, true);
     // Bilgisayar ↔ telefon genişliği değişince hafta görünümü yeniden çizilir
     try { matchMedia('(max-width: 760px)').addEventListener('change', () => { if (currentView === 'calendar' && calMode === 'week') { cwBalonKapat(false); cwDersKapat(false); renderCalendar(); } }); } catch (e) {}
+  })();
+
+  /* ===================================================================
+     TELEFON (2. aşama, altıncı parça) — yalnız telefon genişliğinde (≤ 760 px); bilgisayarda hiçbir şey değişmez.
+     1) Kart alttan yarım yükseklikte açılan sayfa: üstteki çizgiye dokun ya da yukarı çek → tam ekran,
+        aşağı çek → yarıma iner, daha çekersen kapanır. Yazmaya başlayınca tam ekran olur.
+     2) Şema'da Kaydır / Seç: Kaydır'da parmak tuvali gezdirir (tablolar yerinde kalır), Seç'te tablo
+        başlığından taşınır, alandan çekince ilişki kurulur. Tabloya dokununca alttaki gezinme çubuğu
+        yerine seçili tablo çubuğu: Sütun, İlişki, Düzenle, Kopyala, Sil; Bitti kapatır.
+     =================================================================== */
+  function telGen() { try { return matchMedia('(max-width: 760px)').matches; } catch (e) { return false; } }
+
+  // ---- 1) Kart alt sayfası ----
+  var ktCek = null, ktSurukledi = false;
+  function ktModal() { return el('cardModal').querySelector('.modal'); }
+  function ktYarimH() { return Math.round(innerHeight * 0.62); }
+  function ktTamH() { return innerHeight - 8; }
+  function ktTamMi() { return ktModal().classList.contains('tam'); }
+  function ktTam(tam) {
+    const m = ktModal(), b = el('kartTut');
+    m.classList.toggle('tam', !!tam);
+    m.classList.remove('cekiliyor');
+    m.style.height = '';
+    b.setAttribute('aria-expanded', String(!!tam));
+    b.setAttribute('aria-label', tam ? 'Pencereyi küçült' : 'Pencereyi büyüt');
+    b.title = tam ? 'Aşağı çek: küçült · daha çek: kapat' : 'Yukarı çek: tam ekran · aşağı çek: kapat';
+  }
+  function ktAc() { ktCek = null; ktTam(false); }
+  function ktBasla(e) {
+    if (!telGen() || (e.button != null && e.button !== 0)) return;
+    ktCek = { y: e.clientY, h: ktModal().getBoundingClientRect().height, id: e.pointerId, oynadi: false };
+    try { el('kartTut').setPointerCapture(e.pointerId); } catch (x) {}
+  }
+  function ktOyna(e) {
+    if (!ktCek || e.pointerId !== ktCek.id) return;
+    const dy = e.clientY - ktCek.y;
+    if (!ktCek.oynadi && Math.abs(dy) < 6) return;
+    ktCek.oynadi = true;
+    e.preventDefault();
+    const m = ktModal();
+    m.classList.add('cekiliyor');
+    m.style.height = Math.max(90, Math.min(ktTamH(), ktCek.h - dy)) + 'px';
+  }
+  function ktBirak(e, iptal) {
+    if (!ktCek || (e && e.pointerId !== ktCek.id)) return;
+    const c = ktCek; ktCek = null;
+    if (!c.oynadi) return;   // dokunma: click olayı büyütür ya da küçültür
+    ktSurukledi = true; setTimeout(() => { ktSurukledi = false; }, 400);
+    const m = ktModal(), h = m.getBoundingClientRect().height, yarim = ktYarimH(), tam = ktTamH();
+    if (iptal) { ktTam(ktTamMi()); return; }
+    if (h < yarim * 0.72) { ktTam(false); closeCard(); return; }
+    ktTam(h > (yarim + tam) / 2);
+  }
+
+  // ---- 2) Şema: Kaydır / Seç ve seçili tablo çubuğu ----
+  var erMod = 'kaydir', erSecili = null;
+  try { if (localGet('er-mod') === 'sec') erMod = 'sec'; } catch (e) {}
+  function erModYaz() {
+    document.body.classList.toggle('er-kaydir', telGen() && erMod === 'kaydir');
+    const g = el('erMod');
+    if (g) g.querySelectorAll('[data-ermod]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ermod === erMod)));
+  }
+  function erModSec(m) {
+    erMod = m === 'sec' ? 'sec' : 'kaydir';
+    try { localSet('er-mod', erMod); } catch (e) {}
+    erModYaz();
+    showSnack(erMod === 'sec' ? 'Seç: tabloyu başlığından tutup taşı; alandan başka tabloya çekince ilişki kurulur.' : 'Kaydır: parmak tuvali gezdirir, tablolar yerinde kalır.');
+  }
+  // Tablonun üstünde parmak inince: Kaydır'da sürükleme başlamaz (tuval kayar); Seç'te tablo seçilir ve sürükleme olağan sürer
+  function erDokunBas(e) {
+    if (!telGen() || e.pointerType === 'mouse') return false;
+    if (erMod === 'kaydir') return true;
+    const te = e.target.closest('.er-table');
+    if (te) erSecSec(te.dataset.tbl);
+    return false;
+  }
+  function erDokunTik(e) {
+    if (!telGen() || e.target.closest('[data-tbledit], [data-addfield]')) return;
+    const te = e.target.closest('.er-table');
+    if (te) erSecSec(te.dataset.tbl);
+  }
+  function erSecSec(id) {
+    if (!telGen() || !findTable(id)) return;
+    erSecili = id;
+    erSecUygula();
+  }
+  function erSecBirak() {
+    if (!erSecili) return false;
+    erSecili = null;
+    erSecUygula();
+    return true;
+  }
+  function erSecUygula() {
+    const t = erSecili ? findTable(erSecili) : null;
+    if (erSecili && (!t || t.projectId !== activeProject || currentView !== 'schema' || !telGen())) erSecili = null;
+    const ok = !!erSecili, bar = el('erEylem');
+    document.body.classList.toggle('er-secim', ok);
+    if (bar) bar.hidden = !ok;
+    el('erTables').querySelectorAll('.er-table').forEach(x => {
+      const s = x.dataset.tbl === erSecili;
+      x.classList.toggle('secili', s);
+      if (s) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current');
+    });
+    if (ok) el('erEylemAd').textContent = t.name || '(adsız)';
+    else erIliskiKapat();
+    erModYaz();
+  }
+  async function erTabloKopyala(t) {
+    erCheckpoint();
+    const k = JSON.parse(JSON.stringify(t)), harita = {};
+    k.id = uid();
+    k.name = uniqueTableName((t.name || 'tablo') + '_kopya', t.projectId);
+    k.created = Date.now();
+    k.x = (+t.x || 0) + 40; k.y = (+t.y || 0) + 40;
+    k.fields.forEach(f => { const y = uid(); harita[f.id] = y; f.id = y; });
+    k.indexes.forEach(ix => { if (ix.id) ix.id = uid(); ix.cols = (ix.cols || []).map(c => harita[c] || c); });
+    dbTables.push(k);
+    await saveDbTable(k);
+    renderSchema();
+    erSecili = k.id;
+    erSecUygula();
+    erJumpTo(k.id);
+    showSnack('"' + (t.name || 'tablo') + '" kopyalandı: ' + k.name + '. İlişkileri kopyalanmadı.', () => erUndo());
+  }
+  function erAnaAlan(t) { return t.fields.find(f => f.pk) || t.fields.find(f => f.uq) || null; }
+  function erIliskiAc(t) {
+    const p = el('erIliski'), digerler = projectTables(activeProject).filter(x => x.id !== t.id);
+    if (!digerler.length) { showSnack('Bağlanacak başka tablo yok: önce + Tablo ile bir tablo ekle.'); return; }
+    p.innerHTML = '<p class="er-iliski-bas" id="erIliskiBas">' + esc(t.name || '(adsız)') + ' hangi tabloya bağlansın?</p>' +
+      digerler.map(x => {
+        const a = erAnaAlan(x);
+        return '<button type="button" data-eriliski="' + escAttr(x.id) + '"' + (a ? '' : ' disabled') + '><b>' + esc(x.name || '(adsız)') + '</b><span>' +
+          (a ? esc((t.name || 'tablo') + ' tablosuna ' + singularName(x.name) + '_' + a.name + ' eklenir') : 'ana anahtarı (PRIMARY KEY) yok') + '</span></button>';
+      }).join('');
+    p.hidden = false;
+    el('erEylemDug').querySelector('[data-erey="iliski"]').setAttribute('aria-expanded', 'true');
+    const ilk = p.querySelector('button:not([disabled])');
+    if (ilk) ilk.focus();
+  }
+  function erIliskiKapat() {
+    const p = el('erIliski');
+    if (!p || p.hidden) return false;
+    p.hidden = true;
+    p.innerHTML = '';
+    el('erEylemDug').querySelector('[data-erey="iliski"]').setAttribute('aria-expanded', 'false');
+    return true;
+  }
+  async function erIliskiKur(hedefId) {
+    const t = erSecili && findTable(erSecili), x = findTable(hedefId), a = x && erAnaAlan(x);
+    erIliskiKapat();
+    if (!t || !x || !a) return;
+    const once = t.fields.length;
+    await linkFieldToTable(x.id, a.id, t.id);   // seçili tabloya x'in anahtarı eklenir ve ona bağlanır
+    if (t.fields.length > once) showSnack('"' + t.name + '" tablosuna ' + t.fields[t.fields.length - 1].name + ' eklendi, "' + x.name + '" tablosuna bağlandı.', () => erUndo());
+    erSecUygula();
+  }
+  async function erEylemYap(tur) {
+    const t = erSecili && findTable(erSecili);
+    if (!t) return;
+    if (tur === 'iliski') { if (!erIliskiKapat()) erIliskiAc(t); return; }
+    erIliskiKapat();
+    if (tur === 'sutun') await quickAddField(t.id);
+    else if (tur === 'duzenle') openTableModal(t.id);
+    else if (tur === 'kopyala') await erTabloKopyala(t);
+    else if (tur === 'sil') await deleteDbTable(t.id);
+    erSecUygula();
+  }
+
+  (function telefonBagla() {
+    // Kart tutamağı
+    const tut = el('kartTut');
+    tut.addEventListener('pointerdown', ktBasla);
+    tut.addEventListener('pointermove', ktOyna);
+    tut.addEventListener('pointerup', e => ktBirak(e, false));
+    tut.addEventListener('pointercancel', e => ktBirak(e, true));
+    tut.addEventListener('click', () => { if (!ktSurukledi) ktTam(!ktTamMi()); });
+    // Yazmaya başlayınca tam ekran: klavye açılınca yarım sayfada yazılacak yer kalmıyordu
+    el('cardModal').addEventListener('focusin', e => {
+      if (telGen() && !ktTamMi() && e.target.matches('textarea, [contenteditable="true"], input:not([type]), input[type="text"], input[type="search"], input[type="url"], input[type="number"], input[type="date"], input[type="time"]')) ktTam(true);
+    });
+    // Şema: mod ve seçili tablo çubuğu
+    el('erMod').addEventListener('click', e => { const b = e.target.closest('[data-ermod]'); if (b && b.dataset.ermod !== erMod) erModSec(b.dataset.ermod); });
+    el('erEylemBitti').addEventListener('click', () => erSecBirak());
+    el('erEylemDug').addEventListener('click', e => { const b = e.target.closest('[data-erey]'); if (b) erEylemYap(b.dataset.erey); });
+    el('erIliski').addEventListener('click', e => { const b = e.target.closest('[data-eriliski]'); if (b && !b.disabled) erIliskiKur(b.dataset.eriliski); });
+    // Esc: önce ilişki listesi, sonra seçim kapanır (üstte pencere yoksa)
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape' || !erSecili || document.querySelector('.modal-overlay.open')) return;
+      if (erIliskiKapat() || erSecBirak()) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+    // İlişki listesi dışına dokununca kapanır
+    document.addEventListener('pointerdown', e => {
+      const p = el('erIliski');
+      if (!p.hidden && !e.target.closest('#erIliski, [data-erey="iliski"]')) erIliskiKapat();
+    }, true);
+    try {
+      matchMedia('(max-width: 760px)').addEventListener('change', () => {
+        erSecUygula();
+        if (!telGen()) { ktCek = null; const m = ktModal(); m.style.height = ''; m.classList.remove('cekiliyor'); }
+      });
+    } catch (e) {}
+    erModYaz();
   })();
   /* ===== 2. aşama, ilk parça: Liste hızlı kazanımlar =====
      Süzgeç hapları (sayılı; ▲ Yüksek ve en çok kullanılan etiketler), toplu işlemde Geri al, örnekli boş proje kartı,
@@ -30011,6 +30294,11 @@ service cloud.firestore {
      paletinde ("Yenilikler") ve telefonda ⋯ menüsünde durur. İlk kez açan biri (cihazda bu sitenin kaydı yok) görmez,
      onun yerine karşılama kartını görür. Yeni sürüm çıkınca listenin en üstüne bir kayıt eklenir. */
   const YENILIKLER = [
+    { id: '2026-12-11-telefon', tarih: '11 Aralık 2026 · Telefon', maddeler: [
+      ['yeni', 'Kart alttan açılır', 'Telefonda kart yarım yükseklikte açılır; yukarı çek tam ekran, aşağı çek kapat.'],
+      ['yeni', 'Şema: Kaydır / Seç', 'Kaydır\'da parmak tuvali gezdirir, Seç\'te tablo taşınır; yanlışlıkla sürükleme biter.'],
+      ['iyi', 'Seçili tablo çubuğu', 'Tabloya dokununca altta Sütun, İlişki, Düzenle, Kopyala ve Sil.']
+    ] },
     { id: '2026-12-11-takvim', tarih: '11 Aralık 2026 · Takvim', maddeler: [
       ['yeni', 'Hafta çizelgesi', 'Bilgisayarda Hafta artık saat saat: dersler, görevler ve notlar ayrı görünür; şimdiki saat kırmızı çizgi.'],
       ['yeni', 'Hızlı ekle', 'Boş saate dokun: küçük balondan Görev, Ders ya da Not; Enter ekler.'],
