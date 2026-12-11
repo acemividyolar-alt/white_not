@@ -2489,6 +2489,77 @@
   .ykod-yardim { font-size: 0.82rem; color: var(--muted); margin: 0.7rem 0 0; }
   .ykod-yardim summary { cursor: pointer; color: var(--ink-2); }
   .ykod-yardim p { margin: 0.35rem 0 0; }
+  /* Yapay zekâ paneli: bilgisayarda sağda, not penceresinin yanında; telefonda alttan yükselen sayfa */
+  .yz-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 105; width: min(400px, 100vw); display: flex; flex-direction: column;
+    background: var(--paper); border-left: 1px solid var(--line); box-shadow: var(--shadow-3); }
+  .yz-panel[hidden] { display: none; }
+  body.yz-acik #ydModal { z-index: 108; }
+  @media (min-width: 1100px) { body.yz-acik #cardModal:not(.odak) { padding-right: 410px; } }
+  .yz-ust { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.8rem 1rem; border-bottom: 1px solid var(--line); }
+  .yz-ust h2 { margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--ink); }
+  .yz-govde { flex: 1; overflow-y: auto; padding: 0.9rem 1rem 1rem; display: grid; gap: 0.75rem; align-content: start; }
+  .yz-bilgi { margin: 0; font-size: 0.9rem; line-height: 1.5; color: var(--ink-2); }
+  .yz-baglam { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; font-size: 0.82rem; }
+  .yz-etiket { font-weight: 700; color: var(--ink-2); }
+  .yz-bos { color: var(--muted); }
+  .yz-cip { display: inline-flex; align-items: center; gap: 0.15rem; padding: 0.15rem 0.2rem 0.15rem 0.6rem; border: 1px solid var(--line-2); border-radius: 999px; background: var(--paper-2); color: var(--ink); }
+  .yz-cip-sil { min-width: 28px; min-height: 28px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-2); font-size: 1rem; line-height: 1; cursor: pointer; }
+  .yz-cip-sil:hover { background: var(--line); }
+  .yz-ekle { min-height: 32px; max-width: 100%; padding: 0 0.5rem; border: 1px dashed var(--line-2); border-radius: 999px; background: var(--paper); color: var(--ink-2); font: inherit; font-size: 0.82rem; }
+  .yz-uyari { margin: 0; font-size: 0.8rem; color: var(--ink-2); }
+  .yz-gorevler { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .yz-gorev { min-height: 36px; padding: 0 0.85rem; border: 1px solid var(--line-2); border-radius: 999px; background: var(--paper); color: var(--ink); font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+  .yz-gorev:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .yz-gorev:disabled { opacity: 0.55; cursor: default; }
+  .yz-cevap-kutu, .yz-yd, .yz-durum-kart { border: 1px solid var(--line); border-radius: var(--r-lg); padding: 0.75rem; display: grid; gap: 0.55rem; }
+  .yz-cevap-kutu { background: var(--paper-2); }
+  .yz-cevap-bas { font-size: 0.8rem; font-weight: 700; color: var(--ink-2); overflow-wrap: anywhere; }
+  .yz-model { font-weight: 600; color: var(--muted); }
+  .yz-cevap { max-height: 50vh; overflow-y: auto; font-size: 0.92rem; line-height: 1.6; color: var(--ink); overflow-wrap: anywhere; }
+  .yz-cevap code { padding: 0 0.25em; border-radius: 4px; background: var(--paper); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.85em; }
+  .yz-kod { margin: 0.4rem 0; padding: 0.6rem 0.7rem; border: 1px solid var(--line); border-radius: var(--r); background: var(--paper); overflow-x: auto; white-space: pre; font-size: 0.82rem; }
+  .yz-kod code { padding: 0; background: none; }
+  .yz-imlec { display: inline-block; width: 0.5em; height: 1em; margin-left: 1px; vertical-align: -0.15em; background: var(--accent); animation: yzYanip 1s steps(2) infinite; }
+  @keyframes yzYanip { 50% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .yz-imlec { animation: none; } }
+  .yz-hata { margin: 0; font-size: 0.85rem; font-weight: 600; color: var(--danger); }
+  .yz-dugmeler { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .yz-onay { display: grid; gap: 0.5rem; padding-top: 0.6rem; border-top: 1px solid var(--line); font-size: 0.85rem; color: var(--ink); }
+  .yz-onay small { color: var(--ink-2); }
+  .yz-onizle { margin: 0; max-height: 160px; overflow: auto; padding: 0.5rem; border: 1px solid var(--line); border-radius: var(--r); background: var(--paper); white-space: pre-wrap; font-size: 0.8rem; }
+  .yz-yd { border-color: var(--accent); font-size: 0.88rem; line-height: 1.5; color: var(--ink); }
+  .yz-yd-bas { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent); }
+  .yz-yd-c ul { margin: 0.3rem 0 0; padding-left: 1.1rem; }
+  .yz-durum-kart { font-size: 0.88rem; line-height: 1.5; color: var(--ink-2); }
+  .yz-durum-kart b { color: var(--ink); }
+  .yz-durum-kart p { margin: 0; }
+  .yz-durum-kart .modal-btn { justify-self: start; }
+  .yz-form { display: grid; grid-template-columns: 1fr auto; gap: 0.4rem; align-items: end; }
+  .yz-form textarea { min-height: 44px; max-height: 30vh; resize: vertical; padding: 0.55rem 0.7rem; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--paper); color: var(--ink); font: inherit; font-size: 0.9rem; }
+  .yz-form textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .yz-form .modal-btn { min-height: 44px; }
+  .yz-alt { display: grid; gap: 0.2rem; padding-top: 0.6rem; border-top: 1px solid var(--line); font-size: 0.76rem; line-height: 1.45; color: var(--muted); }
+  .yz-alt b { color: var(--ink-2); }
+  .md-yz-btn[hidden] { display: none; }
+  @media (max-width: 760px) {
+    .yz-panel { top: auto; height: min(88dvh, 100%); width: 100vw; border-left: 0; border-top: 1px solid var(--line); border-radius: var(--r-lg) var(--r-lg) 0 0; }
+  }
+  @media (pointer: coarse) { .yz-cip-sil, .yz-gorev, .yz-ekle { min-height: 44px; min-width: 44px; } }
+  @media (forced-colors: active) { .yz-imlec { background: CanvasText; } .yz-panel { border: 1px solid CanvasText; } }
+  /* Yönetim → Yapay zekâ */
+  .adm-yz-kartlar { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.5rem; margin: 0.6rem 0; }
+  .adm-yz-kart { display: grid; gap: 0.15rem; padding: 0.6rem 0.7rem; border: 1px solid var(--line); border-radius: var(--r); }
+  .adm-yz-kart b { font-size: 1.2rem; color: var(--ink); }
+  .adm-yz-kart small { font-size: 0.75rem; color: var(--muted); }
+  .adm-yz-cubuk { display: block; height: 6px; margin-top: 0.2rem; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .adm-yz-cubuk i, .adm-yz-sat i { display: block; height: 100%; background: var(--accent); }
+  .adm-yz-tablo { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  .adm-yz-tablo th, .adm-yz-tablo td { padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--line); text-align: left; color: var(--ink); }
+  .adm-yz-tablo th { font-size: 0.75rem; color: var(--ink-2); }
+  .adm-yz-tablo small { color: var(--muted); }
+  .adm-yz-sat { display: inline-block; width: 72px; height: 8px; margin-right: 0.4rem; border-radius: 4px; background: var(--line); overflow: hidden; vertical-align: middle; }
+  .adm-yz-sat.asti i { background: var(--warn); }
+  @media (forced-colors: active) { .adm-yz-cubuk i, .adm-yz-sat i { background: CanvasText; } }
   /* 2. aşama, yedinci parça: giriş ve kayıt (bilgisayarda ortada kart, telefonda tam ekran) */
   #teamModal.gk-acik .team-modal { max-width: 440px; }
   .gk-bas { display: grid; gap: 0.3rem; margin-bottom: 0.9rem; }
@@ -4455,6 +4526,11 @@
   <button class="dc-hucre" id="dcKisayol" type="button" title="Klavye kısayolları (Ctrl+/ ya da ?)">Kısayollar <kbd>?</kbd></button>
 </footer>
 
+<aside class="yz-panel" id="yzPanel" aria-labelledby="yzBaslik" hidden>
+  <div class="yz-ust"><h2 id="yzBaslik">Yapay zekâ</h2><button type="button" class="modal-close" data-yz="kapat" aria-label="Yapay zekâ panelini kapat">&times;</button></div>
+  <div class="yz-govde" id="yzGovde"></div>
+  <p class="sr-only" id="yzDurumSr" role="status" aria-live="polite"></p>
+</aside>
 <div class="modal-overlay" id="cardModal">
   <div class="modal">
     <button type="button" class="kart-tut" id="kartTut" aria-label="Pencereyi büyüt" aria-expanded="false"><span aria-hidden="true"></span></button>
@@ -4481,6 +4557,7 @@
           <button type="button" class="md-mic" title="Sesle yaz (dikte): konuş, söylediklerin yazılsın" aria-label="Sesle yaz" aria-pressed="false" hidden><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.75" y="1.75" width="4.5" height="8" rx="2.25"/><path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.25"/></svg></button>
           <button type="button" class="md-preview-btn" id="modalPreviewBtn" title="Önizleme ile düzenleme arasında geç">Önizle</button>
           <button type="button" class="md-preview-btn md-odak-btn" id="modalOdakBtn" aria-pressed="false" title="Odak modu (F11): yalnız başlık ve metin">Odak</button>
+          <button type="button" class="md-preview-btn md-yz-btn" id="modalYzBtn" aria-controls="yzPanel" title="Yapay zekâ (Ctrl+J): bu notu özetle, açıkla, hata bul ya da soru sor" hidden>Yapay zekâ</button>
         </span>
       </div>
       <textarea class="modal-desc" id="modalDesc" placeholder="Daha ayrıntılı bir açıklama ekle... Markdown: **kalın**, -&#8288;&nbsp;madde, -&#8288;&nbsp;[&nbsp;]&nbsp;yapılacak, [[başka not]]"></textarea>
@@ -25312,8 +25389,10 @@
   /* Sorudaki kelimeler ve yan yana iki kelime ("alt_gorev", "sesli_kanal"): iki kelimelik konular daha kesin bulunur.
      Anahtar kelimelerde iki kelimelik ifade alt çizgiyle yazılır. */
   function ydKelimeler(s) {
-    const t = ydNorm(s).split(' ').filter(t => t.length >= 2 && !YD_DURAK.has(t));
-    return t.concat(t.slice(1).map((w, i) => t[i] + '_' + w));
+    const ham = ydNorm(s).split(' '), t = ham.filter(t => t.length >= 2 && !YD_DURAK.has(t));
+    const ek = [];   // "Ctrl J" yazılınca tek harf atılmasın: Ctrl+J kısayolu tek kelime sayılır
+    ham.forEach((w, i) => { if ((w === 'ctrl' || w === 'cmd') && /^[a-z0-9]$/.test(ham[i + 1] || '')) ek.push('ctrl+' + ham[i + 1]); });
+    return t.concat(t.slice(1).map((w, i) => t[i] + '_' + w), ek);
   }
   /* Hazır bilgi: s = öneri olarak görünen soru, k = anahtar kelimeler, c = cevap (yalnız bu sayfanın yazdığı metin),
      g = cevabın altındaki düğmeler ([ad, iş]), b = sonra önerilecek konular. Eşitlikte listede önce gelen kazanır:
@@ -25366,6 +25445,13 @@
       { id: 'kayit-sifre', s: 'Hesap açarken şifre ve kullanıcı adı kuralları', k: 'sifre_kurallari sifre_kurali guclu_sifre sifre_gucu en_az zayif_sifre kullanici_adi_bos kullanici_adi_alinmis adi_alinmis alinmis bos_mu hesap_acarken kayit_olurken sifre_neden neden_kabul kabul_edilmiyor edilmiyor_kayit',
         c: 'Şifre: <b>en az 10 karakter</b>, <b>kullanıcı adını içermesin</b>, <b>çok bilinen</b> şifrelerden (1234567890, qwerty…) olmasın. Kurallar yazarken işaretlenir; altındaki çubuk gücü gösterir (Zayıf, Orta, İyi, Güçlü). Birkaç kelime yan yana iyi bir şifredir.<ul><li>Kullanıcı adı yazarken <b>Boş</b> ya da <b>Alınmış</b> diye bakılır: 3–32 karakter, küçük harf, rakam, nokta, alt çizgi, tire. Sonra değişmez.</li><li>Görünen adı ekipte herkes görür; sonra değiştirebilirsin.</li></ul>',
         g: () => [['Ekip penceresi', () => openTeamPanel()]], b: ['davet', 'iki-adim'] },
+      { id: 'yapay-zeka', s: 'Yapay zekâ nasıl kullanılır?', k: 'yapay_zeka yapayzeka ai gemma workers_ai yapay_zekaya ozetlet notu_ozetle ozet_cikar hata_bul calisma_plani istek_hakki gunluk_istek yapay_zeka_kapali yapay_zeka_kotasi cloudflare ctrl+j',
+        c: 'Ben (Yardımcı) yapay zekâ değilim; hazır cevaplarla çalışırım. Gerçek yapay zekâ not penceresinde: <b>Yapay zekâ</b> düğmesi (ya da <b>Ctrl+J</b>) sağda bir panel açar: <b>Özetle</b>, <b>Açıkla</b>, <b>Hata bul</b>, <b>Çalışma planı</b> ya da kendi sorunu yaz.<ul>' +
+          '<li>Yalnız üstteki <b>Bağlam</b>\'da görünen notlar cevap için Cloudflare\'in yapay zekâ hizmetine gider; model veriyi saklamaz, White Note not metnini kaydetmez. <b>+ Not ekle</b> ile başka not eklenir.</li>' +
+          '<li>Cevap sen <b>Nota ekle</b> deyip onaylamadan nota yazılmaz; eklenince Ctrl+Z ile geri alınır.</li>' +
+          '<li>Günlük istek hakkın panelin altında yazar, her gece 03:00\'te yenilenir. Uygulamanın nasıl kullanıldığını soran sorulara ben (Yardımcı) bedava cevap veririm.</li>' +
+          '<li>Düğme yalnız sunucunun yöneticisi açtıysa görünür (Yönetim → Yapay zekâ). Ekiplerde varsayılan kapalı; ekibin sahibi ya da yöneticisi Ekip penceresinden açar.</li></ul>',
+        g: () => [], b: ['giris-hatirla', 'hesap'] },
       { id: 'hesap', s: 'Hesabımı nasıl yönetirim?', k: 'hesap hesabim hesabimi yonetirim eposta posta adresim adresimi degistir mail oturum oturumlar oturumlarim cikis silmek kapat sifreyi',
         c: 'Ekip penceresinde <b>Hesap</b> bölümü:<ul><li><b>E-posta</b>: ekle ve doğrula; şifre sıfırlama kodu ve güvenlik bildirimleri (yeni cihazdan giriş, şifre değişikliği) buraya gelir.</li><li><b>Şifreyi değiştir</b> ve <b>İki adımlı doğrulama</b>.</li><li><b>Oturumlarım</b>: hangi cihazlarda açık olduğunu görür, ötekileri kapatırsın.</li><li><b>Çıkış yap</b>.</li><li><b>Hesabımı sil</b>: hesap 14 gün sonra kalıcı silinir, bu sürede giriş yapıp vazgeçebilirsin. Kişisel alandaki notların bu cihazda kalır.</li></ul>',
         g: () => [['Ekip penceresi', () => openTeamPanel()]], b: ['iki-adim', 'roller'] },
@@ -25657,8 +25743,9 @@
       { id: 'nedir', s: 'White Note nedir?', k: 'white note whitenote uygulama site tanit hakkinda amac uygulama_yarar',
         c: 'White Note; <b>not, görev, veritabanı şeması ve akış şemasını</b> tek yerde tutan bir defter. Öğrenciler ve küçük ekipler için yapıldı. Yazdığın her şey <b>bu cihaza kendiliğinden kaydedilir</b>, internet olmadan da çalışır. İstersen ekip kurup birlikte çalışabilir ya da GitHub\'da saklayabilirsin.',
         g: () => [], b: ['gorunumler', 'not-ekle', 'veri'] },
-      { id: 'kimsin', s: 'Sen kimsin?', k: 'kimsin yardimci bot robot yapay zeka chatgpt asistan',
-        c: 'Ben White Note\'un küçük yardımcısıyım. Yapay zekâ değilim: sorunu bu sayfadaki hazır cevaplarla eşleştiririm; internete bağlanmam, yazdığın hiçbir yere gitmez. Bulamazsam uygulamanın komutlarından uyanları öneririm.',
+      { id: 'kimsin', s: 'Sen kimsin?', k: 'kimsin yardimci bot robot chatgpt asistan',
+        c: 'Ben White Note\'un küçük yardımcısıyım. Kendim yapay zekâ değilim: sorunu bu sayfadaki hazır cevaplarla eşleştiririm; internete bağlanmam, yazdığın hiçbir yere gitmez. Bulamazsam uygulamanın komutlarından uyanları öneririm. ' +
+          'Notların hakkında yapay zekâya sormak için not penceresindeki <b>Yapay zekâ</b> düğmesini kullan (sunucunun yöneticisi açtıysa).',
         g: () => [], b: ['nedir', 'gorunumler'] },
       { id: 'selam', s: 'Merhaba', k: 'merhaba selam slm hey gunaydin iyi aksamlar',
         c: 'Merhaba! Ne yapmak istediğini yaz ya da aşağıdaki sorulardan birini seç.', g: () => [], b: ['gorunumler', 'not-ekle', 'veri'] },
@@ -29018,6 +29105,289 @@
     var t = e.target;
     if (t && t.tagName === 'INPUT' && t.dataset && t.dataset.goz) gkCapsGoster(t, false);
   });
+  /* ---------- Yapay zekâ paneli (not içinde) ----------
+     Model Cloudflare'de (Gemma 4), sunucu (Pi) yalnız aracı. Panele yalnız seçilen notlar gider ve ne kadarının gideceği önceden
+     yazar; kalan istek hep görünür. Cevap, kişi "Nota ekle" demeden nota yazılmaz (eklenince Ctrl+Z ile geri alınır).
+     Uygulamanın nasıl kullanıldığını soran sorulara önce yerel Yardımcı bakar: cevap bulursa istek harcanmaz.
+     Ekip alanında varsayılan kapalı (ekip notları dışarı gitmesin); ekibin sahibi ya da yöneticisi açar. */
+  var yz = { durum: null, durumZaman: 0, yukleniyor: false, baglam: [], cevap: '', gorev: '', soru: '', akis: null, hata: '', kota: false, ekleOnay: false, ydKonu: null, sonBilgi: '' };
+  var yzSunucuAcik = false;
+  function yzDugmeGuncelle() { var b = el('modalYzBtn'); if (b) b.hidden = !yzSunucuAcik; if (!yzSunucuAcik) yzKapat(); }
+  var YZ_GOREV_AD = { ozetle: 'Özetle', acikla: 'Açıkla', hata: 'Hata bul', plan: 'Çalışma planı' };
+  function yzEkip() { try { return cloud.team && cloud.team.srv ? cloud.team.id : ''; } catch (e) { return ''; } }
+  function yzPanelAcik() { var p = el('yzPanel'); return !!p && !p.hidden; }
+  function yzToken(s) { return Math.max(1, Math.round(String(s || '').length / 3.5)); }
+  function yzSayi(n) { return Number(n || 0).toLocaleString('tr-TR'); }
+  function yzSaat(ms) { try { return new Date(ms).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return '03:00'; } }
+  /* Cevaptaki biçim: kod blokları, satır içi kod, kalın, madde; HTML hiç çalışmaz (önce kaçırılır) */
+  function yzMd(s) {
+    var parcalar = String(s || '').split('```'), h = '';
+    parcalar.forEach(function (p, i) {
+      if (i % 2) { var satir = p.replace(/^[^\n]*\n/, function (m) { return /^[\w+#.-]*\n$/.test(m) ? '' : m; }); h += '<pre class="yz-kod"><code>' + esc(satir.replace(/\n$/, '')) + '</code></pre>'; return; }
+      h += esc(p).replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
+        .replace(/^(\s*)[-*] /gm, '$1• ').replace(/\n/g, '<br>');
+    });
+    return h;
+  }
+  function yzBaglamKur() {   // açık not panele ilk açılışta eklenir
+    if (yz.baglam.length) return;
+    var i = openCardId && items.find(function (x) { return x.id === openCardId; });
+    if (i) yz.baglam = [i.id];
+  }
+  function yzBaglamVeri() {
+    return yz.baglam.map(function (id) {
+      var i = items.find(function (x) { return x.id === id; });
+      if (!i) return null;
+      var acik = id === openCardId && el('cardModal').classList.contains('open');   // açık notta henüz kaydedilmemiş yazı da gider
+      return { baslik: String(acik ? el('modalTitle').value : (i.title || '')).slice(0, 200), metin: String(acik ? el('modalDesc').value : (i.body || '')).slice(0, 30000) };
+    }).filter(Boolean);
+  }
+  /* Ekip penceresi (sahip ve yönetici): bu ekipte yapay zekâ açık mı */
+  function yzEkipBolumHTML(manage) {
+    if (!manage || !yzSunucuAcik || !cloud.team) return '';
+    if (!yz.durum) {
+      if (!yz.ekipYukleniyor) { yz.ekipYukleniyor = true; yzDurumYukle(true).then(function () { yz.ekipYukleniyor = false; if (el('teamModal').classList.contains('open')) renderTeamPanel(); }); }
+      return '<div class="modal-section-label">Yapay zekâ</div><p class="team-hint">Yükleniyor…</p>';
+    }
+    var acik = (yz.durum.ekipler || []).includes(cloud.team.id);
+    return '<div class="modal-section-label">Yapay zekâ</div><div class="adm-uyari-satir"><span>Bu ekipte yapay zekâ: <b>' + (acik ? 'açık' : 'kapalı') + '</b></span>' +
+      '<button class="modal-btn" type="button" data-tact="srv-ekip-yz" data-v="' + (acik ? '0' : '1') + '"' + srvDis() + '>' + (acik ? 'Kapat' : 'Aç') + '</button></div>' +
+      '<p class="team-hint">Açıkken üyeler not penceresinde yapay zekâya sorabilir; yalnız seçtikleri notların metni cevap için Cloudflare\'e gider. Kapalıyken ekip notları hiç gönderilmez.</p>';
+  }
+  async function yzDurumYukle(zorla) {
+    if (!SRV.ok || !sp.me) { yz.durum = null; return; }
+    if (!zorla && yz.durum && Date.now() - yz.durumZaman < 60000) return;
+    yz.yukleniyor = true;
+    try { var r = await srvApi('GET', 'yz/durum', null, 10000); yz.durum = r; yz.durumZaman = Date.now(); if (!r.acik && yzSunucuAcik) { yzSunucuAcik = false; var b = el('modalYzBtn'); if (b) b.hidden = true; } }
+    catch (e) { yz.durum = { acik: false, hata: e && e.status === 404 ? 'eski' : (e && e.msg) || '' }; }
+    yz.yukleniyor = false;
+  }
+  function yzAltHTML() {
+    var d = yz.durum;
+    return '<div class="yz-alt">' + (d && d.acik ? '<span><b>' + yzSayi(d.kalan) + '</b> / ' + yzSayi(d.gunluk) + ' istek kaldı · ' + esc(yzSaat(d.yenilenme)) + '\'te yenilenir</span>' : '') +
+      '<span>Seçili notlar cevap için Cloudflare\'e gönderilir. <button class="link-btn" type="button" data-yz="ayrinti">Ayrıntı</button></span></div>';
+  }
+  function yzGovdeHTML() {
+    var d = yz.durum, ekip = yzEkip();
+    if (!SRV.ok || !sp.me) return '<p class="yz-bilgi">Yapay zekâ hesabınla çalışır (günlük istek sayısı kişi başına sayılır). Önce sunucu hesabınla giriş yap.</p>' +
+      '<div class="yz-dugmeler"><button class="modal-btn primary" type="button" data-yz="giris">Giriş yap</button><button class="modal-btn" type="button" data-yz="yardimci">Yardımcı\'yı aç (bedava)</button></div>';
+    if (yz.yukleniyor && !d) return '<p class="yz-bilgi">Yükleniyor…</p>';
+    if (!d || !d.acik) return '<div class="yz-durum-kart"><b>Bu sunucuda yapay zekâ kapalı.</b><p>' + (d && d.hata === 'eski' ? 'Sunucu henüz bu özelliği bilmiyor.' :
+      'Sunucunun yöneticisi Yönetim → Yapay zekâ bölümünden açabilir.') + ' Yerel Yardımcı her zaman bedava.</p><button class="modal-btn" type="button" data-yz="yardimci">Yardımcı\'yı aç</button></div>' + yzAltHTML();
+    if (ekip && !(d.ekipler || []).includes(ekip)) return '<div class="yz-durum-kart"><b>Bu ekipte kapalı</b><p>Ekip notları dışarı gönderilmesin diye yapay zekâ ekiplerde varsayılan olarak kapalı. ' +
+      'Ekibin sahibi ya da yöneticisi Ekip penceresinden açabilir.</p><button class="modal-btn" type="button" data-yz="yardimci">Yardımcı\'yı aç</button></div>' + yzAltHTML();
+    if (localGet('yz-onay') !== '1') return '<div class="yz-durum-kart"><b>Göndermeden önce</b><p>Yapay zekâya sorduğunda <b>seçtiğin notların metni</b> ve sorun, cevap için ' +
+      'Cloudflare\'in yapay zekâ hizmetine (Workers AI) gider. Model bu veriyi saklamaz ve eğitimde kullanmaz; White Note da not metnini kaydetmez, yalnız istek sayısını tutar. ' +
+      'Başka notların gitmez; neyin gideceği her istekte üstte yazar.</p><button class="modal-btn primary" type="button" data-yz="onay">Anladım, devam et</button></div>' + yzAltHTML();
+    var veri = yzBaglamVeri(), tok = veri.reduce(function (t, n) { return t + yzToken(n.baslik + n.metin); }, 0);
+    var h = '<div class="yz-baglam" aria-label="Gönderilecek notlar"><span class="yz-etiket">Bağlam:</span>' +
+      (veri.length ? veri.map(function (n, k) { return '<span class="yz-cip">' + esc((n.baslik || 'Başlıksız').slice(0, 40)) + ' · ~' + yzSayi(yzToken(n.baslik + n.metin)) + ' token' +
+        '<button type="button" class="yz-cip-sil" data-yz="cikar" data-k="' + k + '" aria-label="' + escAttr((n.baslik || 'Başlıksız') + ' notunu bağlamdan çıkar') + '">×</button></span>'; }).join('') : '<span class="yz-bos">Not seçilmedi</span>');
+    var digerleri = items.filter(function (i) { return i.projectId === activeProject && !yz.baglam.includes(i.id) && !i.deleted; }).slice(0, 200);
+    if (yz.baglam.length < 6 && digerleri.length) h += '<select class="yz-ekle" id="yzNotEkle" aria-label="Bağlama not ekle"><option value="">+ Not ekle</option>' +
+      digerleri.map(function (i) { return '<option value="' + escAttr(i.id) + '">' + esc((i.title || 'Başlıksız').slice(0, 60)) + '</option>'; }).join('') + '</select>';
+    h += '</div>';
+    if (tok > 8000) h += '<p class="yz-uyari" role="note">Bağlam uzun (~' + yzSayi(tok) + ' token): baştan yaklaşık 30.000 karakteri gider.</p>';
+    var mesgul = !!yz.akis;
+    h += '<div class="yz-gorevler" role="group" aria-label="Hazır istekler">' + Object.keys(YZ_GOREV_AD).map(function (g) {
+      return '<button class="yz-gorev" type="button" data-yz="gorev" data-g="' + g + '"' + (mesgul || !veri.length ? ' disabled' : '') + '>' + YZ_GOREV_AD[g] + '</button>'; }).join('') + '</div>';
+    if (yz.ydKonu) {
+      var g = ydBilgi().find(function (x) { return x.id === yz.ydKonu; });
+      if (g) h += '<div class="yz-yd" role="region" aria-label="Yardımcı\'nın cevabı"><div class="yz-yd-bas">Yardımcı · bedava</div><div class="yz-yd-c">' + g.c + '</div>' +
+        '<div class="yz-dugmeler"><button class="modal-btn" type="button" data-yz="yd-ac">Yardımcı\'da aç</button>' +
+        '<button class="modal-btn" type="button" data-yz="yine-sor">Yetmedi mi? Yapay zekâya sor · 1 istek</button></div></div>';
+    }
+    if (yz.cevap || yz.akis || (yz.hata && !yz.kota)) {
+      h += '<div class="yz-cevap-kutu"><div class="yz-cevap-bas">' + esc(yz.gorev ? (YZ_GOREV_AD[yz.gorev] || 'Soru') : 'Soru') + (yz.soru ? ': ' + esc(yz.soru.slice(0, 80)) : '') +
+        ' <span class="yz-model">' + esc(d.model || '') + '</span></div>' +
+        '<div class="yz-cevap" id="yzCevap">' + yzMd(yz.cevap) + (yz.akis ? '<span class="yz-imlec" aria-hidden="true"></span>' : '') + '</div>' +
+        (yz.hata ? '<p class="yz-hata" role="alert">' + esc(yz.hata) + '</p>' : '') +
+        '<div class="yz-dugmeler">' + (yz.akis ? '<button class="modal-btn" type="button" data-yz="durdur">Durdur</button>' :
+          (yz.cevap ? '<button class="modal-btn" type="button" data-yz="kopyala">Kopyala</button>' +
+            (openCardId && el('cardModal').classList.contains('open') ? '<button class="modal-btn" type="button" data-yz="ekle">Nota ekle</button>' : '') : '')) + '</div>';
+      if (yz.ekleOnay && yz.cevap && !yz.akis) h += '<div class="yz-onay" role="group" aria-label="Nota ekleme onayı"><b>Cevap notun sonuna eklenecek.</b>' +
+        '<pre class="yz-onizle">' + esc(yz.cevap.slice(0, 600)) + (yz.cevap.length > 600 ? '\n…' : '') + '</pre>' +
+        '<div class="yz-dugmeler"><button class="modal-btn primary" type="button" data-yz="ekle-evet">Ekle</button><button class="modal-btn" type="button" data-yz="ekle-hayir">Vazgeç</button></div>' +
+        '<small>Ctrl+Z ile geri alınır.</small></div>';
+      h += '</div>';
+    }
+    if (yz.kota) h += '<div class="yz-durum-kart"><b>Kota doldu</b><p>' + esc(yz.hata || '') + '</p><button class="modal-btn" type="button" data-yz="yardimci">Yardımcı\'yı aç</button></div>';
+    h += '<form class="yz-form" id="yzForm" novalidate><label class="sr-only" for="yzSoru">Bu not hakkında sor</label>' +
+      '<textarea id="yzSoru" rows="2" maxlength="2000" placeholder="Bu not hakkında sor…"' + (mesgul ? ' disabled' : '') + '>' + esc(yz.taslak || '') + '</textarea>' +
+      '<button class="modal-btn primary" type="submit"' + (mesgul ? ' disabled' : '') + '>Sor</button></form>';
+    return h + yzAltHTML();
+  }
+  function yzCiz() {
+    var p = el('yzPanel');
+    if (!p || p.hidden) return;
+    var g = el('yzGovde'), odak = document.activeElement, odakId = odak && p.contains(odak) ? odak.id || (odak.dataset && odak.dataset.yz) : null;
+    var t = el('yzSoru'); if (t) yz.taslak = t.value;
+    g.innerHTML = yzGovdeHTML();
+    if (odakId) { var x = el(odakId) || g.querySelector('[data-yz="' + odakId + '"]'); if (x && !x.disabled) x.focus(); }
+    el('yzDurumSr').textContent = yz.sonBilgi;
+  }
+  var yzCizBekliyor = false;
+  function yzCevapGuncelle() {   // akış sırasında yalnız cevap alanı yenilenir (kare başına en çok bir kez)
+    if (yzCizBekliyor) return;
+    yzCizBekliyor = true;
+    requestAnimationFrame(function () {
+      yzCizBekliyor = false;
+      var c = el('yzCevap');
+      if (!c) return yzCiz();
+      c.innerHTML = yzMd(yz.cevap) + (yz.akis ? '<span class="yz-imlec" aria-hidden="true"></span>' : '');
+      c.scrollTop = c.scrollHeight;
+    });
+  }
+  async function yzAc() {
+    var p = el('yzPanel');
+    yz.donus = document.activeElement;
+    yzBaglamKur();
+    p.hidden = false;
+    document.body.classList.add('yz-acik');
+    yzCiz();
+    await yzDurumYukle();
+    yzCiz();
+    var ilk = el('yzSoru') && !el('yzSoru').disabled && !matchMedia('(pointer: coarse)').matches ? el('yzSoru') : p.querySelector('button:not([disabled]), select');
+    if (ilk) ilk.focus();
+  }
+  function yzKapat() {
+    var p = el('yzPanel');
+    if (!p || p.hidden) return;
+    if (yz.akis) try { yz.akis.abort(); } catch (e) {}
+    p.hidden = true;
+    document.body.classList.remove('yz-acik');
+    var d = yz.donus; yz.donus = null;
+    if (d && document.contains(d)) try { d.focus(); } catch (e) {}
+  }
+  async function yzGonder(gorev, soru) {
+    if (yz.akis) return;
+    var veri = yzBaglamVeri();
+    yz.gorev = gorev; yz.soru = soru || ''; yz.cevap = ''; yz.hata = ''; yz.kota = false; yz.ekleOnay = false; yz.ydKonu = null;
+    var ac = new AbortController(); yz.akis = ac;
+    yz.sonBilgi = 'Yapay zekâ yazıyor…';
+    yzCiz();
+    var bitti = false;
+    try {
+      var r = await fetch('api/yz', { method: 'POST', credentials: 'same-origin', cache: 'no-store', signal: ac.signal,
+        headers: { 'X-WN': '1', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ gorev: gorev, soru: soru || '', baglam: veri, ekip: yzEkip() }) });
+      if (!r.ok) {
+        var j = null; try { j = await r.json(); } catch (e) {}
+        yz.hata = j && typeof j.hata === 'string' ? j.hata.slice(0, 300) : 'İstek reddedildi (' + r.status + ').';
+        yz.kota = !!(j && j.kota);
+        if (yz.kota && yz.durum) yz.durum.kalan = 0;
+      } else {
+        var okuyucu = r.body.getReader(), dec = new TextDecoder(), tampon = '';
+        for (;;) {
+          var o = await okuyucu.read();
+          if (o.done) break;
+          tampon += dec.decode(o.value, { stream: true });
+          var i;
+          while ((i = tampon.indexOf('\n\n')) >= 0) {
+            var blok = tampon.slice(0, i); tampon = tampon.slice(i + 2);
+            if (blok.indexOf('data: ') !== 0) continue;
+            var m = null; try { m = JSON.parse(blok.slice(6)); } catch (e) { continue; }
+            if (typeof m.t === 'string') { yz.cevap += m.t; yzCevapGuncelle(); }
+            if (m.son) { bitti = true; if (yz.durum && typeof m.kalan === 'number') yz.durum.kalan = m.kalan; }
+            if (m.hata) { yz.hata = String(m.hata).slice(0, 300); yz.kota = !!m.kota; }
+          }
+        }
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') yz.hata = yz.cevap ? 'Durduruldu.' : '';
+      else yz.hata = 'Sunucuya ulaşılamıyor; internet bağlantını kontrol et.';
+    }
+    yz.akis = null;
+    if (!bitti && !yz.hata && !yz.cevap) yz.hata = 'Cevap gelmedi; biraz sonra yeniden dene.';
+    yz.sonBilgi = yz.hata ? yz.hata : 'Cevap hazır.';
+    yzCiz();
+  }
+  function yzSor(soru) {   // önce yerel Yardımcı: uygulamanın kullanımını soran sorularda istek harcanmaz
+    soru = String(soru || '').trim();
+    if (!soru) return;
+    yz.taslak = '';
+    var x = null; try { x = ydBul(soru); } catch (e) {}
+    if (x && x.emin && x.enP >= 4) { yz.ydKonu = x.en.id; yz.ydSoru = soru; yz.cevap = ''; yz.hata = ''; yz.kota = false; yz.sonBilgi = 'Yardımcı bir cevap buldu.'; yzCiz(); return; }
+    yzGonder('soru', soru);
+  }
+  function yzNotaEkle() {
+    var t = el('modalDesc');
+    if (!t || !yz.cevap) return;
+    if (t.style.display === 'none') try { el('modalPreviewBtn').click(); } catch (e) {}   // önizlemedeyse düzenlemeye geç
+    var ek = (t.value && !/\n\s*$/.test(t.value) ? '\n\n' : '') + yz.cevap.trim() + '\n';
+    t.focus();
+    t.setSelectionRange(t.value.length, t.value.length);
+    var ok = false;
+    try { ok = document.execCommand('insertText', false, ek); } catch (e) {}   // tarayıcının geri al geçmişine girer
+    if (!ok) { t.value += ek; t.dispatchEvent(new Event('input', { bubbles: true })); }
+    yz.ekleOnay = false;
+    yzCiz();
+    showSnack('Cevap nota eklendi; Ctrl+Z ile geri alınır.');
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-yz]');
+    if (!b) { if (e.target.closest && e.target.closest('#modalYzBtn')) { yzPanelAcik() ? yzKapat() : yzAc(); } return; }
+    var ne = b.dataset.yz;
+    if (ne === 'kapat') { yzKapat(); return; }
+    if (ne === 'giris') { yzKapat(); openTeamPanel(); }
+    else if (ne === 'yardimci' || ne === 'ayrinti') { ydAc(ne === 'ayrinti' ? 'yapay-zeka' : null); }
+    else if (ne === 'yd-ac') { ydAc(yz.ydKonu); }
+    else if (ne === 'yine-sor') { var s = yz.ydSoru; yz.ydKonu = null; yzGonder('soru', s); }
+    else if (ne === 'onay') { localSet('yz-onay', '1'); yzCiz(); var q = el('yzSoru'); if (q && !matchMedia('(pointer: coarse)').matches) q.focus(); else { var g0 = el('yzPanel').querySelector('.yz-gorev:not([disabled])'); if (g0) g0.focus(); } }
+    else if (ne === 'cikar') { yz.baglam.splice(+b.dataset.k, 1); yzCiz(); }
+    else if (ne === 'gorev') yzGonder(b.dataset.g, '');
+    else if (ne === 'durdur') { if (yz.akis) yz.akis.abort(); }
+    else if (ne === 'kopyala') { try { navigator.clipboard.writeText(yz.cevap).then(function () { showSnack('Cevap kopyalandı.'); }, function () { showSnack('Kopyalanamadı.'); }); } catch (x) {} }
+    else if (ne === 'ekle') { yz.ekleOnay = true; yzCiz(); var ev = el('yzPanel').querySelector('[data-yz="ekle-evet"]'); if (ev) ev.focus(); }
+    else if (ne === 'ekle-evet') yzNotaEkle();
+    else if (ne === 'ekle-hayir') { yz.ekleOnay = false; yzCiz(); }
+  });
+  document.addEventListener('change', function (e) {
+    if (e.target && e.target.id === 'yzNotEkle' && e.target.value) { yz.baglam.push(e.target.value); yzCiz(); var s = el('yzNotEkle'); if (s) s.focus(); }
+  });
+  document.addEventListener('submit', function (e) {
+    if (!e.target || e.target.id !== 'yzForm') return;
+    e.preventDefault();
+    yzSor(el('yzSoru').value);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.target && e.target.id === 'yzSoru' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); yzSor(e.target.value); return; }
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'j' || e.key === 'J') && el('cardModal').classList.contains('open')) {
+      e.preventDefault(); yzPanelAcik() ? yzKapat() : yzAc(); return;
+    }
+    if (e.key === 'Escape' && yzPanelAcik() && e.target && e.target.closest && e.target.closest('#yzPanel')) { e.preventDefault(); e.stopPropagation(); yzKapat(); }
+  }, true);
+  /* Not penceresi kapanınca panel de kapanır; başka not açılınca bağlam yeniden kurulur */
+  (function () {
+    var m = el('cardModal');
+    if (!m) return;
+    new MutationObserver(function () {
+      if (!m.classList.contains('open')) { yzKapat(); yz.baglam = []; yz.cevap = ''; yz.hata = ''; yz.ekleOnay = false; yz.ydKonu = null; }
+    }).observe(m, { attributes: true, attributeFilter: ['class'] });
+  })();
+  setTimeout(function () {   // SRV bu betikte daha aşağıda tanımlı: betik bitince sorulur
+    if (SRV.ok) srvApi('GET', 'durum', null, 8000).then(function (d) { yzSunucuAcik = !!(d && d.yz); yzDugmeGuncelle(); }, function () {});
+  }, 0);
+  /* Yönetim sekmeleri satıra sığmayınca: seçili sekme her çizimde görünür alana kaydırılır, fare tekerleği satırı yatay kaydırır */
+  (function () {
+    var b = el('teamBody');
+    if (!b) return;
+    new MutationObserver(function () {
+      var t = b.querySelector('.adm-tabs .adm-tab.on');
+      if (!t) return;
+      var s = t.parentElement;
+      if (s.scrollWidth <= s.clientWidth) return;
+      var rs = s.getBoundingClientRect(), rt = t.getBoundingClientRect();
+      if (rt.right > rs.right) s.scrollLeft += rt.right - rs.right + 16;
+      else if (rt.left < rs.left) s.scrollLeft -= rs.left - rt.left + 16;
+    }).observe(b, { childList: true });
+    document.addEventListener('wheel', function (e) {
+      var s = e.target && e.target.closest && e.target.closest('.adm-tabs');
+      if (!s || s.scrollWidth <= s.clientWidth || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      s.scrollLeft += e.deltaY;
+      e.preventDefault();
+    }, { passive: false });
+  })();
   /* ===== 2. aşama, ilk parça: Liste hızlı kazanımlar =====
      Süzgeç hapları (sayılı; ▲ Yüksek ve en çok kullanılan etiketler), toplu işlemde Geri al, örnekli boş proje kartı,
      geri alınamayan ya da çok şey silen işlemlerde kırmızı onay penceresi (odak Vazgeç'te; Esc ve dışarı tıklama vazgeçer). */
@@ -30593,6 +30963,11 @@ service cloud.firestore {
      paletinde ("Yenilikler") ve telefonda ⋯ menüsünde durur. İlk kez açan biri (cihazda bu sitenin kaydı yok) görmez,
      onun yerine karşılama kartını görür. Yeni sürüm çıkınca listenin en üstüne bir kayıt eklenir. */
   const YENILIKLER = [
+    { id: '2026-12-11-yz', tarih: '11 Aralık 2026 · Yapay zekâ', maddeler: [
+      ['yeni', 'Notta yapay zekâ', 'Not penceresinde Yapay zekâ düğmesi (Ctrl+J): özetle, açıkla, hata bul, çalışma planı ya da soru sor. Sunucunun yöneticisi açtıysa görünür.'],
+      ['yeni', 'Neyin gideceği önceden yazar', 'Yalnız seçtiğin notlar gider; kalan günlük istek hakkın panelin altında.'],
+      ['iyi', 'Önce Yardımcı', 'Uygulamanın kullanımıyla ilgili sorulara Yardımcı bedava cevap verir; istek harcanmaz.']
+    ] },
     { id: '2026-12-11-giris', tarih: '11 Aralık 2026 · Giriş ve kayıt', maddeler: [
       ['yeni', 'Yeni giriş ekranı', 'Görünür etiketler, Caps Lock uyarısı ve 6 kutulu kod alanı.'],
       ['yeni', 'Bu cihazda 30 gün tekrar sorma', 'İki adımlı kod, işaretlediğin cihazda 30 gün sorulmaz (yönetici hesaplarında yok).'],
@@ -34171,6 +34546,7 @@ service cloud.firestore {
           '<button class="link-btn" type="button" data-sinv="' + escAttr(d.id) + '">İptal et</button></div>').join('') + '</div>';
       }
     }
+    h += yzEkipBolumHTML(manage);
     const order = { sahip: 0, yonetici: 1, uye: 2, okur: 3 };
     const list = [...cloud.members.entries()].sort((a, b) => order[a[1].role] - order[b[1].role] || (a[1].name || '').localeCompare(b[1].name || '', 'tr'));
     h += '<div class="modal-section-label">Üyeler (' + list.length + ')</div><div class="team-members">' +
@@ -34468,7 +34844,7 @@ service cloud.firestore {
     crypto.getRandomValues(b);
     return Array.from(b, (x, i) => (i && i % 4 === 0 ? '-' : '') + ab[x % ab.length]).join('');
   }
-  const ADM_SEKMELER = [['ozet', 'Özet'], ['kisiler', 'Kullanıcılar'], ['topluluk', 'Ekipler ve alanlar'], ['olaylar', 'Kayıtlar'], ['geri', 'Geri bildirim'], ['eposta', 'E-posta']];
+  const ADM_SEKMELER = [['ozet', 'Özet'], ['kisiler', 'Kullanıcılar'], ['topluluk', 'Ekipler ve alanlar'], ['olaylar', 'Kayıtlar'], ['geri', 'Geri bildirim'], ['eposta', 'E-posta'], ['yz', 'Yapay zekâ']];
   function srvAdminHTML() {
     const a = sp.adm || (sp.adm = { tab: 'ozet' }), me = sp.me;
     let h = '<div class="team-back"><button class="link-btn" type="button" data-tact="srv-home">← Ekip penceresine dön</button></div>' +
@@ -34485,7 +34861,7 @@ service cloud.firestore {
         '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-adm-onay-iptal">Vazgeç</button></div>';
     }
     if (a.sonuc) h += '<div class="team-msg ok" role="status">' + a.sonuc + '</div>';
-    return h + (a.tab === 'ozet' ? admOzetHTML(a, me) : a.tab === 'topluluk' ? admToplulukHTML(a) : a.tab === 'olaylar' ? admOlaylarHTML(a) : a.tab === 'geri' ? admGeriHTML(a) : a.tab === 'eposta' ? admEpostaHTML(a, me) : admKisilerHTML(a, me));
+    return h + (a.tab === 'ozet' ? admOzetHTML(a, me) : a.tab === 'topluluk' ? admToplulukHTML(a) : a.tab === 'olaylar' ? admOlaylarHTML(a) : a.tab === 'geri' ? admGeriHTML(a) : a.tab === 'eposta' ? admEpostaHTML(a, me) : a.tab === 'yz' ? admYzHTML(a) : admKisilerHTML(a, me));
   }
   /* Özet: sunucunun durumu tek bakışta, son hatalı denemeler, herkese duyuru */
   function admOzetHTML(a, me) {
@@ -34647,6 +35023,57 @@ service cloud.firestore {
       '<button class="modal-btn" type="submit"' + srvDis() + (a.ep.kurulu ? '' : ' disabled') + '>Test e-postası gönder</button></form>';
     if (a.uy) h += admUyariHTML(a);
     if (a.ep.kurulu) h += '<div class="team-row-acts"><button class="modal-btn danger" type="button" data-tact="srv-adm-ep-kaldir"' + srvDis() + '>E-posta ayarlarını sil</button></div>';
+    return h;
+  }
+  /* Yönetim → Yapay zekâ: Cloudflare anahtarı, sınırlar, harcama ve kim ne kadar kullandı (yalnız sayılar; not içeriği yok) */
+  /* Kaydettikten ya da sildikten sonra sunucunun değerleri görünsün: panel yeniden çizilirken kutulardaki eski yazıyı geri koymasın */
+  function admYzFormBirak() { var f = document.querySelector('#teamBody form[data-sform="adm-yz"]'); if (f) f.remove(); }
+  function admYzHTML(a) {
+    if (!a.yz) return '<p class="team-hint">' + esc(a.hata || 'Yükleniyor…') + '</p>';
+    var r = a.yz, x = r.ayar || {}, b = r.bugun || {}, ay = r.ay || {};
+    var h = '<p class="adm-ep-durum">' + (x.kurulu ? (x.acik ? '✓ Yapay zekâ <b>açık</b>' : 'Yapay zekâ <b>kapalı</b> (anahtar kayıtlı)') + ' · <code>' + esc(x.model || '') + '</code>'
+      : 'Yapay zekâ kurulu değil: Cloudflare Account ID ile API anahtarını kaydet.') + '</p>';
+    if (x.kurulu) h += '<div class="team-row-acts"><button class="modal-btn' + (x.acik ? '' : ' primary') + '" type="button" data-tact="srv-adm-yz-ac" data-v="' + (x.acik ? '0' : '1') + '"' + srvDis() + '>' +
+      (x.acik ? 'Kapat' : 'Aç') + '</button><button class="modal-btn" type="button" data-tact="srv-adm-yz-dene"' + srvDis() + '>Bağlantıyı dene</button></div>';
+    if (x.kurulu) {
+      var oran = Math.min(100, Math.round((b.neuron || 0) / (b.ucretsiz || 10000) * 100));
+      h += '<div class="adm-yz-kartlar">' +
+        '<div class="adm-yz-kart"><small>Bu ay harcama</small><b>' + esc(String(ay.dolar != null ? ay.dolar.toFixed(2) : '0.00')) + ' $</b><small>/ ' + esc(String(x.tavan)) + ' $ tavan · ay sonu tahmini ' + esc(String((ay.tahmin || 0).toFixed(2))) + ' $</small></div>' +
+        '<div class="adm-yz-kart"><small>Bugün · neuron</small><b>' + yzSayi(b.neuron) + '</b><small>/ ' + yzSayi(b.ucretsiz) + ' ücretsiz · %' + oran + '</small>' +
+          '<span class="adm-yz-cubuk" role="img" aria-label="Ücretsiz kotanın yüzde ' + oran + '\'i kullanıldı"><i style="width:' + oran + '%"></i></span></div>' +
+        '<div class="adm-yz-kart"><small>Bugün · istek</small><b>' + yzSayi(b.istek) + '</b><small>' + yzSayi(b.kisi) + ' kişi · bu ay ' + yzSayi(ay.istek) + '</small></div></div>';
+      var gunler = Array.isArray(r.gunler) ? r.gunler : [];
+      if (gunler.length) {
+        var enb = Math.max.apply(null, gunler.map(function (g) { return g.neuron; }).concat([b.ucretsiz || 10000]));
+        h += '<div class="modal-section-label">Günlük neuron · son 14 gün</div><table class="adm-yz-tablo"><caption class="sr-only">Günlük neuron kullanımı</caption>' +
+          '<thead><tr><th scope="col">Gün (UTC)</th><th scope="col">Neuron</th><th scope="col">İstek</th></tr></thead><tbody>' + gunler.map(function (g) {
+            var w = Math.round(g.neuron / enb * 100), asti = g.neuron > (b.ucretsiz || 10000);
+            return '<tr><td>' + esc(g.gun.slice(5)) + '</td><td><span class="adm-yz-sat' + (asti ? ' asti' : '') + '"><i style="width:' + w + '%"></i></span>' + yzSayi(g.neuron) +
+              (asti ? ' <small>(' + yzSayi(g.neuron - (b.ucretsiz || 10000)) + ' ücretli)</small>' : '') + '</td><td>' + yzSayi(g.istek) + '</td></tr>'; }).join('') + '</tbody></table>';
+      }
+      var en = Array.isArray(r.enCok) ? r.enCok : [];
+      h += '<div class="modal-section-label">Bugün en çok kullananlar</div>' + (en.length ? '<table class="adm-yz-tablo"><thead><tr><th scope="col">Kişi</th><th scope="col">İstek</th><th scope="col">Neuron</th></tr></thead><tbody>' +
+        en.map(function (k) { return '<tr><td>@' + esc(k.ad) + '</td><td>' + yzSayi(k.istek) + '</td><td>' + yzSayi(k.neuron) + '</td></tr>'; }).join('') + '</tbody></table>'
+        : '<p class="team-hint">Bugün kimse kullanmadı.</p>') + '<p class="team-hint">Burada yalnız sayılar görünür; kimin ne sorduğu ve notların metni hiçbir yerde tutulmaz.</p>';
+    }
+    h += '<div class="modal-section-label">Cloudflare bağlantısı</div>' +
+      '<p class="team-hint">Cloudflare panelinde <b>AI → Workers AI → Use REST API</b>: <b>Create a Workers AI API Token</b> ile anahtar oluştur (izinler hazır gelir: Workers AI Read + Edit), ' +
+      'aynı sayfadaki <b>Account ID</b>\'yi kopyala. Anahtar yalnız sunucuda, yalnız sunucunun okuyabildiği bir dosyada durur; kaydettikten sonra bir daha gösterilmez (son 4 karakteri görünür).</p>' +
+      '<form class="team-form adm-new" data-sform="adm-yz" novalidate>' +
+      '<label class="gk-lb" for="admYzHesap">Account ID</label><input class="modal-tags-input" id="admYzHesap" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="32" placeholder="32 karakter" value="' + escAttr(x.hesap || '') + '">' +
+      '<label class="gk-lb" for="admYzAnahtar">API anahtarı</label><input class="modal-tags-input" id="admYzAnahtar" type="password" autocomplete="new-password" maxlength="200" placeholder="' +
+        escAttr(x.anahtarSon ? 'Kayıtlı · …' + x.anahtarSon + ' (değiştirmek için yaz)' : 'Cloudflare API anahtarı') + '">' +
+      '<label class="gk-lb" for="admYzModel">Model</label><select class="modal-select" id="admYzModel">' + (r.modeller || []).map(function (m) {
+        return '<option value="' + escAttr(m.id) + '"' + (m.id === x.model ? ' selected' : '') + '>' + esc(m.ad) + '</option>'; }).join('') + '</select>' +
+      '<div class="modal-section-label">Sınırlar</div>' +
+      '<label class="gk-lb" for="admYzTavan">Aylık harcama tavanı ($): aşılınca ay sonuna kadar kapanır, yöneticilere e-posta gider</label><input class="modal-tags-input" id="admYzTavan" inputmode="decimal" maxlength="7" value="' + escAttr(String(x.tavan)) + '">' +
+      '<label class="gk-lb" for="admYzGunluk">Kişi başı günlük istek</label><input class="modal-tags-input" id="admYzGunluk" inputmode="numeric" maxlength="4" value="' + escAttr(String(x.gunluk)) + '">' +
+      '<label class="gk-lb" for="admYzHiz">Kişi başı dakikada en çok istek</label><input class="modal-tags-input" id="admYzHiz" inputmode="numeric" maxlength="2" value="' + escAttr(String(x.hiz)) + '">' +
+      '<label class="gk-lb" for="admYzCikti">Tek cevabın üst sınırı (token)</label><input class="modal-tags-input" id="admYzCikti" inputmode="numeric" maxlength="4" value="' + escAttr(String(x.cikti)) + '">' +
+      '<label class="gk-onay"><input type="checkbox" id="admYzUcretsiz"' + (x.ucretsizdeKal ? ' checked' : '') + '> Ücretsiz kotada kal: sunucu genelinde günde 10.000 neuron dolunca yeni istek gönderme (ücret çıkmaz)</label>' +
+      '<label class="gk-onay"><input type="checkbox" id="admYzDusunme"' + (x.dusunme ? ' checked' : '') + '> Düşünme kipi: cevaplar biraz daha iyi olabilir ama token (ve ücret) katlanır</label>' +
+      '<button class="modal-btn primary" type="submit"' + srvDis() + '>Kaydet</button></form>';
+    if (x.kurulu) h += '<div class="team-row-acts"><button class="modal-btn danger" type="button" data-tact="srv-adm-yz-kaldir"' + srvDis() + '>Anahtarı ve ayarları sil</button></div>';
     return h;
   }
   /* Uyarı e-postaları: sunucuda bir şey ters gidince yöneticilere giden kısa e-postalar ve isteğe bağlı haftalık özet */
@@ -34844,6 +35271,10 @@ service cloud.firestore {
             alicilar: (Array.isArray(u.alicilar) ? u.alicilar : []).filter(x => x && typeof x === 'object').slice(0, 50),
             aktif: (Array.isArray(u.aktif) ? u.aktif : []).filter(x => x && typeof x === 'object').slice(0, 20) };
         } catch (e) { a.uy = null; }
+      } else if (ne === 'yz') {
+        const r = await srvApi('GET', 'yonetim/yz', null, 10000);
+        a.yz = r && typeof r === 'object' && r.ayar ? r : null;
+        if (a.yz) { yzSunucuAcik = !!(a.yz.ayar.acik && a.yz.ayar.kurulu); yzDugmeGuncelle(); }
       } else {
         const r = await srvApi('GET', 'yonetim/kullanicilar', null, 10000);
         a.list = (Array.isArray(r.kullanicilar) ? r.kullanicilar : []).filter(u => u && SAFE_UID.test(u.id || ''));
@@ -35105,6 +35536,16 @@ service cloud.firestore {
         });
         return;
       }
+      case 'adm-yz': {
+        const hesap = val('admYzHesap').trim().toLowerCase();
+        if (need(!hesap || /^[0-9a-f]{32}$/.test(hesap), 'Account ID 32 karakterlik bir kod (0–9, a–f): Workers AI → Use REST API sayfasında yazar.', 'admYzHesap')) return;
+        const veri = { hesap: hesap, model: val('admYzModel'), tavan: parseFloat(String(val('admYzTavan')).replace(',', '.')), gunluk: parseInt(val('admYzGunluk'), 10),
+          hiz: parseInt(val('admYzHiz'), 10), cikti: parseInt(val('admYzCikti'), 10), ucretsizdeKal: !!(el('admYzUcretsiz') || {}).checked, dusunme: !!(el('admYzDusunme') || {}).checked };
+        const an = val('admYzAnahtar').trim();
+        if (an) veri.anahtar = an;
+        await admYap(() => srvApi('POST', 'yonetim/yz', veri, 15000), () => { admYzFormBirak(); return 'Yapay zekâ ayarları kaydedildi.' + (an ? ' Anahtar sunucuda saklandı; bir daha gösterilmez. <b>Bağlantıyı dene</b> ile çalıştığını gör.' : ''); });
+        return;
+      }
       case 'adm-eposta-test': {
         const kime = val('admEpTest').trim();
         if (need(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(kime), 'Test e-postasının gideceği adresi yaz.', 'admEpTest')) return;
@@ -35346,6 +35787,29 @@ service cloud.firestore {
       case 'srv-adm-ep-kaldir': {
         if (!confirm('E-posta ayarları silinsin mi? "Şifremi unuttum" ve e-posta bildirimleri çalışmaz.')) return;
         await admYap(() => srvApi('POST', 'yonetim/eposta', { kaldir: true }, 10000), () => { srvRefreshMe().catch(() => {}); return 'E-posta ayarları silindi.'; });
+        return;
+      }
+      case 'srv-adm-yz-ac': {
+        const ac = node.dataset.v === '1';
+        await admYap(() => srvApi('POST', 'yonetim/yz', { acik: ac }, 10000), () => { yz.durum = null; return esc(ac ? 'Yapay zekâ açıldı: not penceresinde Yapay zekâ düğmesi görünür. Ekiplerde ekibin sahibi ya da yöneticisi ayrıca açar.' : 'Yapay zekâ kapatıldı.'); });
+        return;
+      }
+      case 'srv-adm-yz-dene': {
+        await admYap(() => srvApi('POST', 'yonetim/yz/dene', {}, 40000), r => 'Bağlantı çalışıyor: Cloudflare ' + (+r.sure || 0) + ' ms içinde cevap verdi' + (r.cevap ? ' ("' + esc(String(r.cevap)) + '")' : '') + '.');
+        return;
+      }
+      case 'srv-adm-yz-kaldir': {
+        if (!confirm('Cloudflare anahtarı ve yapay zekâ ayarları silinsin mi? Yapay zekâ kapanır.')) return;
+        await admYap(() => srvApi('POST', 'yonetim/yz', { kaldir: true }, 10000), () => { yz.durum = null; admYzFormBirak(); return 'Anahtar ve ayarlar silindi; yapay zekâ kapalı.'; });
+        return;
+      }
+      case 'srv-ekip-yz': {
+        if (!cloud.team) return;
+        const ac = node.dataset.v === '1';
+        if (ac && !confirm('Bu ekipte yapay zekâ açılsın mı? Üyeler sorduğunda seçtikleri notların metni cevap için Cloudflare\'e gider.')) return;
+        sp.busy = true; tp.msg = ''; renderTeamPanel();
+        try { await srvApi('POST', 'ekip/' + cloud.team.id + '/yz', { acik: ac }, 10000); await yzDurumYukle(true); srvOk(ac ? 'Bu ekipte yapay zekâ açıldı.' : 'Bu ekipte yapay zekâ kapatıldı; ekip notları gönderilmez.'); }
+        catch (e) { srvFail(e); }
         return;
       }
       case 'srv-adm-uyari': {   // uyarı e-postaları / haftalık özet aç-kapat

@@ -56,6 +56,8 @@ Hesabınla ilgili çoğu talebi uygulamadan kendin yapabilirsin (aşağıda "Hak
     <b>Dışa / İçe aktar → JSON yedeği indir</b> ile alırsın.</li>
   <li>"GitHub ile paylaş"ı kurarsan seçtiğin projeler kendi GitHub hesabındaki depoya gönderilir; bu, GitHub'ın
     kurallarına tabidir.</li>
+  <li>Sunucu hesabınla giriş yapıp not penceresinde <b>Yapay zekâ</b>'ya sorduğunda, yalnız o istekte seçtiğin notların metni
+    cevap için gönderilir (bkz. 3. bölüm).</li>
 </ul>
 
 <h2>2. Ekip alanı (hesap)</h2>
@@ -92,6 +94,10 @@ hizmeti düzeltip geliştirmek için veri sorumlusunun meşru menfaati (m. 5/2-f
     kayıt / mesaj sayılarını görür; ekip içeriklerini ve sohbet mesajlarını bu panelde görmez.</li>
   <li>Sunucunun gece yedekleri sunucuda ve <b>Google Drive</b>'da (Google LLC) saklanır.</li>
   <li>E-postalar, sunucuda ayarlı e-posta sağlayıcısı (SMTP) üzerinden gönderilir.</li>
+  <li><b>Yapay zekâ</b> (yalnız sunucunun yöneticisi açtıysa ve sen not penceresinde istediğinde): seçtiğin notların başlığı ve metni
+    ile sorun, cevap üretilmesi için <b>Cloudflare Workers AI</b>'a (Cloudflare, Inc.) gönderilir. Cloudflare bu içeriği saklamadığını
+    ve modelleri eğitmek için kullanmadığını belirtir. White Note not metnini ya da soruyu kaydetmez; kişi başına yalnız günlük istek
+    ve token sayıları tutulur (400 gün). Ekip alanlarında, ekibin sahibi ya da yöneticisi açmadıkça ekip notları gönderilmez.</li>
   <li>Sohbet alanlarının sesli kanallarında ses kişiler arasında doğrudan ve şifreli gider (WebRTC);
     sunucudan geçmez, kaydedilmez. Bağlantıyı kurmak için tarayıcın <b>Cloudflare</b>'in STUN sunucusuna kendi IP adresini sorar;
     bağlantı doğrudan olduğu için aynı kanaldakiler birbirinin IP adresini görebilir.</li>
