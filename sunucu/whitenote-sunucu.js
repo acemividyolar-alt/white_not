@@ -136,6 +136,10 @@ function veritabaniAc() {
       kullanici TEXT NOT NULL REFERENCES kullanici(id) ON DELETE CASCADE, amac TEXT NOT NULL, ozet TEXT NOT NULL,
       deger TEXT, bitis INTEGER NOT NULL, deneme INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (kullanici, amac));
     CREATE TABLE IF NOT EXISTS ayar (k TEXT PRIMARY KEY, v TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS guvenilir (
+      ozet TEXT PRIMARY KEY, kullanici TEXT NOT NULL REFERENCES kullanici(id) ON DELETE CASCADE,
+      olusturma INTEGER NOT NULL, bitis INTEGER NOT NULL, surum INTEGER NOT NULL, totp TEXT NOT NULL, ajan TEXT NOT NULL DEFAULT '');
+    CREATE INDEX IF NOT EXISTS guvenilir_k ON guvenilir (kullanici);
     CREATE TABLE IF NOT EXISTS geribildirim (
       id TEXT PRIMARY KEY, tur TEXT NOT NULL, ne TEXT NOT NULL, beklenen TEXT NOT NULL DEFAULT '', teknik TEXT NOT NULL DEFAULT '',
       resim BLOB, resim_tur TEXT NOT NULL DEFAULT '', zaman INTEGER NOT NULL, okundu INTEGER NOT NULL DEFAULT 0);
@@ -506,6 +510,27 @@ function oturumAc(res, k, ajan, ip) {
   Q('INSERT INTO oturum (ozet, kullanici, olusturma, bitis, ajan, surum, ip, son) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
     .run(ozet(b), k.id, s, s + OTURUM_SURE, String(ajan || '').slice(0, 160), k.oturum_surum, ipKisa(ip), s);
   cerezYaz(res, b, OTURUM_SURE);
+}
+/* "Bu cihazda 30 gün tekrar sorma": iki adımlı kod doğru yazılınca bu tarayıcıya ayrı bir çerez yazılır; 30 gün bu hesapta
+   yalnız şifre sorulur. Şifre değişince (oturum sürümü), iki adımlı kapatılıp açılınca (gizli anahtarın özeti) ya da kişi
+   "bu cihaz dışındakileri kapat" deyince geçersiz olur. Yönetici hesaplarında kullanılmaz. Kişi başına en çok 10 cihaz. */
+const GUVEN_CEREZ = AYAR.adres.startsWith('https://') ? '__Host-wn_guven' : 'wn_guven', GUVEN_SURE = 30 * GUN;
+const guvenImza = k => ozet('totp:' + String(k.totp || '')).slice(0, 24);
+function guvenilirCihaz(req, k) {
+  const b = cerezler(req)[GUVEN_CEREZ];
+  if (!b || !/^[A-Za-z0-9_-]{30,60}$/.test(b) || k.yonetici || !k.totp) return '';
+  const g = Q('SELECT * FROM guvenilir WHERE ozet = ?').get(ozet(b));
+  if (!g || g.kullanici !== k.id || g.bitis < Date.now() || g.surum !== k.oturum_surum || g.totp !== guvenImza(k)) return '';
+  return 'guvenilir';
+}
+function guvenilirKaydet(res, k, ajan) {
+  const b = rastgele(32), s = Date.now();
+  Q('INSERT INTO guvenilir (ozet, kullanici, olusturma, bitis, surum, totp, ajan) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .run(ozet(b), k.id, s, s + GUVEN_SURE, k.oturum_surum, guvenImza(k), String(ajan || '').slice(0, 160));
+  Q('DELETE FROM guvenilir WHERE kullanici = ? AND ozet NOT IN (SELECT ozet FROM guvenilir WHERE kullanici = ? ORDER BY olusturma DESC LIMIT 10)').run(k.id, k.id);
+  const onceki = res.getHeader('Set-Cookie');
+  res.setHeader('Set-Cookie', (onceki ? [].concat(onceki) : []).concat(GUVEN_CEREZ + '=' + b + '; Path=/; HttpOnly; SameSite=Strict' +
+    (AYAR.adres.startsWith('https://') ? '; Secure' : '') + '; Max-Age=' + Math.floor(GUVEN_SURE / 1000)));
 }
 function kimdir(req) {
   const b = cerezler(req)[CEREZ];
@@ -965,7 +990,7 @@ yol('POST', /^\/api\/giris$/, async (req, res, p, b) => {
       if (u) return { kod: 400, msg: u };
       if (b.yeniSifre === sifre) return { kod: 400, msg: 'Yeni şifre eskisinden farklı olmalı.' };
     }
-    let ykodTur = '';
+    let ykodTur = '', guvenTur = '', hatirlat = false;
     if (k.yonetici && b.epostaKodu) {   // yönetici: e-postadaki (ya da komut satırından alınan) kod; telefondaki kod önceki adımda doğrulandı
       const kr = kodDogrula(k.id, YKOD, b.epostaKodu);
       if (!kr || (k.totp && kr.deger !== 'iki' && kr.deger !== 'cli')) {
@@ -974,10 +999,14 @@ yol('POST', /^\/api\/giris$/, async (req, res, p, b) => {
       }
       ykodTur = kr.deger === 'cli' ? 'komut satırı kodu' : 'e-posta kodu';
     } else if (k.totp) {
-      if (!b.kod) return { totp: true };
-      const tur = ikinciAdim(k, b.kod);   // telefondaki kod ya da bir kurtarma kodu
-      if (!tur) { basarisiz('ad:' + ad, 10, DK15); gunluk('totp-hatali', ad, ip); return { kod: 401, msg: 'Doğrulama kodu yanlış.' }; }
-      if (tur === 'kurtarma') kurtarmaBildir(k, ip, 'giriş');
+      guvenTur = !k.yonetici && !b.kod ? guvenilirCihaz(req, k) : '';   // hatırlanan cihazda telefondaki kod sorulmaz
+      if (!guvenTur) {
+        if (!b.kod) return { totp: true, hatirla: !k.yonetici };
+        const tur = ikinciAdim(k, b.kod);   // telefondaki kod ya da bir kurtarma kodu
+        if (!tur) { basarisiz('ad:' + ad, 10, DK15); gunluk('totp-hatali', ad, ip); return { kod: 401, msg: 'Doğrulama kodu yanlış.' }; }
+        if (tur === 'kurtarma') kurtarmaBildir(k, ip, 'giriş');
+        hatirlat = tur === 'totp' && b.hatirla === true && !k.yonetici;
+      }
     }
     if (k.yonetici && !ykodTur) return { ykod: yoneticiKodHazirla(k), k };
     let degisti = false;
@@ -999,7 +1028,9 @@ yol('POST', /^\/api\/giris$/, async (req, res, p, b) => {
       !!Q("SELECT 1 FROM gunluk WHERE kim = ? AND olay = 'giris' LIMIT 1").get(k.id);
     Q('INSERT INTO cihaz (kullanici, ajan, ilk, son) VALUES (?, ?, ?, ?) ON CONFLICT (kullanici, ajan) DO UPDATE SET son = excluded.son').run(k.id, ajan, simdi, simdi);
     oturumAc(res, k, ajan, ip);
-    gunluk('giris', k.id, ip, [yeniCihaz ? 'yeni cihaz' : '', ykodTur].filter(Boolean).join(' · '));
+    if (hatirlat) guvenilirKaydet(res, k, ajan);
+    gunluk('giris', k.id, ip, [yeniCihaz ? 'yeni cihaz' : '', ykodTur, guvenTur ? 'iki adım sorulmadı (hatırlanan cihaz)' : '', hatirlat ? 'cihaz 30 gün hatırlanacak' : '']
+      .filter(Boolean).join(' · '));
     if (yeniCihaz && k.eposta && k.eposta_onay) {
       const acil = acilBaglanti(k);
       kullaniciyaEposta(k, 'White Note: yeni bir cihazdan giriş',
@@ -1012,7 +1043,7 @@ yol('POST', /^\/api\/giris$/, async (req, res, p, b) => {
   });
   if (!r) return;
   if (r.kod) return hata(res, r.kod, r.msg);
-  if (r.totp) return json(res, 200, { totpGerekli: true });
+  if (r.totp) return json(res, 200, { totpGerekli: true, hatirla: !!r.hatirla });
   if (r.degis) return json(res, 200, { sifreDegistirGerekli: true });
   if (r.ykod) {
     const y = r.ykod;
@@ -1340,6 +1371,7 @@ yol('POST', /^\/api\/oturum\/kapat$/, (req, res, p, b, k) => {
 });
 yol('POST', /^\/api\/oturumlar\/kapat$/, (req, res, p, b, k) => {   // bu cihaz dışındakiler
   const n = Q('DELETE FROM oturum WHERE kullanici = ? AND ozet <> ?').run(k.id, k.ozet).changes;
+  Q('DELETE FROM guvenilir WHERE kullanici = ?').run(k.id);   // hatırlanan cihazlar da unutulur
   akisKapat(d => d.kid === k.id && d.oz !== k.ozet);
   gunluk('oturumlar-kapandi', k.id, ipOf(req), 'kişi kendisi: ' + n + ' oturum');
   json(res, 200, { tamam: true, kapanan: n });
@@ -1501,7 +1533,22 @@ yol('POST', /^\/api\/davet-bak$/, (req, res, p, b) => {
   const dv = davetBul(b.davet);
   if (!dv) { basarisiz('kayit:' + ip, 10, SAAT); return hata(res, 400, 'Davet kodu geçersiz ya da süresi dolmuş.'); }
   const e = Q('SELECT ad FROM ekip WHERE id = ?').get(dv.ekip);
-  json(res, 200, { ekip: { ad: e ? e.ad : 'Ekip' }, rol: dv.rol === 'sahip' ? 'uye' : dv.rol, bitis: dv.bitis });
+  const eden = Q('SELECT ad FROM kullanici WHERE id = ?').get(dv.olusturan);
+  json(res, 200, { ekip: { ad: e ? e.ad : 'Ekip' }, rol: dv.rol === 'sahip' ? 'uye' : dv.rol, bitis: dv.bitis, davetEden: eden ? eden.ad : '' });
+}, { acik: true });
+
+/* Hesap açarken kullanıcı adı boş mu (yazarken bakılır). Hesap adlarını taramaya yaramasın diye geçerli bir davet kodu ya da
+   açık kayıt gerekir; adres başına 15 dakikada en çok 60 sorgu. */
+yol('POST', /^\/api\/ad-bos$/, (req, res, p, b) => {
+  const ip = ipOf(req);
+  const dk = sinirli('adbos:' + ip, 60, DK15);
+  if (dk) return hata(res, 429, 'Çok fazla deneme. ' + dk + ' dakika sonra yeniden dene.');
+  basarisiz('adbos:' + ip, 60, DK15);
+  if (!kayitAcikMi() && !davetBul(b.davet)) return hata(res, 403, 'Kullanıcı adına bakmak için geçerli bir davet kodu gerekir.');
+  const ad = String(b.ad || '').trim().toLowerCase().slice(0, 64);
+  if (!AD_RE.test(ad)) return json(res, 200, { durum: 'gecersiz' });
+  const alinmis = !!Q('SELECT 1 FROM kullanici WHERE ad = ?').get(ad) || !!Q('SELECT 1 FROM on_kayit WHERE ad = ? AND bitis > ?').get(ad, Date.now());
+  json(res, 200, { durum: alinmis ? 'alinmis' : 'bos' });
 }, { acik: true });
 
 /* Davetle kayıt: açık kayıt yok; ekip sahibinin / yöneticisinin verdiği kodla */
@@ -3220,6 +3267,7 @@ function yedekAl() {
     Q('DELETE FROM kayit WHERE d IS NULL AND t < ?').run(sinir);
   })();
   Q('DELETE FROM oturum WHERE bitis < ? OR olusturma < ?').run(s, s - OTURUM_EN_UZUN);
+  Q('DELETE FROM guvenilir WHERE bitis < ?').run(s);
   Q('DELETE FROM davet WHERE bitis < ? OR kalan < 1').run(s);
   Q('DELETE FROM gunluk WHERE zaman < ?').run(s - 180 * GUN);
   Q('DELETE FROM cihaz WHERE son < ?').run(s - 365 * GUN);   // bir yıldır girilmeyen cihaz yeniden "yeni" sayılır

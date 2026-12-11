@@ -2489,6 +2489,74 @@
   .ykod-yardim { font-size: 0.82rem; color: var(--muted); margin: 0.7rem 0 0; }
   .ykod-yardim summary { cursor: pointer; color: var(--ink-2); }
   .ykod-yardim p { margin: 0.35rem 0 0; }
+  /* 2. aşama, yedinci parça: giriş ve kayıt (bilgisayarda ortada kart, telefonda tam ekran) */
+  #teamModal.gk-acik .team-modal { max-width: 440px; }
+  .gk-bas { display: grid; gap: 0.3rem; margin-bottom: 0.9rem; }
+  .gk-logo { display: flex; align-items: center; gap: 0.55rem; font-size: 0.95rem; font-weight: 800; color: var(--ink); margin-bottom: 0.4rem; }
+  .gk-logo svg { flex: none; }
+  .gk-h { margin: 0; font-size: 1.4rem; font-weight: 800; letter-spacing: -0.01em; line-height: 1.25; color: var(--ink); }
+  .gk-alt { margin: 0; font-size: 0.875rem; line-height: 1.5; color: var(--ink-2); }
+  .gk-geri { justify-self: start; display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; padding: 0 0.6rem; margin-left: -0.6rem;
+    border: 0; border-radius: var(--r); background: transparent; color: var(--accent); font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; }
+  .gk-geri:hover { background: var(--paper-2); }
+  .gk-geri:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .gk-lb-satir { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; margin-top: 0.3rem; }
+  .gk-lb { font-size: 0.8rem; font-weight: 700; color: var(--ink-2); }
+  .gk-ad-durum { font-size: 0.78rem; font-weight: 700; color: var(--muted); }
+  .gk-ad-durum[data-t="ok"] { color: var(--green); }
+  .gk-ad-durum[data-t="ok"]::before { content: "✓ "; }
+  .gk-ad-durum[data-t="yok"] { color: var(--danger); }
+  .gk-ad-durum[data-t="yok"]::before { content: "✕ "; }
+  .gk-at { position: relative; }
+  .gk-at > span { position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); color: var(--muted); font-weight: 700; pointer-events: none; }
+  .gk-at > input.modal-tags-input { width: 100%; padding-left: 1.75rem; }
+  .gk-ipucu { margin: 0; font-size: 0.76rem; line-height: 1.45; color: var(--muted); }
+  .gk-alt-not { margin-top: 0.9rem; text-align: center; }
+  .gk-unut { display: flex; justify-content: flex-end; font-size: 0.85rem; }
+  .gk-ikinci { width: 100%; height: 44px; font-size: 0.95rem; }
+  @media (pointer: coarse) { .gk-unut .link-btn, #teamBody .team-links .link-btn { min-height: 44px; } }
+  .gk-caps { margin: 0; display: flex; align-items: center; gap: 0.35rem; font-size: 0.78rem; font-weight: 700; color: var(--warn); }
+  .gk-caps[hidden] { display: none; }
+  .gk-onay { display: flex; align-items: center; gap: 0.55rem; min-height: 44px; font-size: 0.875rem; color: var(--ink-2); cursor: pointer; }
+  .gk-onay input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); flex: none; }
+  .gk-guc { display: flex; align-items: center; gap: 0.6rem; font-size: 0.76rem; }
+  .gk-guc[data-d="0"] { display: none; }
+  .gk-guc-c { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; flex: 1; }
+  .gk-guc-c i { height: 4px; border-radius: 2px; background: var(--line); }
+  .gk-guc[data-d="1"] .gk-guc-c i:nth-child(-n+1) { background: var(--danger); }
+  .gk-guc[data-d="2"] .gk-guc-c i:nth-child(-n+2) { background: var(--warn); }
+  .gk-guc[data-d="3"] .gk-guc-c i:nth-child(-n+3), .gk-guc[data-d="4"] .gk-guc-c i { background: var(--green); }
+  .gk-guc b { min-width: 5.5rem; text-align: right; color: var(--ink-2); font-weight: 700; }
+  .gk-kurallar { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; font-size: 0.78rem; color: var(--ink-2); }
+  .gk-kurallar li { display: flex; align-items: center; gap: 0.45rem; }
+  .gk-kural-i { width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--line-2); flex: none;
+    display: grid; place-items: center; font-size: 9px; font-weight: 900; line-height: 1; }
+  .gk-kurallar li[data-d="ok"] .gk-kural-i { border-color: var(--green); background: var(--green); color: var(--on-green, #fff); }
+  .gk-kurallar li[data-d="ok"] .gk-kural-i::before { content: "✓"; }
+  .gk-kurallar li[data-d="yok"] { color: var(--danger); }
+  .gk-kurallar li[data-d="yok"] .gk-kural-i { border-color: var(--danger); }
+  .gk-kurallar li[data-d="yok"] .gk-kural-i::before { content: "✕"; }
+  .gk-kod { position: relative; display: flex; gap: 6px; width: max-content; max-width: 100%; }
+  .gk-hane { width: 44px; height: 52px; box-sizing: border-box; border: 1px solid var(--line-2); border-radius: 10px; background: var(--paper);
+    display: grid; place-items: center; font-size: 1.4rem; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .gk-hane.aktif { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+  .gk-kod-in { position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; margin: 0; padding: 0 0 0 0.9rem; border: 0; border-radius: 10px;
+    background: transparent; color: transparent; -webkit-text-fill-color: transparent; caret-color: transparent; font-size: 16px; letter-spacing: 2.4em; outline: none; cursor: text; }
+  .gk-kod-in::selection { background: transparent; }
+  .gk-kod-in:-webkit-autofill { transition: background-color 600000s 0s; }
+  @media (max-width: 360px) { .gk-hane { width: 38px; height: 48px; } }
+  .gk-ulas { font-size: 0.85rem; color: var(--ink-2); margin-top: 0.6rem; }
+  .gk-ulas summary { cursor: pointer; color: var(--accent); font-weight: 600; padding: 0.3rem 0; }
+  .gk-ulas ol { margin: 0.3rem 0 0; padding-left: 1.25rem; display: grid; gap: 0.35rem; line-height: 1.5; }
+  .gk-davet { grid-template-columns: auto 1fr; align-items: start; column-gap: 0.75rem; }
+  .gk-davet-av { width: 40px; height: 40px; border-radius: 10px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-weight: 800; font-size: 0.95rem; }
+  .gk-davet-txt { display: grid; gap: 0.2rem; }
+  .gk-davet .team-card-acts { grid-column: 1 / -1; }
+  @media (max-width: 760px) {
+    #teamModal.gk-acik { padding: 0; align-items: stretch; }
+    #teamModal.gk-acik .team-modal { max-width: none; min-height: 100dvh; border-radius: 0; border: 0; margin: 0; }
+  }
+  @media (forced-colors: active) { .gk-hane.aktif { outline: 2px solid Highlight; } .gk-guc-c i { border: 1px solid CanvasText; } }
   /* Duyuru şeridi: yöneticinin giriş yapmış herkese notu */
   .wn-duyuru { display: flex; align-items: flex-start; gap: 0.6rem; margin: 0.6rem 0 0.1rem; padding: 0.55rem 0.7rem; border-radius: var(--r); background: var(--accent-soft); color: var(--ink); font-size: 0.88rem; line-height: 1.45; }
   .wn-duyuru[hidden] { display: none; }
@@ -25287,8 +25355,17 @@
         c: 'Ekip penceresindeki girişte <b>Şifremi unuttum</b>\'a bas:<ul><li>Kullanıcı adını ya da hesabına eklediğin e-postayı yaz. Hesabında doğrulanmış bir e-posta varsa oraya <b>6 haneli bir kod</b> gelir (15 dakika geçerli; gelmezse istenmeyen / spam klasörüne bak).</li><li>Kodu ve yeni şifreni yazınca şifren değişir.</li><li>E-postan yoksa ya da kod gelmiyorsa bir <b>yönetici</b> Yönetim bölümünden sana yeni şifre verebilir.</li></ul>Google hesabıyla girilen ekiplerde şifre Google\'dadır; orada e-postayla hesap açtıysan aynı düğme sıfırlama bağlantısı gönderir.',
         g: () => [['Ekip penceresi', () => openTeamPanel()]], b: ['iki-adim', 'hesap'] },
       { id: 'iki-adim', s: 'İki adımlı doğrulama nasıl açılır?', k: 'iki adimli dogrulama 2fa totp authenticator aegis haneli kurtarma kodu kodlari telefonum yanimda',
-        c: 'Ekip penceresinde <b>Hesap → İki adımlı doğrulama</b>: telefonunda bir doğrulama uygulaması aç (Google Authenticator, Microsoft Authenticator, Aegis…), ekrandaki QR kodu okut ve uygulamanın verdiği 6 haneli kodu yaz. Bundan sonra girişte şifreden sonra bu kod da sorulur.<ul><li><b>Kurtarma kodlarını</b> mutlaka bir yere kaydet: bir daha gösterilmezler.</li><li>Telefonun yanında değilse girişte <b>Telefonum yanımda değil: kurtarma kodu kullan</b>\'a bas; her kurtarma kodu bir kez kullanılır.</li></ul>',
+        c: 'Ekip penceresinde <b>Hesap → İki adımlı doğrulama</b>: telefonunda bir doğrulama uygulaması aç (Google Authenticator, Microsoft Authenticator, Aegis…), ekrandaki QR kodu okut ve uygulamanın verdiği 6 haneli kodu yaz. Bundan sonra girişte şifreden sonra bu kod da sorulur.<ul><li><b>Kurtarma kodlarını</b> mutlaka bir yere kaydet: bir daha gösterilmezler.</li><li>Telefonun yanında değilse girişte <b>Kurtarma kodu kullan</b>\'a bas; her kurtarma kodu bir kez kullanılır. Kodların da yoksa <b>Telefonuma ulaşamıyorum</b>: yöneticin iki adımlıyı kapatır.</li><li>Kodu yazarken <b>Bu cihazda 30 gün tekrar sorma</b>\'yı işaretlersen o tarayıcıda 30 gün yalnız şifre sorulur.</li></ul>',
         g: () => [['Ekip penceresi', () => openTeamPanel()]], b: ['hesap', 'sifre-unuttum'] },
+      { id: 'giris-hatirla', s: 'Kod her girişte sorulmasın: bu cihazda 30 gün', k: 'tekrar_sorma tekrar_sormasin tekrar_sorulmasin 30_gun bu_cihazda cihazi_hatirla hatirlanan_cihaz hatirlanan_cihazlar guvenilir_cihaz her_giriste her_seferinde kod_sormasin kodu_sormasin kod_sorulmasin sorulmasin surekli_kod cihazi_unut cihazlari_unut cihazlari_unuttur',
+        c: 'Telefondaki 6 haneli kodu yazarken <b>Bu cihazda 30 gün tekrar sorma</b>\'yı işaretle: o tarayıcıda 30 gün yalnız şifre sorulur. Ortak bilgisayarda işaretleme.<ul><li>Şifreni değiştirince, iki adımlıyı kapatıp açınca ya da Hesap → Oturumlarım\'da <b>Bu cihaz dışındakilerin hepsini kapat</b>\'a basınca hatırlanan bütün cihazlar unutulur.</li><li>Yönetici hesaplarında bu seçenek yoktur: telefondaki kod ve e-posta kodu her girişte istenir.</li></ul>',
+        g: () => [['Ekip penceresi', () => openTeamPanel()]], b: ['iki-adim', 'hesap'] },
+      { id: 'giris-sorun', s: 'Giriş yapamıyorum: şifrem kabul edilmiyor', k: 'giris_yapamiyorum giremiyorum giremiyorum_hesabima sifrem_dogru dogru_ama ama_giremiyorum caps_lock capslock buyuk_harf sifreyi_goster sifremi_goremiyorum sifre_yanlis yanlis_diyor sifrem_kabul cok_fazla_deneme kilitlendi_bekle',
+        c: 'Giriş ekranında:<ul><li><b>Caps Lock açık</b> uyarısı çıkarsa büyük harf kilidini kapat.</li><li>Şifre kutusundaki <b>göz</b> düğmesiyle yazdığını görerek dene.</li><li>Hata hangi alanın yanlış olduğunu söylemez (başkası hesap adlarını öğrenemesin diye); kullanıcı adını da kontrol et.</li><li>Çok yanlış denemede bir süre beklenir; süre ekranda yazar.</li></ul>Şifreni hatırlamıyorsan <b>Şifremi unuttum</b>.',
+        g: () => [['Ekip penceresi', () => openTeamPanel()]], b: ['sifre-unuttum', 'iki-adim'] },
+      { id: 'kayit-sifre', s: 'Hesap açarken şifre ve kullanıcı adı kuralları', k: 'sifre_kurallari sifre_kurali guclu_sifre sifre_gucu en_az zayif_sifre kullanici_adi_bos kullanici_adi_alinmis adi_alinmis alinmis bos_mu hesap_acarken kayit_olurken sifre_neden neden_kabul kabul_edilmiyor edilmiyor_kayit',
+        c: 'Şifre: <b>en az 10 karakter</b>, <b>kullanıcı adını içermesin</b>, <b>çok bilinen</b> şifrelerden (1234567890, qwerty…) olmasın. Kurallar yazarken işaretlenir; altındaki çubuk gücü gösterir (Zayıf, Orta, İyi, Güçlü). Birkaç kelime yan yana iyi bir şifredir.<ul><li>Kullanıcı adı yazarken <b>Boş</b> ya da <b>Alınmış</b> diye bakılır: 3–32 karakter, küçük harf, rakam, nokta, alt çizgi, tire. Sonra değişmez.</li><li>Görünen adı ekipte herkes görür; sonra değiştirebilirsin.</li></ul>',
+        g: () => [['Ekip penceresi', () => openTeamPanel()]], b: ['davet', 'iki-adim'] },
       { id: 'hesap', s: 'Hesabımı nasıl yönetirim?', k: 'hesap hesabim hesabimi yonetirim eposta posta adresim adresimi degistir mail oturum oturumlar oturumlarim cikis silmek kapat sifreyi',
         c: 'Ekip penceresinde <b>Hesap</b> bölümü:<ul><li><b>E-posta</b>: ekle ve doğrula; şifre sıfırlama kodu ve güvenlik bildirimleri (yeni cihazdan giriş, şifre değişikliği) buraya gelir.</li><li><b>Şifreyi değiştir</b> ve <b>İki adımlı doğrulama</b>.</li><li><b>Oturumlarım</b>: hangi cihazlarda açık olduğunu görür, ötekileri kapatırsın.</li><li><b>Çıkış yap</b>.</li><li><b>Hesabımı sil</b>: hesap 14 gün sonra kalıcı silinir, bu sürede giriş yapıp vazgeçebilirsin. Kişisel alandaki notların bu cihazda kalır.</li></ul>',
         g: () => [['Ekip penceresi', () => openTeamPanel()]], b: ['iki-adim', 'roller'] },
@@ -28719,6 +28796,228 @@
     } catch (e) {}
     erModYaz();
   })();
+  /* ---------- 2. aşama, yedinci parça: Giriş ve kayıt (tasarım: Giriş ve kayıt panosu) ----------
+     Ekip penceresinin giriş görünümlerinin parçaları: başlık, görünür etiketler, 6 kutulu kod alanı, canlı şifre kuralları ve
+     gücü, kullanıcı adı boş mu denetimi, "Yeniden gönder" geri sayımı ve bütün şifre kutularında Caps Lock uyarısı. */
+  var GK_KOLAY = new Set(('1234567890 0123456789 12345678910 0987654321 1122334455 1234512345 1234554321 ' +
+    'qwertyuiop qwerty1234 qwerty12345 1qaz2wsx3edc asdfghjkl1 zxcvbnm123 1q2w3e4r5t 1q2w3e4r5t6y q1w2e3r4t5 ' +
+    'password1 password12 password123 passw0rd123 iloveyou12 sifre12345 sifre123456 şifre12345 parola1234 parola12345 ' +
+    'sifresifre galatasaray galatasaray1905 fenerbahce fenerbahçe fenerbahce1907 besiktas1903 beşiktaş1903 trabzonspor ' +
+    'trabzonspor1967 mustafakemal ataturk1881 atatürk1881 turkiye1923 türkiye1923 ankara1923 istanbul34 istanbul1453 ' +
+    'whitenote whitenote1 whitenote123 administrator admin12345 welcome123 letmein123 abcdefghij abc1234567 a123456789 ' +
+    '123456789a 123456789q qwe1234567 football12 superman12').split(' '));   // sunucudaki listenin aynısı (sifreUygun)
+  var GK_GUC_AD = ['', 'Zayıf', 'Orta', 'İyi', 'Güçlü'];
+  var GK_AD_RE = /^[a-z0-9][a-z0-9._-]{2,31}$/;
+  // Sunucunun kurallarıyla aynı: en az 10 karakter, kolay / çok bilinen değil, kullanıcı adını içermiyor
+  function gkSifreKural(s, ad) {
+    s = String(s || ''); ad = String(ad || '').toLowerCase();
+    var k = s.toLocaleLowerCase('tr');
+    var kolay = /^(.{1,3})\1+.?$/.test(s) || /^(?:0123456789|1234567890|password|sifre12345)/i.test(s) || GK_KOLAY.has(k) || GK_KOLAY.has(s.toLowerCase()) ||
+      (/^\d+$/.test(s) && s.length < 14);
+    return { uzun: s.length >= 10 && s.length <= 200, bilinmez: !!s && !kolay, adYok: !(ad.length >= 5 && k.includes(ad)) };
+  }
+  function gkSifreHata(s, ad) {
+    var r = gkSifreKural(s, ad);
+    if (!r.uzun) return String(s || '').length > 200 ? 'Şifre çok uzun.' : 'Şifre en az 10 karakter olmalı.';
+    if (!r.bilinmez) return /^\d+$/.test(s) && s.length < 14 && !GK_KOLAY.has(s) ? 'Yalnız rakamdan oluşan şifre en az 14 haneli olmalı (ya da harf de ekle).'
+      : 'Bu şifre çok kolay tahmin edilir; daha az bilinen bir şey seç (birkaç kelime yan yana iyi olur).';
+    if (!r.adYok) return 'Şifre kullanıcı adını içermesin.';
+    return '';
+  }
+  // Güç: kurallardan biri tutmuyorsa Zayıf; sonra uzunluk ve harf / rakam / işaret çeşidi
+  function gkGuc(s, r) {
+    if (!s) return 0;
+    if (!r.uzun || !r.bilinmez || !r.adYok) return 1;
+    var cesit = [/[a-zçğıöşü]/, /[A-ZÇĞİÖŞÜ]/, /\d/, /[^0-9A-Za-zçğıöşüÇĞİÖŞÜ\s]/, /\s/].filter(function (x) { return x.test(s); }).length;
+    if (s.length >= 20 || (s.length >= 16 && cesit >= 3)) return 4;
+    if (s.length >= 14 || cesit >= 3) return 3;
+    return 2;
+  }
+  function gkMaske(e) {
+    var m = String(e || '').match(/^([^@]*)@(.+)$/);
+    return m ? (m[1].charAt(0) || '') + '•••@' + m[2] : String(e || '');
+  }
+  function gkGecerlilik(bitis) {
+    var kalan = (+bitis || 0) - Date.now();
+    if (!bitis || kalan <= 0) return '';
+    if (kalan < 3600000) return 'bir saatten az geçerli';
+    if (kalan < 86400000) return Math.ceil(kalan / 3600000) + ' saat geçerli';
+    return Math.ceil(kalan / 86400000) + ' gün geçerli';
+  }
+
+  /* HTML parçaları */
+  function gkLogo() {
+    return '<div class="gk-logo"><svg viewBox="0 0 512 512" width="24" height="24" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#2747C9"/>' +
+      '<rect x="144" y="100" width="224" height="312" rx="26" fill="#FFFFFF"/><rect x="170" y="226" width="172" height="46" rx="10" fill="#FFE45C"/>' +
+      '<path d="M190 178H322M190 249H322M190 320H280" stroke="#172036" stroke-width="18" stroke-linecap="round"/></svg>White Note</div>';
+  }
+  function gkBas(baslik, ust, alt) {
+    return '<div class="gk-bas">' + (ust || '') + '<h2 class="gk-h">' + esc(baslik) + '</h2>' + (alt ? '<p class="gk-alt">' + alt + '</p>' : '') + '</div>';
+  }
+  function gkGeri(ad) {
+    return '<button class="gk-geri" type="button" data-tact="srv-cancel-totp" aria-label="Girişe dön, @' + escAttr(ad || '') + '"><span aria-hidden="true">←</span> @' + esc(ad || '') + '</button>';
+  }
+  function gkEtiket(id, ad, sag) {
+    return '<div class="gk-lb-satir"><label class="gk-lb" for="' + id + '">' + esc(ad) + '</label>' + (sag || '') + '</div>';
+  }
+  function gkAdHTML(deger, odak) {
+    return gkEtiket('sfUser', 'Kullanıcı adı', '<span class="gk-ad-durum" id="sfUserDurum" aria-live="polite"></span>') +
+      '<div class="gk-at"><span aria-hidden="true">@</span><input class="modal-tags-input" id="sfUser" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" data-bak="1" ' +
+      'aria-describedby="sfUserIpucu sfUserDurum" value="' + escAttr(deger) + '"' + (odak ? ' data-autofocus' : '') + '></div>' +
+      '<p class="gk-ipucu" id="sfUserIpucu">3–32 karakter: küçük harf, rakam, nokta, alt çizgi, tire. Sonra değişmez.</p>';
+  }
+  function gkGorunenHTML(deger) {
+    return gkEtiket('sfName', 'Görünen ad') +
+      '<input class="modal-tags-input" id="sfName" autocomplete="name" maxlength="60" aria-describedby="sfNameIpucu" value="' + escAttr(deger) + '">' +
+      '<p class="gk-ipucu" id="sfNameIpucu">Ekipte herkes bu adı görür; sonra değiştirebilirsin.</p>';
+  }
+  // Yeni şifre kutusu: altında güç çubuğu ve canlı kurallar (göster düğmesi bütün şifre kutularına kendiliğinden eklenir)
+  function gkSifreHTML(id, ac, ek) {
+    return '<input class="modal-tags-input" id="' + id + '" type="password" autocomplete="' + ac + '" maxlength="200" data-kural aria-describedby="' + id + 'Guc ' + id + 'Kural"' + (ek || '') + '>' +
+      '<div class="gk-guc" id="' + id + 'Guc" data-d="0"><span class="gk-guc-c" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b></b></div>' +
+      '<ul class="gk-kurallar" id="' + id + 'Kural">' +
+      [['uzun', 'En az 10 karakter'], ['adYok', 'Kullanıcı adını içermiyor'], ['bilinmez', 'Çok bilinen şifrelerden değil']].map(function (x) {
+        return '<li data-k="' + x[0] + '"><span class="gk-kural-i" aria-hidden="true"></span>' + x[1] + '<span class="sr-only"></span></li>';
+      }).join('') + '</ul>';
+  }
+  // 6 kutulu kod alanı: tek bir gerçek kutu (yapıştırma, şifre yöneticisi ve ekran okuyucu için) görünmez yazıyla kutuların üstünde durur
+  function gkKodHTML(id, etiket, ek) {
+    var h = '';
+    for (var i = 0; i < 6; i++) h += '<span class="gk-hane" aria-hidden="true"></span>';
+    return '<div class="gk-kod">' + h + '<input class="gk-kod-in" id="' + id + '" inputmode="numeric" autocomplete="one-time-code" maxlength="8" spellcheck="false"' +
+      (etiket ? ' aria-label="' + escAttr(etiket) + '"' : '') + (ek || '') + '></div>';
+  }
+
+  /* Canlı parçalar */
+  function gkKodYaz(inp) {
+    var v = inp.value.replace(/\D/g, '').slice(0, 6);
+    if (v !== inp.value) inp.value = v;
+    var odak = document.activeElement === inp;
+    inp.parentNode.querySelectorAll('.gk-hane').forEach(function (x, i) {
+      x.textContent = v.charAt(i);
+      x.classList.toggle('dolu', i < v.length);
+      x.classList.toggle('aktif', odak && i === Math.min(v.length, 5));
+    });
+  }
+  function gkKuralAd(inp) {
+    if (inp.id === 'sfNew1') return sp.pending ? sp.pending.ad : '';
+    if (inp.id === 'sfResetPass') { var a = sp.unut ? String(sp.unut.ad || '') : ''; return a.indexOf('@') >= 0 ? '' : a; }
+    var u = el('sfUser');
+    return u ? u.value.trim().toLowerCase() : '';
+  }
+  function gkKuralYaz(inp) {
+    var s = inp.value, r = gkSifreKural(s, gkKuralAd(inp)), d = gkGuc(s, r);
+    var g = el(inp.id + 'Guc'), L = el(inp.id + 'Kural');
+    if (g) { g.dataset.d = String(d); g.querySelector('b').textContent = d ? 'Güç: ' + GK_GUC_AD[d] : ''; }
+    if (L) L.querySelectorAll('li').forEach(function (li) {
+      var ok = r[li.dataset.k], dur = !s ? '' : ok ? 'ok' : 'yok';
+      li.dataset.d = dur;
+      li.querySelector('.sr-only').textContent = !s ? '' : ok ? ': tamam' : ': henüz değil';
+    });
+  }
+  var gkAdT = 0, gkAdOnbellek = {};
+  function gkAdDurumYaz(metin, tur) {
+    var n = el('sfUserDurum');
+    if (n) { n.textContent = metin; n.dataset.t = tur || ''; }
+  }
+  function gkAdDavet() {
+    if (sp.view !== 'register') return '';
+    if (tp.invite && tp.invite.srv) return tp.invite.code;
+    var n = el('sfInvite');
+    return n ? srvCodeFrom(n.value || '') || '' : '';
+  }
+  // Kullanıcı adı yazarken boş mu diye bakılır (davet kodu ya da açık kayıt gerekir; sunucu adres başına sınırlar)
+  function gkAdBak() {
+    var u = el('sfUser');
+    if (!u || !u.dataset.bak) return;
+    var ad = u.value.trim().toLowerCase();
+    clearTimeout(gkAdT);
+    if (!ad) { gkAdDurumYaz('', ''); return; }
+    if (!GK_AD_RE.test(ad)) { gkAdDurumYaz(ad.length < 3 ? 'En az 3 karakter' : 'Geçersiz karakter', 'yok'); return; }
+    var davet = gkAdDavet();
+    if (sp.view === 'register' && !davet) { gkAdDurumYaz('', ''); return; }
+    var on = gkAdOnbellek[ad];
+    if (on) { gkAdDurumYaz(on === 'bos' ? 'Boş' : 'Alınmış', on === 'bos' ? 'ok' : 'yok'); return; }
+    gkAdDurumYaz('Bakılıyor…', 'bak');
+    gkAdT = setTimeout(function () {
+      srvApi('POST', 'ad-bos', { ad: ad, davet: davet }, 8000).then(function (r) {
+        var d = r && (r.durum === 'bos' || r.durum === 'alinmis') ? r.durum : '';
+        if (d) gkAdOnbellek[ad] = d;
+        var u2 = el('sfUser');
+        if (!u2 || u2.value.trim().toLowerCase() !== ad) return;
+        gkAdDurumYaz(d === 'bos' ? 'Boş' : d === 'alinmis' ? 'Alınmış' : '', d === 'bos' ? 'ok' : d ? 'yok' : '');
+      }, function () { gkAdDurumYaz('', ''); });
+    }, 450);
+  }
+  var gkBekle = {}, gkBekleZaman = 0;   // "Yeniden gönder": anahtar → bekleme bitişi
+  function gkSure(s) { return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function gkBekleBtn(anahtar, act, metin) {
+    var kalan = Math.ceil(((gkBekle[anahtar] || 0) - Date.now()) / 1000);
+    return '<button class="link-btn gk-yeniden" type="button" data-tact="' + act + '" data-bekle="' + anahtar + '" data-metin="' + escAttr(metin) + '"' +
+      (kalan > 0 || sp.busy ? ' disabled' : '') + '>' + esc(metin) + (kalan > 0 ? ' · ' + gkSure(kalan) : '') + '</button>';
+  }
+  function gkBekleBasla() {
+    if (gkBekleZaman || !document.querySelector('#teamBody [data-bekle]')) return;
+    gkBekleZaman = setInterval(function () {
+      var L = document.querySelectorAll('#teamBody [data-bekle]');
+      if (!L.length) { clearInterval(gkBekleZaman); gkBekleZaman = 0; return; }
+      L.forEach(function (b) {
+        var kalan = Math.ceil(((gkBekle[b.dataset.bekle] || 0) - Date.now()) / 1000);
+        b.textContent = b.dataset.metin + (kalan > 0 ? ' · ' + gkSure(kalan) : '');
+        b.disabled = kalan > 0 || !!sp.busy;
+      });
+    }, 1000);
+  }
+  // Ekip penceresi her çizildikten sonra
+  function gkSonra(body) {
+    var m = el('teamModal');
+    if (m) m.classList.toggle('gk-acik', !sp.me);
+    body.querySelectorAll('.gk-kod-in').forEach(gkKodYaz);
+    setTimeout(function () { body.querySelectorAll('.gk-kod-in').forEach(gkKodYaz); }, 0);   // otomatik odaktan sonra
+    body.querySelectorAll('input[data-kural]').forEach(gkKuralYaz);
+    if (body.querySelector('#sfUser[data-bak]')) gkAdBak();
+    gkBekleBasla();
+  }
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (!t || !t.closest || !t.closest('#teamBody')) return;
+    if (t.classList.contains('gk-kod-in')) gkKodYaz(t);
+    if (t.hasAttribute('data-kural')) gkKuralYaz(t);
+    if ((t.id === 'sfUser' && t.dataset.bak) || t.id === 'sfInvite') {
+      gkAdBak();
+      document.querySelectorAll('#teamBody input[data-kural]').forEach(gkKuralYaz);
+    }
+  });
+  ['focusin', 'focusout'].forEach(function (tur) {
+    document.addEventListener(tur, function (e) {
+      var t = e.target;
+      if (t && t.classList && t.classList.contains('gk-kod-in')) setTimeout(function () { gkKodYaz(t); }, 0);
+    });
+  });
+  /* Caps Lock uyarısı: bütün şifre kutularında (göster düğmesiyle açılmış olsa da), tuşa basınca anlaşılır; kutudan çıkınca gizlenir */
+  function gkCapsGoster(inp, acik) {
+    var kutu = inp.closest('.sifre-kutu') || inp, n = kutu.nextElementSibling;
+    if (!n || !n.classList.contains('gk-caps')) {
+      if (!acik) return;
+      n = document.createElement('p');
+      n.className = 'gk-caps'; n.setAttribute('role', 'status');
+      n.innerHTML = '<span aria-hidden="true">⇪</span> Caps Lock açık';
+      kutu.parentNode.insertBefore(n, kutu.nextSibling);
+    }
+    n.hidden = !acik;
+  }
+  ['keydown', 'keyup'].forEach(function (tur) {
+    document.addEventListener(tur, function (e) {
+      var t = e.target;
+      if (!t || t.tagName !== 'INPUT' || !t.dataset || !t.dataset.goz || typeof e.getModifierState !== 'function') return;
+      if (e.key === 'CapsLock' && tur === 'keydown') return;   // bazı sistemler tuş inince durumu verir
+      gkCapsGoster(t, e.getModifierState('CapsLock'));
+    }, true);
+  });
+  document.addEventListener('focusout', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'INPUT' && t.dataset && t.dataset.goz) gkCapsGoster(t, false);
+  });
   /* ===== 2. aşama, ilk parça: Liste hızlı kazanımlar =====
      Süzgeç hapları (sayılı; ▲ Yüksek ve en çok kullanılan etiketler), toplu işlemde Geri al, örnekli boş proje kartı,
      geri alınamayan ya da çok şey silen işlemlerde kırmızı onay penceresi (odak Vazgeç'te; Esc ve dışarı tıklama vazgeçer). */
@@ -30294,6 +30593,11 @@ service cloud.firestore {
      paletinde ("Yenilikler") ve telefonda ⋯ menüsünde durur. İlk kez açan biri (cihazda bu sitenin kaydı yok) görmez,
      onun yerine karşılama kartını görür. Yeni sürüm çıkınca listenin en üstüne bir kayıt eklenir. */
   const YENILIKLER = [
+    { id: '2026-12-11-giris', tarih: '11 Aralık 2026 · Giriş ve kayıt', maddeler: [
+      ['yeni', 'Yeni giriş ekranı', 'Görünür etiketler, Caps Lock uyarısı ve 6 kutulu kod alanı.'],
+      ['yeni', 'Bu cihazda 30 gün tekrar sorma', 'İki adımlı kod, işaretlediğin cihazda 30 gün sorulmaz (yönetici hesaplarında yok).'],
+      ['iyi', 'Hesap açarken canlı denetim', 'Kullanıcı adı boş mu ve şifre kuralları yazarken görünür.']
+    ] },
     { id: '2026-12-11-telefon', tarih: '11 Aralık 2026 · Telefon', maddeler: [
       ['yeni', 'Kart alttan açılır', 'Telefonda kart yarım yükseklikte açılır; yukarı çek tam ekran, aşağı çek kapat.'],
       ['yeni', 'Şema: Kaydır / Seç', 'Kaydır\'da parmak tuvali gezdirir, Seç\'te tablo taşınır; yanlışlıkla sürükleme biter.'],
@@ -30448,6 +30752,7 @@ service cloud.firestore {
     if (sp.kurtarma && el('teamModal').classList.contains('open') &&
         !confirm('Kurtarma kodlarını kaydetmeden kapatılsın mı? Bir daha gösterilmezler (gerekirse Hesap\'tan yenilerini üretebilirsin).')) return;
     sp.kurtarma = null;
+    if (sp.kaydol) sp.kaydol.s = '';   // yeniden gönderme için tutulan şifre pencereyle gider
     el('teamModal').classList.remove('open'); tp.msg = ''; sp.pending = null; sp.totp = null;
   }
   async function teamPanelLoad() {
@@ -33657,7 +33962,8 @@ service cloud.firestore {
   async function srvInviteInfo(inv) {
     try {
       const r = await srvApiKorumali('davet-bak', { davet: inv.code }, 8000);
-      inv.info = { ad: String((r.ekip && r.ekip.ad) || 'Ekip').slice(0, 60), rol: srvRole(r.rol), bitis: +r.bitis || 0 };
+      inv.info = { ad: String((r.ekip && r.ekip.ad) || 'Ekip').slice(0, 60), rol: srvRole(r.rol), bitis: +r.bitis || 0,
+        eden: /^[a-z0-9._-]{1,32}$/.test(String(r.davetEden || '')) ? String(r.davetEden) : '' };
     } catch (e) {
       if (!srvNetLike(e)) { inv.bad = true; inv.msg = e.msg; }
     }
@@ -33685,120 +33991,130 @@ service cloud.firestore {
   const srvDis = () => sp.busy ? ' disabled' : '';
   function srvInviteCard() {
     const inv = tp.invite, info = inv.info;
-    return '<div class="team-card accent"><div><b>' + esc(info ? info.ad : 'Bir ekip') + '</b> ekibine davet edildin' + (info ? ' (' + esc(SRV_ROLE_NAMES[info.rol]) + ')' : '') + '.</div>' +
+    const ad = info ? info.ad : 'Bir ekip';
+    const bas = String(ad).trim().split(/\s+/).slice(0, 2).map(w => w.charAt(0)).join('').toLocaleUpperCase('tr') || 'E';
+    const ayr = info ? ['Rol: ' + SRV_ROLE_NAMES[info.rol], info.eden ? '@' + info.eden + ' davet etti' : '', gkGecerlilik(info.bitis)].filter(Boolean).join(' · ') : '';
+    return '<div class="team-card accent gk-davet"><span class="gk-davet-av" aria-hidden="true">' + esc(bas) + '</span><div class="gk-davet-txt">' +
+      '<div><b>' + esc(ad) + '</b> ekibine davet edildin</div>' + (ayr ? '<small>' + esc(ayr) + '</small>' : '') +
       '<small>' + (sp.me ? 'Katılınca bu ekibin projelerini görürsün' + (info && info.rol === 'okur' ? '' : ' ve düzenlersin') + '; diğer üyeler görünen adını ve kullanıcı adını görür.'
-                         : 'Hesabın varsa giriş yap; yoksa aşağıda yeni bir hesap aç.') + '</small>' +
+                         : 'Hesabın varsa giriş yap; yoksa davet koduyla yeni bir hesap aç.') + '</small></div>' +
       (sp.me ? '<div class="team-card-acts"><button class="modal-btn" type="button" data-tact="invite-cancel">Vazgeç</button>' +
         '<button class="modal-btn primary" type="button" data-tact="srv-join"' + srvDis() + '>Ekibe katıl</button></div>' : '') + '</div>';
   }
+  /* Giriş ve kayıt (tasarım: Giriş ve kayıt panosu): bilgisayarda ortada kart, telefonda tam ekran. Adımlar: giriş →
+     (yönetici istediyse) yeni şifre → (açıksa) iki adımlı kod → (yöneticiyse) e-posta kodu; davetle kayıt; e-postayla kayıt
+     (kod); şifremi unuttum (kod + yeni şifre). Etiketler görünür; şifre kutularında göster düğmesi ve Caps Lock uyarısı var. */
   function srvSigninHTML() {
     const inv = tp.invite && tp.invite.srv ? tp.invite : null;
-    let h = '';
-    if (inv) h += srvInviteCard();
-    else if (tp.pendingTeam) h += '<div class="team-card"><div><b>' + esc(tp.pendingTeam.name) + '</b> ekibini açmak için giriş yap.</div></div>';
-    else h += '<p class="modal-note">Ekip alanı bu sunucuda: projeleri ekibinle birlikte, canlı düzenlersiniz. Giriş için kullanıcı adın ve şifren gerekir. Hesabı olmayan biri, ekipten aldığı <b>davet koduyla</b> hesap açar.</p>';
-    if (sp.pending && sp.pending.adim === 'yeni') {   // yönetici, bu girişte yeni şifre belirlenmesini istedi
-      return h + '<form class="team-form" data-sform="ysifre" novalidate><p class="team-hint"><b>Yeni şifre belirle.</b> Sunucu yöneticisi, bu girişte kendi şifreni belirlemeni istedi. ' +
-        'En az 10 karakter; birkaç kelime yan yana iyi olur.</p>' +
-        '<input type="text" autocomplete="username" value="' + escAttr(sp.pending.ad) + '" hidden tabindex="-1" aria-hidden="true">' +
-        '<input class="modal-tags-input" id="sfNew1" type="password" autocomplete="new-password" maxlength="200" placeholder="Yeni şifre" aria-label="Yeni şifre" data-autofocus>' +
-        '<input class="modal-tags-input" id="sfNew2" type="password" autocomplete="new-password" maxlength="200" placeholder="Yeni şifre (tekrar)" aria-label="Yeni şifre (tekrar)">' +
-        '<button class="modal-btn primary" type="submit"' + srvDis() + '>Devam</button></form>' +
-        '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-cancel-totp">Vazgeç</button></div>';
+    let ust = '';   // davet kartı ya da açılmak istenen ekip
+    if (inv) ust = srvInviteCard();
+    else if (tp.pendingTeam) ust = '<div class="team-card"><div><b>' + esc(tp.pendingTeam.name) + '</b> ekibini açmak için giriş yap.</div></div>';
+    const vazgec = inv || tp.pendingTeam ? '<div class="modal-actions"><span></span><button class="modal-btn" type="button" data-tact="invite-cancel">Vazgeç</button></div>' : '';
+    const p = sp.pending;
+    if (p && p.adim === 'yeni') {   // yönetici, bu girişte yeni şifre belirlenmesini istedi
+      return gkBas('Yeni şifre belirle', gkGeri(p.ad), 'Sunucu yöneticisi, bu girişte kendi şifreni belirlemeni istedi. Birkaç kelime yan yana iyi olur.') +
+        '<form class="team-form" data-sform="ysifre" novalidate>' +
+        '<input type="text" autocomplete="username" value="' + escAttr(p.ad) + '" hidden tabindex="-1" aria-hidden="true">' +
+        gkEtiket('sfNew1', 'Yeni şifre') + gkSifreHTML('sfNew1', 'new-password', ' data-autofocus') +
+        '<button class="modal-btn primary" type="submit"' + srvDis() + '>Devam</button></form>';
     }
-    if (sp.pending && sp.pending.adim === 'ykod') {   // yönetici: e-postaya gelen (ya da sunucuda komut satırından alınan) kod
-      const y = sp.pending.ykod || {};
-      return h + '<form class="team-form" data-sform="ykod" novalidate><p class="team-hint">' +
-        (y.eposta ? 'Yönetici girişi için <b>' + esc(y.eposta) + '</b> adresine 6 haneli bir kod gönderildi (15 dakika geçerli).' : 'Yönetici girişi tek kullanımlık bir kod ister.') + '</p>' +
+    if (p && p.adim === 'ykod') {   // yönetici: e-postaya gelen (ya da sunucuda komut satırından alınan) kod
+      const y = p.ykod || {};
+      return gkBas('E-posta kodu', gkGeri(p.ad), y.eposta ? 'Yönetici girişi için <b>' + esc(y.eposta) + '</b> adresine 6 haneli bir kod gönderdik. Kod 15 dakika geçerli.'
+                                                         : 'Yönetici girişi tek kullanımlık bir kod ister.') +
         (y.uyari ? '<p class="team-hint"><b>' + esc(y.uyari) + '</b></p>' : '') +
-        '<input class="modal-tags-input" id="sfCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="6 haneli kod" aria-label="E-postadaki 6 haneli kod" data-autofocus>' +
+        '<form class="team-form" data-sform="ykod" novalidate>' + gkKodHTML('sfCode', 'E-postadaki 6 haneli kod', ' data-autofocus') +
+        '<p class="gk-ipucu">Kodu yapıştırabilirsin.</p>' +
         '<button class="modal-btn primary" type="submit"' + srvDis() + '>Giriş yap</button></form>' +
         '<details class="ykod-yardim"' + (y.cli ? ' open' : '') + '><summary>Kod gelmiyor mu?</summary><p>İstenmeyen (spam) klasörüne de bak. Sunucuya (Pi) erişimin varsa orada ' +
-        '<code>whitenote-sunucu.js giris-kodu ' + esc(sp.pending.ad) + '</code> komutuyla tek kullanımlık bir kod al ve buraya yaz (tam komut: sunucu/README.md → Komutlar).</p></details>' +
-        '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-ykod-yeni"' + srvDis() + '>Yeni kod gönder</button>' +
-        '<button class="link-btn" type="button" data-tact="srv-cancel-totp">Vazgeç</button></div>';
+        '<code>whitenote-sunucu.js giris-kodu ' + esc(p.ad) + '</code> komutuyla tek kullanımlık bir kod al ve buraya yaz (tam komut: sunucu/README.md → Komutlar).</p></details>' +
+        '<div class="team-links">' + gkBekleBtn('ykod', 'srv-ykod-yeni', 'Yeniden gönder') + '</div>';
     }
-    if (sp.pending) {   // şifre doğru, iki adımlı kod bekleniyor (telefondaki kod ya da bir kurtarma kodu)
-      const kur = !!sp.pending.kurtarma;
-      return h + '<form class="team-form" data-sform="totp" novalidate><p class="team-hint">' +
-        (kur ? 'İki adımlı doğrulamayı açarken kaydettiğin <b>kurtarma kodlarından</b> birini yaz (ör. <code>abcde-23456</code>). Her kod bir kez kullanılır.'
-             : 'Telefonundaki doğrulama uygulamasında <b>White Note</b> için görünen 6 haneli kodu yaz.') + '</p>' +
-        (kur ? '<input class="modal-tags-input" id="sfCode" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="14" placeholder="Kurtarma kodu" aria-label="Kurtarma kodu" data-autofocus>'
-             : '<input class="modal-tags-input" id="sfCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Doğrulama kodu" aria-label="Doğrulama kodu" data-autofocus>') +
+    if (p) {   // şifre doğru, iki adımlı kod bekleniyor (telefondaki kod ya da bir kurtarma kodu)
+      const kur = !!p.kurtarma;
+      return gkBas(kur ? 'Kurtarma kodu' : 'Doğrulama kodu', gkGeri(p.ad),
+          kur ? 'İki adımlı doğrulamayı açarken kaydettiğin <b>kurtarma kodlarından</b> birini yaz (ör. <code>abcde-23456</code>). Her kod bir kez çalışır.'
+              : 'Doğrulama uygulamandaki 6 haneli kodu yaz.') +
+        '<form class="team-form" data-sform="totp" novalidate>' +
+        (kur ? '<input class="modal-tags-input" id="sfCode" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="14" aria-label="Kurtarma kodu" data-autofocus>'
+             : gkKodHTML('sfCode', 'Doğrulama kodu, 6 hane', ' data-autofocus') + '<p class="gk-ipucu">Kodu yapıştırabilirsin; şifre yöneticin de kendisi doldurabilir.</p>') +
+        (p.hatirlaOlur && !kur ? '<label class="gk-onay"><input type="checkbox" id="sfHatirla"> Bu cihazda 30 gün tekrar sorma</label>' : '') +
         '<button class="modal-btn primary" type="submit"' + srvDis() + '>Doğrula</button></form>' +
-        '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-kurtarma-gir">' + (kur ? 'Telefondaki kodu kullan' : 'Telefonum yanımda değil: kurtarma kodu kullan') + '</button>' +
-        '<button class="link-btn" type="button" data-tact="srv-cancel-totp">Vazgeç</button></div>';
+        '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-kurtarma-gir">' + (kur ? 'Telefondaki kodu kullan' : 'Kurtarma kodu kullan') + '</button></div>' +
+        (kur ? '' : '<details class="gk-ulas"><summary>Telefonuma ulaşamıyorum</summary><ol>' +
+          '<li><b>Kurtarma kodu:</b> iki adımlı doğrulamayı açarken kaydettiğin kodlardan birini gir. Her kod bir kez çalışır.</li>' +
+          '<li><b>Yöneticine yaz:</b> sunucu yöneticisi iki adımlı doğrulamanı kapatır; girdikten sonra Hesap bölümünden yeniden açarsın.</li></ol></details>') +
+        '<p class="gk-ipucu gk-alt-not">Yönetici hesabında ayrıca e-postana 6 haneli bir kod gider; ikisi de istenir.</p>';
     }
     if (!sp.formZaman) sp.formZaman = Date.now();   // bot koruması: formun ekranda kalma süresi
     if (sp.view === 'forgot') {
       const u = sp.unut || (sp.unut = { adim: 1, ad: sp.lastUser || '' });
-      h = '<div class="modal-section-label">Şifremi unuttum</div>';
       if (u.adim === 1) {
-        return h + '<p class="team-hint">Kullanıcı adını ya da hesabına eklediğin e-posta adresini yaz. Hesabında doğrulanmış bir e-posta varsa oraya 6 haneli bir kod gönderilir.</p>' +
+        return gkBas('Şifremi unuttum', '', 'Kullanıcı adını ya da hesabına eklediğin e-posta adresini yaz; hesabında doğrulanmış bir e-posta varsa oraya 6 haneli bir kod gönderilir.') +
           '<form class="team-form" data-sform="forgot" novalidate>' + srvBalHTML() +
-          '<input class="modal-tags-input" id="sfForgot" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="Kullanıcı adı ya da e-posta" aria-label="Kullanıcı adı ya da e-posta" value="' + escAttr(u.ad || '') + '" data-autofocus>' +
-          '<button class="modal-btn primary" type="submit"' + srvDis() + '>Kod gönder</button></form>' +
+          gkEtiket('sfForgot', 'Kullanıcı adı ya da e-posta') +
+          '<input class="modal-tags-input" id="sfForgot" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" value="' + escAttr(u.ad || '') + '" data-autofocus>' +
+          '<button class="modal-btn primary" type="submit"' + srvDis() + '>Sıfırlama kodu gönder</button></form>' +
+          '<p class="gk-ipucu gk-alt-not">Hesap varsa ve e-postası doğrulanmışsa kod gider; yoksa bile ekranda aynı cevap çıkar. E-postası olmayan hesap için yöneticine yaz: Yönetim bölümünden sana yeni şifre verir.</p>' +
           '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-unut-kodum">Kodum var</button>' +
-          '<button class="link-btn" type="button" data-tact="srv-mode-signin">Girişe dön</button></div>' +
-          '<p class="team-hint">E-postan yoksa ya da kod gelmiyorsa bir yönetici Yönetim bölümünden sana yeni şifre verebilir.</p>';
+          '<button class="link-btn" type="button" data-tact="srv-mode-signin">Girişe dön</button></div>';
       }
-      return h + '<p class="team-hint"><b>' + esc(u.ad) + '</b> hesabının e-postasına gelen 6 haneli kodu ve yeni şifreni yaz. Kod 15 dakika geçerli; gelmediyse istenmeyen (spam) klasörüne de bak.</p>' +
+      return gkBas('Yeni şifre', '', '<b>' + esc(u.ad) + '</b> hesabının e-postasına gelen 6 haneli kodu ve yeni şifreni yaz. Kod 15 dakika geçerli; gelmediyse istenmeyen (spam) klasörüne de bak.') +
         '<form class="team-form" data-sform="reset" novalidate>' + srvBalHTML() +
         '<input type="text" autocomplete="username" value="' + escAttr(u.ad) + '" hidden tabindex="-1" aria-hidden="true">' +
-        '<input class="modal-tags-input" id="sfResetCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="E-postadaki 6 haneli kod" aria-label="Kod" data-autofocus>' +
-        '<input class="modal-tags-input" id="sfResetPass" type="password" autocomplete="new-password" maxlength="200" placeholder="Yeni şifre (en az 10 karakter)" aria-label="Yeni şifre">' +
-        '<input class="modal-tags-input" id="sfResetPass2" type="password" autocomplete="new-password" maxlength="200" placeholder="Yeni şifre (tekrar)" aria-label="Yeni şifre (tekrar)">' +
+        gkEtiket('sfResetCode', 'E-postadaki kod') + gkKodHTML('sfResetCode', '', ' data-autofocus') +
+        gkEtiket('sfResetPass', 'Yeni şifre') + gkSifreHTML('sfResetPass', 'new-password', '') +
         '<button class="modal-btn primary" type="submit"' + srvDis() + '>Şifreyi değiştir</button></form>' +
-        '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-unut-geri">Kodu yeniden gönder</button>' +
+        '<div class="team-links">' + gkBekleBtn('unut', 'srv-unut-yeniden', 'Yeniden gönder') +
         '<button class="link-btn" type="button" data-tact="srv-mode-signin">Girişe dön</button></div>';
     }
     if (sp.view === 'kaydol') {   // davetsiz hesap açma: 1) bilgiler → e-postaya kod, 2) kod → hesap açılır
       const kd = sp.kaydol || (sp.kaydol = { adim: 1 });
-      h = '<div class="modal-section-label">Hesap aç</div>';
       if (kd.adim === 2) {
-        return h + '<p class="team-hint"><b>' + esc(kd.eposta) + '</b> adresine 6 haneli bir kod gönderildi (15 dakika geçerli; gelmediyse istenmeyen / gereksiz klasörüne de bak). ' +
-          'Kodu yazınca <b>@' + esc(kd.ad) + '</b> hesabın açılır ve giriş yapılır.</p>' +
+        return gkBas('E-postanı doğrula', '', '<b>' + esc(gkMaske(kd.eposta)) + '</b> adresine 6 haneli kod gönderdik. Kod 15 dakika geçerli; gelmediyse istenmeyen klasörüne de bak. ' +
+            'Kodu yazınca <b>@' + esc(kd.ad) + '</b> hesabın açılır.') +
           '<form class="team-form" data-sform="kaydol-kod" novalidate>' + srvBalHTML() +
-          '<input class="modal-tags-input" id="sfKayitKod" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="E-postadaki 6 haneli kod" aria-label="Kod" data-autofocus>' +
+          gkKodHTML('sfKayitKod', 'E-postadaki 6 haneli kod', ' data-autofocus') +
           '<button class="modal-btn primary" type="submit"' + srvDis() + '>Hesabı aç</button></form>' +
-          '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-kaydol-geri">Bilgileri değiştir / kodu yeniden gönder</button>' +
+          '<div class="team-links">' + (kd.s ? gkBekleBtn('kaydol', 'srv-kaydol-yeniden', 'Yeniden gönder') : '') +
+          '<button class="link-btn" type="button" data-tact="srv-kaydol-geri">Adresi değiştir</button>' +
           '<button class="link-btn" type="button" data-tact="srv-mode-signin">Girişe dön</button></div>';
       }
-      return h + '<p class="team-hint">Kullanıcı adını, görünen adını, e-posta adresini ve şifreni yaz. E-postana gelen kodu girince hesabın açılır. ' +
-        'Bir ekibe katılmak için ekipten davet kodu istersin ya da kendi ekibini kurarsın.</p>' +
+      return gkBas('Hesap aç', '', 'E-postana gelen kodu girince hesabın açılır. Bir ekibe katılmak için ekipten davet kodu istersin ya da kendi ekibini kurarsın.') +
         '<form class="team-form" data-sform="kaydol" novalidate>' + srvBalHTML() +
-        '<input class="modal-tags-input" id="sfUser" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" placeholder="Kullanıcı adı (küçük harf, rakam, . _ -)" aria-label="Kullanıcı adı" value="' + escAttr(kd.ad || '') + '" data-autofocus>' +
-        '<input class="modal-tags-input" id="sfName" autocomplete="name" maxlength="60" placeholder="Görünen adın (ekipte görünür)" aria-label="Görünen ad" value="' + escAttr(kd.gorunen || '') + '">' +
-        '<input class="modal-tags-input" id="sfKayitMail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="E-posta adresin" aria-label="E-posta adresi" value="' + escAttr(kd.eposta || '') + '">' +
-        '<input class="modal-tags-input" id="sfPass" type="password" autocomplete="new-password" maxlength="200" placeholder="Şifre (en az 10 karakter)" aria-label="Şifre">' +
-        '<input class="modal-tags-input" id="sfPass2" type="password" autocomplete="new-password" maxlength="200" placeholder="Şifre (tekrar)" aria-label="Şifre (tekrar)">' +
+        gkAdHTML(kd.ad || '', true) + gkGorunenHTML(kd.gorunen || '') +
+        gkEtiket('sfKayitMail', 'E-posta') +
+        '<input class="modal-tags-input" id="sfKayitMail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" value="' + escAttr(kd.eposta || '') + '">' +
+        gkEtiket('sfPass', 'Şifre') + gkSifreHTML('sfPass', 'new-password', '') +
         '<button class="modal-btn primary" type="submit"' + srvDis() + '>Kod gönder</button></form>' +
         srvGizlilikNotu() +
         '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-mode-signin">Hesabım var: giriş yap</button>' +
         '<button class="link-btn" type="button" data-tact="srv-mode-register">Davet kodum var</button></div>';
     }
-    if (sp.view === 'register') {
-      h += '<form class="team-form" data-sform="register" novalidate>' + srvBalHTML() +
-        (inv ? '' : '<input class="modal-tags-input" id="sfInvite" autocomplete="off" spellcheck="false" maxlength="300" placeholder="Davet kodu ya da bağlantısı" aria-label="Davet kodu" data-autofocus>') +
-        '<input class="modal-tags-input" id="sfUser" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" placeholder="Kullanıcı adı (küçük harf, rakam, . _ -)" aria-label="Kullanıcı adı"' + (inv ? ' data-autofocus' : '') + '>' +
-        '<input class="modal-tags-input" id="sfName" autocomplete="name" maxlength="60" placeholder="Görünen adın (ekipte görünür)" aria-label="Görünen ad">' +
-        '<input class="modal-tags-input" id="sfPass" type="password" autocomplete="new-password" maxlength="200" placeholder="Şifre (en az 10 karakter)" aria-label="Şifre">' +
-        '<input class="modal-tags-input" id="sfPass2" type="password" autocomplete="new-password" maxlength="200" placeholder="Şifre (tekrar)" aria-label="Şifre (tekrar)">' +
-        '<button class="modal-btn primary" type="submit"' + srvDis() + '>' + (inv ? 'Hesap aç ve katıl' : 'Hesap aç') + '</button></form>' +
+    if (sp.view === 'register') {   // davet koduyla hesap aç
+      return ust + gkBas('Hesap aç', '', inv ? '' : 'Ekipten aldığın davet koduyla hesap açarsın.') +
+        '<form class="team-form" data-sform="register" novalidate>' + srvBalHTML() +
+        (inv ? '' : gkEtiket('sfInvite', 'Davet kodu') +
+          '<input class="modal-tags-input" id="sfInvite" autocomplete="off" spellcheck="false" maxlength="300" placeholder="Kod ya da bağlantı" data-autofocus>') +
+        gkAdHTML('', !!inv) + gkGorunenHTML('') +
+        gkEtiket('sfPass', 'Şifre') + gkSifreHTML('sfPass', 'new-password', '') +
+        '<button class="modal-btn primary" type="submit"' + srvDis() + '>' + (inv ? 'Hesabı aç ve katıl' : 'Hesabı aç') + '</button></form>' +
         srvGizlilikNotu() +
         '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-mode-signin">Hesabım var: giriş yap</button>' +
-        (sp.kayitAcik && !inv ? '<button class="link-btn" type="button" data-tact="srv-kaydol">Davet kodum yok: e-postayla hesap aç</button>' : '') + '</div>';
-    } else {
-      h += '<form class="team-form" data-sform="signin" novalidate>' + srvBalHTML() +
-        '<input class="modal-tags-input" id="sfUser" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" placeholder="Kullanıcı adı" aria-label="Kullanıcı adı" data-autofocus>' +
-        '<input class="modal-tags-input" id="sfPass" type="password" autocomplete="current-password" maxlength="200" placeholder="Şifre" aria-label="Şifre">' +
-        '<button class="modal-btn primary" type="submit"' + srvDis() + '>Giriş yap</button></form>' +
-        '<div class="team-links">' + (sp.kayitAcik ? '<button class="link-btn" type="button" data-tact="srv-kaydol">Hesap aç</button>' : '') +
-        '<button class="link-btn" type="button" data-tact="srv-mode-register">' + (sp.kayitAcik ? 'Davet kodum var' : 'Davet kodum var: hesap aç') + '</button>' +
-        '<button class="link-btn" type="button" data-tact="srv-forgot">Şifremi unuttum</button></div>';
+        (sp.kayitAcik && !inv ? '<button class="link-btn" type="button" data-tact="srv-kaydol">Davet kodum yok: e-postayla hesap aç</button>' : '') + '</div>' + vazgec;
     }
-    if (inv || tp.pendingTeam) h += '<div class="modal-actions"><span></span><button class="modal-btn" type="button" data-tact="invite-cancel">Vazgeç</button></div>';
-    return h;
+    return gkBas(sp.lastUser ? 'Tekrar hoş geldin' : 'Giriş yap', gkLogo(), inv || tp.pendingTeam ? '' : 'Ekip alanına gir: projeleri ekibinle birlikte, canlı düzenlersiniz.') + ust +
+      '<form class="team-form" data-sform="signin" novalidate>' + srvBalHTML() +
+      gkEtiket('sfUser', 'Kullanıcı adı') +
+      '<div class="gk-at"><span aria-hidden="true">@</span><input class="modal-tags-input" id="sfUser" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" data-autofocus></div>' +
+      gkEtiket('sfPass', 'Şifre') +
+      '<input class="modal-tags-input" id="sfPass" type="password" autocomplete="current-password" maxlength="200">' +
+      '<div class="gk-unut"><button class="link-btn" type="button" data-tact="srv-forgot">Şifremi unuttum</button></div>' +
+      '<button class="modal-btn primary" type="submit"' + srvDis() + '>Giriş yap</button></form>' +
+      '<div class="team-or">hesabın yok mu?</div>' +
+      '<button class="modal-btn gk-ikinci" type="button" data-tact="srv-mode-register">Davet koduyla hesap aç</button>' +
+      (sp.kayitAcik ? '<div class="team-links"><button class="link-btn" type="button" data-tact="srv-kaydol">Davet kodum yok: e-postayla hesap aç</button></div>' : '') +
+      '<p class="gk-ipucu gk-alt-not">Giriş bu cihazda açık kalır (30 gün kullanılmazsa kapanır). Ortak bilgisayarda işin bitince çıkış yap.</p>' + vazgec;
   }
   // Hesap açma formlarının altında: aydınlatma metni bağlantısı (KVKK)
   const srvGizlilikNotu = () => '<p class="team-hint">Hesap açarak <a href="gizlilik.html" target="_blank" rel="noopener">Aydınlatma Metni ve Gizlilik</a> ' +
@@ -33992,7 +34308,7 @@ service cloud.firestore {
         '</div>').join('') + '</div>' +
         '<div class="team-row-acts">' + (ot.some(o => !o.bu) ? '<button class="modal-btn danger" type="button" data-tact="srv-oturumlar-kapat"' + srvDis() + '>Bu cihaz dışındakilerin hepsini kapat</button>' : '') +
         '<button class="modal-btn" type="button" data-tact="srv-oturumlar"' + srvDis() + '>Yenile</button></div>' +
-        '<p class="team-hint">Kapatılan cihazda yeniden giriş gerekir. Şifreni bilen biri girdiyse oturumu kapatmak yetmez: şifreni de değiştir.</p>';
+        '<p class="team-hint">Kapatılan cihazda yeniden giriş gerekir. "Bu cihaz dışındakilerin hepsini kapat" iki adımlı kodun 30 gün sorulmadığı (hatırlanan) cihazları da unutur. Şifreni bilen biri girdiyse oturumu kapatmak yetmez: şifreni de değiştir.</p>';
     }
     // KVKK: verilerimi indir, hesabımı sil
     h += '<div class="modal-section-label">Verilerin ve hesabın</div>' + srvSilKartHTML(me);
@@ -34561,6 +34877,7 @@ service cloud.firestore {
   function srvAfterRender(body) {
     const u = body.querySelector('#sfUser');
     if (u && sp.lastUser && !u.value) u.value = sp.lastUser;
+    gkSonra(body);
   }
 
   /* ---------- Pencerede yapılanlar ---------- */
@@ -34629,7 +34946,8 @@ service cloud.firestore {
     if (r.totpGerekli || r.sifreDegistirGerekli || r.epostaKoduGerekli) {
       p.at = Date.now();
       p.adim = r.sifreDegistirGerekli ? 'yeni' : r.totpGerekli ? 'totp' : 'ykod';
-      if (r.totpGerekli) p.totpVar = true;
+      if (r.totpGerekli) { p.totpVar = true; p.hatirlaOlur = r.hatirla === true; }
+      if (r.epostaKoduGerekli) gkBekle.ykod = Date.now() + 60000;
       if (r.epostaKoduGerekli) p.ykod = { eposta: String(r.eposta || '').slice(0, 260), uyari: String(r.uyari || '').slice(0, 300), cli: !!r.cli };
       sp.pending = p; sp.busy = false; tp.msg = ''; renderTeamPanel();
       return r;
@@ -34654,10 +34972,10 @@ service cloud.firestore {
         return;
       }
       case 'ysifre': {   // yönetici istediği için girişte yeni şifre
-        const p = sp.pending, s1 = val('sfNew1'), s2 = val('sfNew2');
+        const p = sp.pending, s1 = val('sfNew1');
         if (!p || Date.now() - p.at > 10 * 60000) { sp.pending = null; srvFail({ msg: 'Süre doldu; yeniden giriş yap.' }); return; }
-        if (need(s1.length >= 10, 'Yeni şifre en az 10 karakter olmalı.', 'sfNew1')) return;
-        if (need(s1 === s2, 'İki şifre aynı değil.', 'sfNew2')) return;
+        const sh = gkSifreHata(s1, p.ad);
+        if (need(!sh, sh, 'sfNew1')) return;
         if (need(s1 !== p.sifre, 'Yeni şifre eskisinden farklı olmalı.', 'sfNew1')) return;
         p.yeni = s1;
         await srvGirisGonder(p, {});
@@ -34675,7 +34993,7 @@ service cloud.firestore {
         if (!sp.pending || Date.now() - sp.pending.at > 5 * 60000) { sp.pending = null; srvFail({ msg: 'Süre doldu; yeniden giriş yap.' }); return; }
         if (sp.pending.kurtarma) { if (need(KURTARMA_RE.test(kod), 'Kurtarma kodu 10 harf ve rakamdan oluşur (ör. abcde-23456).', 'sfCode')) return; }
         else if (need(/^\d{6}$/.test(kod), 'Uygulamadaki 6 haneli kodu yaz.', 'sfCode')) return;
-        await srvGirisGonder(sp.pending, { kod: kod });
+        await srvGirisGonder(sp.pending, { kod: kod, hatirla: !sp.pending.kurtarma && !!(el('sfHatirla') || {}).checked });
         return;
       }
       case 'register': {
@@ -34685,8 +35003,9 @@ service cloud.firestore {
         sp.lastUser = ad;
         if (need(code, 'Davet kodunu ya da bağlantısını yapıştır (ekipten iste).', 'sfInvite')) return;
         if (need(/^[a-z0-9][a-z0-9._-]{2,31}$/.test(ad), 'Kullanıcı adı 3–32 karakter olmalı: küçük harf, rakam, nokta, alt çizgi, tire (ilk karakter harf ya da rakam).', 'sfUser')) return;
-        if (need(s1.length >= 10, 'Şifre en az 10 karakter olmalı.', 'sfPass')) return;
-        if (need(s1 === s2, 'Şifreler aynı değil.', 'sfPass2')) return;
+        if (need(gkAdOnbellek[ad] !== 'alinmis', 'Bu kullanıcı adı alınmış; başka bir ad seç.', 'sfUser')) return;
+        const sh = gkSifreHata(s1, ad);
+        if (need(!sh, sh, 'sfPass')) return;
         sp.busy = true; renderTeamPanel();
         try {
           const r = await srvApiKorumali('kayit', { davet: code, ad: ad, gorunen: gorunen, sifre: s1 }, 30000, 2000);
@@ -34703,12 +35022,14 @@ service cloud.firestore {
         sp.kaydol = { adim: 1, ad: ad, gorunen: gorunen, eposta: eposta };
         if (need(/^[a-z0-9][a-z0-9._-]{2,31}$/.test(ad), 'Kullanıcı adı 3–32 karakter olmalı: küçük harf, rakam, nokta, alt çizgi, tire (ilk karakter harf ya da rakam).', 'sfUser')) return;
         if (need(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(eposta), 'Geçerli bir e-posta adresi yaz (ör. ad@ornek.com).', 'sfKayitMail')) return;
-        if (need(s1.length >= 10, 'Şifre en az 10 karakter olmalı.', 'sfPass')) return;
-        if (need(s1 === s2, 'Şifreler aynı değil.', 'sfPass2')) return;
+        if (need(gkAdOnbellek[ad] !== 'alinmis', 'Bu kullanıcı adı alınmış; başka bir ad seç.', 'sfUser')) return;
+        const sh = gkSifreHata(s1, ad);
+        if (need(!sh, sh, 'sfPass')) return;
         sp.busy = true; renderTeamPanel();
         try {
           await srvApiKorumali('kaydol', { ad: ad, gorunen: gorunen, eposta: eposta, sifre: s1 }, 45000, 2000);
-          sp.kaydol = { adim: 2, ad: ad, gorunen: gorunen, eposta: eposta }; sp.lastUser = ad; sp.formZaman = Date.now();
+          sp.kaydol = { adim: 2, ad: ad, gorunen: gorunen, eposta: eposta, s: s1 }; sp.lastUser = ad; sp.formZaman = Date.now();
+          gkBekle.kaydol = Date.now() + 60000;
           srvOk('');
         } catch (e) { srvFail(e); }
         return;
@@ -34732,7 +35053,7 @@ service cloud.firestore {
         try {
           const r = await srvApiKorumali('sifre-unuttum', { ad: ad }, 30000, 2000);
           if (r.epostaYok) { srvFail({ msg: 'Bu sunucuda e-posta gönderimi kurulu değil. Şifreni bir yöneticiye sıfırlat: Yönetim bölümünden sana yeni bir şifre verir.' }); return; }
-          sp.unut = { adim: 2, ad: ad }; sp.formZaman = Date.now();
+          sp.unut = { adim: 2, ad: ad }; sp.formZaman = Date.now(); gkBekle.unut = Date.now() + 60000;
           srvOk('Hesabında doğrulanmış bir e-posta varsa 6 haneli kod gönderildi. Birkaç dakika içinde gelmezse istenmeyen klasörüne bak.');
         } catch (e) { srvFail(e); }
         return;
@@ -34740,8 +35061,8 @@ service cloud.firestore {
       case 'reset': {   // şifremi unuttum: kod + yeni şifre
         const u = sp.unut || {}, kod = val('sfResetCode').replace(/\s/g, ''), s1 = val('sfResetPass'), s2 = val('sfResetPass2');
         if (need(/^\d{6}$/.test(kod), 'E-postadaki 6 haneli kodu yaz.', 'sfResetCode')) return;
-        if (need(s1.length >= 10, 'Yeni şifre en az 10 karakter olmalı.', 'sfResetPass')) return;
-        if (need(s1 === s2, 'Yeni şifreler aynı değil.', 'sfResetPass2')) return;
+        const sh = gkSifreHata(s1, u.ad && u.ad.indexOf('@') < 0 ? u.ad : '');
+        if (need(!sh, sh, 'sfResetPass')) return;
         sp.busy = true; renderTeamPanel();
         try {
           await srvApiKorumali('sifre-sifirla', { ad: u.ad, kod: kod, yeni: s1 }, 30000);
@@ -34950,6 +35271,25 @@ service cloud.firestore {
       case 'srv-mode-register': sp.view = 'register'; sp.formZaman = Date.now(); tp.msg = ''; renderTeamPanel(); return;
       case 'srv-mode-signin': sp.view = 'home'; sp.unut = null; sp.kaydol = null; sp.formZaman = Date.now(); tp.msg = ''; renderTeamPanel(); return;
       case 'srv-kaydol': sp.view = 'kaydol'; sp.kaydol = { adim: 1, ad: String((el('sfUser') || {}).value || '').trim().toLowerCase() }; sp.formZaman = Date.now(); tp.msg = ''; renderTeamPanel(); return;
+      case 'srv-kaydol-yeniden': {   // aynı bilgilerle yeni kod (şifre yalnız pencere açıkken bellekte durur)
+        const kd = sp.kaydol;
+        if (!kd || !kd.s || sp.busy || (gkBekle.kaydol || 0) > Date.now()) return;
+        sp.busy = true; renderTeamPanel();
+        try { await srvApiKorumali('kaydol', { ad: kd.ad, gorunen: kd.gorunen, eposta: kd.eposta, sifre: kd.s }, 45000); gkBekle.kaydol = Date.now() + 60000; srvOk('Yeni kod gönderildi.'); }
+        catch (e) { srvFail(e); }
+        return;
+      }
+      case 'srv-unut-yeniden': {
+        const u = sp.unut;
+        if (!u || !u.ad || sp.busy || (gkBekle.unut || 0) > Date.now()) return;
+        sp.busy = true; renderTeamPanel();
+        try {
+          const r = await srvApiKorumali('sifre-unuttum', { ad: u.ad }, 30000);
+          if (r.epostaYok) { srvFail({ msg: 'Bu sunucuda e-posta gönderimi kurulu değil. Şifreni bir yöneticiye sıfırlat: Yönetim bölümünden sana yeni bir şifre verir.' }); return; }
+          gkBekle.unut = Date.now() + 60000; srvOk('Hesabında doğrulanmış bir e-posta varsa yeni bir kod gönderildi.');
+        } catch (e) { srvFail(e); }
+        return;
+      }
       case 'srv-kaydol-geri': if (sp.kaydol) sp.kaydol.adim = 1; sp.formZaman = Date.now(); tp.msg = ''; renderTeamPanel(); return;
       case 'srv-forgot': {   // şifremi unuttum: e-postaya kod
         const u = el('sfUser');
@@ -35301,7 +35641,7 @@ service cloud.firestore {
         return;
       }
       case 'srv-oturumlar-kapat': {
-        if (!confirm('Bu cihaz dışındaki bütün oturumların kapatılsın mı? O cihazlarda yeniden giriş gerekir.')) return;
+        if (!confirm('Bu cihaz dışındaki bütün oturumların kapatılsın mı? O cihazlarda yeniden giriş gerekir; iki adımlı kodun sorulmadığı (hatırlanan) cihazlar da unutulur.')) return;
         sp.busy = true; renderTeamPanel();
         try { const r = await srvApi('POST', 'oturumlar/kapat', {}, 10000); sp.busy = false; tp.msg = (Math.floor(+r.kapanan) || 0) + ' oturum kapatıldı.'; tp.msgKind = 'ok'; }
         catch (e) { srvFail(e); }
