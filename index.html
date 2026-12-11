@@ -3438,6 +3438,38 @@
   .adm-bakim-alan[hidden], #admDuyuruGun[hidden] { display: none !important; }
 
   /* ===== Durumlar: Geri bildirim ===== */
+  /* 2. aşama, ilk parça: kırmızı onay penceresi, süzgeç hapları, boş proje kartı */
+  #tehlikeModal { z-index: 130; }
+  .teh-modal { max-width: 440px; }
+  .teh-modal [hidden] { display: none !important; }
+  .teh-modal .modal-heading { display: flex; align-items: center; gap: 0.55rem; }
+  .teh-ico { flex: none; width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--danger-soft); color: var(--danger); font-size: 0.95rem; font-weight: 800; }
+  .teh-metin { font-size: 0.9375rem; line-height: 1.6; color: var(--ink); margin: 0.2rem 0 0.75rem; }
+  .teh-uyari { font-size: 0.875rem; line-height: 1.5; color: var(--ink-2); background: var(--paper-2); border-radius: var(--r); padding: 0.55rem 0.75rem; margin: 0; }
+  .teh-uyari.kalici { color: var(--danger); background: var(--danger-soft); font-weight: 600; }
+  .teh-modal .modal-actions { justify-content: flex-end; gap: 0.5rem; margin-top: 1.1rem; }
+  .teh-modal .modal-actions .teh-sol { margin-right: auto; }
+  .modal-btn.tehlike-dolu { background: var(--danger); border-color: var(--danger); color: var(--paper); font-weight: 650; }
+  .modal-btn.tehlike-dolu:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 86%, var(--ink)); border-color: color-mix(in srgb, var(--danger) 86%, var(--ink)); }
+  .df-prio .prio-ico { color: var(--danger); font-size: 0.68rem; margin-right: 0.1rem; }
+  .df[aria-pressed="true"] .prio-ico { color: inherit; }
+  .bos-proje { text-align: center; padding: 1.8rem 1rem; border: 1px dashed var(--line-2); border-radius: var(--r-lg); }
+  .bos-proje h3 { font-size: 1rem; font-weight: 680; color: var(--ink); margin: 0 0 0.25rem; }
+  .bos-proje p { color: var(--muted); font-size: 0.875rem; margin: 0 0 1rem; }
+  .bos-kartlar { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.6rem; max-width: 600px; margin: 0 auto; }
+  .bos-kart { display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; text-align: left; min-height: 44px; padding: 0.7rem 0.85rem;
+    border: 1px solid var(--line-2); border-radius: var(--r-lg); background: var(--paper); color: var(--ink); cursor: pointer; font: inherit; }
+  .bos-kart:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .bos-kart b { font-size: 0.9rem; font-weight: 650; }
+  .bos-kart small { font-size: 0.78rem; color: var(--muted); }
+  .bos-kart.ana { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+  .bos-kart.ana small { color: inherit; }
+  .bos-kart.ana:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  @media (max-width: 760px) {
+    #tehlikeModal .modal-actions { position: static; margin: 1.1rem 0 0; padding: 0; border-top: 0; background: none; }
+    #tehlikeModal .modal-actions .modal-btn { flex: 1 1 auto; min-height: 44px; }
+    #tehlikeModal .modal-actions .teh-sol { flex-basis: 100%; }
+  }
   .gb-modal { max-width: 520px; display: flex; flex-direction: column; max-height: calc(100vh - 2rem); max-height: calc(100dvh - 2rem); }
   .gb-form { display: flex; flex-direction: column; gap: 0.55rem; overflow-y: auto; overscroll-behavior: contain; min-height: 0; padding-bottom: 0; }
   .gb-form > * { flex-shrink: 0; }
@@ -4657,6 +4689,23 @@
 
 <!-- Modüller: bölümleri aç / kapat, hazır profiller; yeni kullanıcıya ilk açılışta profil seçimi -->
 <!-- Geri bildirim: Hata / Öneri / Soru (Durumlar). Gönderilecek her şey düğmenin üstünde yazar. -->
+<div class="modal-overlay" id="tehlikeModal" role="alertdialog" aria-modal="true" aria-labelledby="tehBaslik" aria-describedby="tehMetin">
+  <div class="modal teh-modal">
+    <div class="modal-head">
+      <div class="modal-heading"><span class="teh-ico" aria-hidden="true">!</span><span id="tehBaslik">Emin misin?</span></div>
+      <button class="modal-close" id="tehKapatX" type="button" aria-label="Vazgeç">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p class="teh-metin" id="tehMetin"></p>
+      <p class="teh-uyari" id="tehUyari" hidden></p>
+      <div class="modal-actions">
+        <button class="modal-btn teh-sol" id="tehYedek" type="button" hidden>Önce yedek indir</button>
+        <button class="modal-btn" id="tehVazgec" type="button">Vazgeç</button>
+        <button class="modal-btn tehlike-dolu" id="tehTamam" type="button">Sil</button>
+      </div>
+    </div>
+  </div>
+</div>
 <div class="modal-overlay" id="gbModal" role="dialog" aria-modal="true" aria-labelledby="gbBaslik">
   <div class="modal gb-modal">
     <div class="modal-head">
@@ -5674,6 +5723,7 @@
   function showSnack(msg, undoFn, actLabel, tur) {
     // Açık bir bildirim varken yenisi gelirse eskisi kapanmaz, üstüne çıkar (aynı yazı yeniden gelirse yalnız süresi yenilenir)
     try { if (el('snack').classList.contains('show') && el('snackMsg').textContent !== String(msg)) snackYiginaAt(); } catch (e) {}
+    try { let sil = 0; el('snackYigin').querySelectorAll('.snack-eski').forEach(k => { if (!k.querySelector('.sn-eylem') && k.querySelector('span').textContent === String(msg)) { k.remove(); sil++; } }); if (sil) snackYuksekligi(); } catch (e) {}
     el('snackMsg').textContent = msg;
     snackUndoFn = undoFn || null;
     snackIsUndo = !actLabel;
@@ -6503,15 +6553,17 @@
       week: x => x.due && open(x) && dayDiff(x.due) >= 0 && dayDiff(x.due) <= 7
     };
     const all = items.filter(i => i.projectId === activeProject);
-    if (all.some(i => i.due)) {
+    const dueVar = all.some(i => i.due);
+    if (!dueVar) dueFilter = null;
+    {
       const chip = (k, label) => {
         const n = all.filter(groups[k]).length;
         if (!n && dueFilter !== k) return '';
         return '<button class="df ' + k + '" type="button" data-df="' + k + '" aria-pressed="' + (dueFilter === k) + '">' + label + '<b>' + n + '</b></button>';
       };
-      el('dueFilters').innerHTML = '<button class="df" type="button" data-df="" aria-pressed="' + (!dueFilter) + '">Tümü</button>' +
-        chip('late', 'Gecikenler') + chip('today', 'Bugün') + chip('week', '7 gün içinde');
-    } else { el('dueFilters').innerHTML = ''; dueFilter = null; }
+      const haplar = (dueVar ? chip('late', 'Gecikenler') + chip('today', 'Bugün') + chip('week', '7 gün içinde') : '') + lsHaplar(all);
+      el('dueFilters').innerHTML = haplar ? '<button class="df" type="button" data-df="" aria-pressed="' + (!dueFilter && !el('listPrio').value && !lsEtiketAktif()) + '">Tümü<b>' + all.length + '</b></button>' + haplar : '';
+    }
     if (dueFilter && groups[dueFilter]) mine = mine.filter(groups[dueFilter]);
     // --- Öncelik süzgeci ---
     const pf = el('listPrio').value;
@@ -6531,7 +6583,7 @@
 
     // Hiç öğe yoksa uygun mesaj göster
     if (mine.length === 0) {
-      el('list').innerHTML = '<div class="empty">' + (q || dueFilter || pf ? 'Aramaya uyan not ya da görev yok.' : 'Bu projede henüz not ya da görev yok.<div class="bos-dugmeler"><button class="er-btn primary" type="button" data-bos="ekle">+ İlk notunu yaz</button><button class="er-btn" type="button" data-bos="yardim">Nasıl kullanılır?</button></div>') + '</div>';
+      el('list').innerHTML = q || dueFilter || pf || all.length ? '<div class="empty">Aramaya uyan not ya da görev yok.<div class="bos-dugmeler"><button class="er-btn" type="button" data-bos="temizle">Süzgeçleri temizle</button></div></div>' : lsBosHTML();
       return;
     }
 
@@ -8115,34 +8167,36 @@
     if (act === 'all') { const all = listVisible.every(id => listSel.has(id)); listVisible.forEach(id => (all ? listSel.delete(id) : listSel.add(id))); renderMain(); return; }
     if (act === 'close') { setListSel(false); return; }
     if (!sel.length) return;
+    const once = sel.map(x => JSON.parse(JSON.stringify(x)));   // Geri al için işlemden önceki hâller
     if (act === 'done') {
-      const open = sel.filter(x => x.type === 'task' && !x.done);
-      for (const x of open) { x.done = true; await saveItem(x); await afterTaskDone(x, false); }
-      showSnack(open.length ? open.length + ' görev tamamlandı.' : 'Seçilenlerde açık görev yok (notlar tamamlanmaz).');
+      const open = sel.filter(x => x.type === 'task' && !x.done), yeni = [];
+      const onceAcik = open.map(x => JSON.parse(JSON.stringify(x)));
+      for (const x of open) { x.done = true; await saveItem(x); const n = await afterTaskDone(x, false); if (n) yeni.push(n.id); }
+      if (open.length) showSnack(open.length + ' görev tamamlandı.', lsTopluGeri(onceAcik, yeni));
+      else showSnack('Seçilenlerde açık görev yok (notlar tamamlanmaz).');
     } else if (act === 'tag') {
       const t = await soruSor('Eklenecek etiket(ler) (virgülle):', '');
       if (t === null) return;
       const add = t.split(',').map(x => x.trim()).filter(Boolean).slice(0, 20);
       if (!add.length) return;
       for (const x of sel) { const have = new Set((x.tags || []).map(flFold)); add.forEach(a => { if (!have.has(flFold(a))) { x.tags.push(a.slice(0, 60)); have.add(flFold(a)); } }); await saveItem(x); }
-      showSnack(sel.length + ' karta etiket eklendi.');
+      showSnack(sel.length + ' karta etiket eklendi.', lsTopluGeri(once));
     } else if (act === 'prio') {
       if (val === '') return;
       for (const x of sel) { if (+val) x.prio = +val; else delete x.prio; await saveItem(x); }
-      showSnack(sel.length + ' kartın önceliği ' + (+val ? '“' + PRIO_NAME[+val] + '”' : 'kaldırıldı') + '.');
+      showSnack(sel.length + ' kartın önceliği ' + (+val ? '“' + PRIO_NAME[+val] + '”' : 'kaldırıldı') + '.', lsTopluGeri(once));
     } else if (act === 'due') {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) return;
       for (const x of sel) { x.due = val; if (x.repeat) x.repeatDay = parseDay(val).getDate(); await saveItem(x); }
-      showSnack(sel.length + ' karta son tarih verildi: ' + fmtLongDay(val) + '.');
+      showSnack(sel.length + ' karta son tarih verildi: ' + fmtLongDay(val) + '.', lsTopluGeri(once));
     } else if (act === 'move') {
       const p = projects.find(x => x.id === val);
       if (!p) return;
       const cols = projectColumns(p.id);
       for (const x of sel) { x.projectId = p.id; x.columnId = cols.length ? cols[0].id : null; x.order = Date.now(); await saveItem(x); }
       listSel.clear();
-      showSnack(sel.length + ' kart “' + p.name + '” projesine taşındı.');
+      showSnack(sel.length + ' kart “' + p.name + '” projesine taşındı.', lsTopluGeri(once));
     } else if (act === 'del') {
-      if (!confirm(sel.length + ' kart çöp kutusuna taşınsın mı?')) return;
       const ts = [];
       for (const x of sel) {
         const p = projects.find(y => y.id === x.projectId);
@@ -10292,7 +10346,9 @@
   async function clearSchema() {
     const tables = projectTables(activeProject);
     if (!tables.length) return;
-    if (!confirm('Bu projedeki ' + tables.length + ' tablo ve tüm ilişkileri silinsin mi?\n(Ctrl+Z ile geri alınabilir.)')) return;
+    const ilis = projectLinks(activeProject).length;
+    if (!(await tehlikeOnay({ baslik: 'Şema temizlensin mi?', metin: 'Bu projedeki ' + tables.length + ' tablo' + (ilis ? ' ve ' + ilis + ' ilişki' : '') + ' silinecek.',
+      uyari: 'Hemen ardından Geri al (Ctrl+Z) ile geri alınabilir.', eylem: 'Şemayı temizle' }))) return;
     erCheckpoint();
     for (const l of projectLinks(activeProject)) await deleteDbLinkStore(l.id);
     for (const t of tables) await deleteDbTableStore(t.id);
@@ -15715,7 +15771,8 @@
     const nodes = projectFlowNodes(activeProject);
     if (!nodes.length) return true;
     const ch = activeChart();
-    if (ask && !confirm('"' + (ch ? ch.name : 'Akış') + '" şemasındaki ' + nodes.length + ' adım silinsin mi?\n(Ctrl+Z ile geri alınabilir.)')) return false;
+    if (ask && !(await tehlikeOnay({ baslik: 'Akış şeması temizlensin mi?', metin: '“' + (ch ? ch.name : 'Akış') + '” şemasındaki ' + nodes.length + ' adım silinecek.',
+      uyari: 'Hemen ardından Geri al (Ctrl+Z) ile geri alınabilir.', eylem: 'Şemayı temizle' }))) return false;
     if (ask) flCheckpoint();
     const cid = activeChartId(activeProject);
     const mine = x => x.projectId === activeProject && x.chartId === cid;
@@ -23949,6 +24006,8 @@
     if (!pendingImport) return;
     const data = pendingImport.data, merge = backupMode() === 'merge' || cloud.on, picked = backupPicked();
     if (merge && !picked.length) return;
+    if (!merge && !(await tehlikeOnay({ baslik: 'Her şey yedektekiyle değiştirilsin mi?', metin: 'Bu cihazdaki ' + veriOzet() + ' silinip yerine yedekteki veriler gelecek.',
+      uyari: 'Değiştirmeden önce bu cihazda bir kopya alınır; "Otomatik yedekler"den geri dönebilirsin.', eylem: 'Hepsini değiştir', yedek: !el('bkSafe').checked }))) return;
     if (!merge && el('bkSafe').checked) exportJSON(); // değiştirmeden önce mevcut verinin yedeği
     closeBackupModal();
     if (!merge) { try { await oyAl('once'); } catch (e) {} }   // ayrıca bu cihazda bir kopya: "Otomatik yedekler"den geri dönülebilir
@@ -24210,7 +24269,8 @@
     showSnack(r && r.ayni ? 'Son kopyadan beri değişiklik yok; yeni kopya gerekmedi.' : r ? 'Yedek alındı.' : 'Yedek alınamadı' + (items.length || dbTables.length || flowNodes.length ? ' (tarayıcı depolamaya izin vermiyor olabilir).' : ': saklanacak bir şey yok.'));
   });
   el('oySil').addEventListener('click', async () => {
-    if (!confirm('Bu cihazdaki otomatik yedek kopyalarının hepsi silinsin mi?\n\nNotlarına ve projelerine dokunulmaz; yalnız eski kopyalar silinir.')) return;
+    if (!(await tehlikeOnay({ baslik: 'Otomatik yedekler silinsin mi?', metin: 'Bu cihazdaki otomatik yedek kopyalarının hepsi silinecek. Notlarına ve projelerine dokunulmaz.',
+      uyari: 'Silinen kopyalara geri dönülemez.', kalici: true, eylem: 'Kopyaları sil' }))) return;
     try {
       const db = await oyDb();
       await new Promise((ok, no) => { const tx = db.transaction(['ozet', 'veri'], 'readwrite'); tx.objectStore('ozet').clear(); tx.objectStore('veri').clear(); tx.oncomplete = () => ok(); tx.onerror = tx.onabort = () => no(tx.error); });
@@ -24963,8 +25023,11 @@
         c: 'Ekleme kutusundaki <b>Etiketler</b> alanına virgülle yaz (ör. <b>fizik, sınav</b>); kartı açıp sonradan da ekleyebilirsin. Aramaya <b>#fizik</b> yazmak o etiketli kartları süzer. Birden çok karta birlikte etiket vermek için <b>Seç</b>.',
         g: () => [['Not ekle', () => focusComposer()]], b: ['ara', 'toplu'] },
       { id: 'toplu', s: 'Birden çok kartı birlikte seçebilir miyim?', k: 'toplu sec secim secmek coklu birden hepsi tumu tumunu',
-        c: 'Listede <b>Seç</b>\'e bas, kartlara dokunarak seç (ya da <b>Tümünü seç</b>). Alttaki çubuktan hepsini birlikte <b>tamamlar, etiketler, öncelik ya da son tarih verir, başka projeye taşır</b> ya da silersin. Bitirmek için × ya da <b>Esc</b>.',
+        c: 'Listede <b>Seç</b>\'e bas, kartlara dokunarak seç (ya da <b>Tümünü seç</b>). Alttaki çubuktan hepsini birlikte <b>tamamlar, etiketler, öncelik ya da son tarih verir, başka projeye taşır</b> ya da silersin. Yanlış mı oldu? Alttaki bildirimde <b>Geri al</b> hepsini eski hâline döndürür. Bitirmek için × ya da <b>Esc</b>.',
         g: () => [['Listeye git', git('list')]], b: ['sabitle', 'etiket'] },
+      { id: 'suzgec', s: 'Listeyi önceliğe ya da etikete göre nasıl süzerim?', k: 'hap haplar hapi suzgec_hap suzgec_haplari oncelige_gore etikete_gore yuksek_oncelikli yuksek_oncelik sadece_yuksek oncelikli_gorevleri yalniz_yuksek gecikenler geciken gecikenleri bugun_bitecek listeyi_suz listeyi_suzmek listeyi_filtrele filtrelerim filtrelemek suzerim suzmek tumu_hapi',
+        c: 'Listenin üstündeki haplara dokun: <b>Tümü</b>, <b>Gecikenler</b>, <b>Bugün</b>, <b>7 gün içinde</b>, <b>▲ Yüksek</b> ve en çok kullandığın etiketler (ör. <b>#fizik</b>). Haptaki sayı o süzgece uyan kart sayısı. Aynı hapa yeniden dokununca süzgeç kalkar; <b>Tümü</b> hepsini kaldırır. Daha ince süzgeç için listenin üstündeki sıralama ve öncelik seçimleri, ya da arama.',
+        g: () => [['Listeye git', git('list')]], b: ['ara', 'etiket', 'gorunum-kaydet'] },
       { id: 'yenilikler', s: 'Yenilikler neler?', k: 'yenilik yenilikler yenilikleri yeni yenilikler_neler yeni_neler neler_yeni neler_degisti degisti degisen degisiklik degisiklikler yeni_gelen surum_notlari',
         c: 'Yeni sürümden sonraki ilk açılışta <b>Yenilikler</b> penceresi bir kez çıkar: neyin yeni geldiğini, neyin iyileştiğini ve hangi hatanın düzeldiğini yazar. Sonra komut paletinde (<b>Ctrl+Shift+P</b>, sonra "Yenilikler") ve telefonda <b>⋯</b> menüsünde durur. Penceredeki kutuyu işaretlersen yeni sürümlerde kendiliğinden açılmaz.',
         g: () => [['Yenilikleri aç', () => yenilikAc()]], b: ['sorun-surum', 'internet'] },
@@ -25331,7 +25394,7 @@
   el('list').addEventListener('click', e => {
     const b = e.target.closest('[data-bos]');
     if (!b) return;
-    if (b.dataset.bos === 'ekle') focusComposer(); else ydAc('not-ekle');
+    lsBos(b.dataset.bos);
   });
 
   /* ---------- PAYLAŞ HEDEFİ: telefonda başka uygulamadan "Paylaş → White Note" ----------
@@ -25466,7 +25529,9 @@
     }
   });
   el('trashEmpty').addEventListener('click', async () => {
-    if (!trash.length || !confirm('Çöp kutusundaki ' + trash.length + ' kayıt kalıcı olarak silinsin mi? Bu geri alınamaz.' + (cloud.on ? ' (Ekipteki herkes için silinir.)' : ''))) return;
+    if (!trash.length) return;
+    if (!(await tehlikeOnay({ baslik: 'Çöp kutusu boşaltılsın mı?', metin: 'Çöp kutusundaki ' + copOzet() + ' kalıcı olarak silinecek.',
+      uyari: 'Bu geri alınamaz.' + (cloud.on ? ' Ekipteki herkes için silinir.' : ''), kalici: true, eylem: 'Kalıcı olarak sil' }))) return;
     for (const t of trash.slice()) await dropTrash(t.id);
     renderTrash();
   });
@@ -25491,7 +25556,7 @@
   });
 
   /* ---- SON TARİH olayları ---- */
-  el('dueFilters').addEventListener('click', e => { const b = e.target.closest('[data-df]'); if (!b) return; dueFilter = b.dataset.df || null; renderMain(); });
+  el('dueFilters').addEventListener('click', e => { const b = e.target.closest('[data-df],[data-dfp],[data-dft]'); if (b) lsHapTikla(b); });
   /* sıralama, öncelik süzgeci, kayıtlı görünümler, toplu işlem */
   el('listSort').value = ['due', 'prio', 'name'].includes(localGet('pref:listsort')) ? localGet('pref:listsort') : 'new';
   el('listSort').addEventListener('change', () => { localSet('pref:listsort', el('listSort').value === 'new' ? '' : el('listSort').value); renderMain(); });
@@ -26820,6 +26885,156 @@
   el('modModal').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'modLinkGir') { e.preventDefault(); const b = el('modGovde').querySelector('[data-m="ilk-link-uygula"]'); if (b) b.click(); } });
   el('gorAyarlar').addEventListener('click', e => { if (e.target.closest('[data-mod-ac]')) { gorKapat(); modAc(); } });
   try { modLinkOku(); modOku(); modUygula(); } catch (e) {}
+  /* ===== 2. aşama, ilk parça: Liste hızlı kazanımlar =====
+     Süzgeç hapları (sayılı; ▲ Yüksek ve en çok kullanılan etiketler), toplu işlemde Geri al, örnekli boş proje kartı,
+     geri alınamayan ya da çok şey silen işlemlerde kırmızı onay penceresi (odak Vazgeç'te; Esc ve dışarı tıklama vazgeçer). */
+  var tehCoz = null, tehOnceOdak = null;
+  function tehlikeOnay(o) {
+    if (tehCoz) tehKapat(false);
+    o = o || {};
+    el('tehBaslik').textContent = o.baslik || 'Emin misin?';
+    el('tehMetin').textContent = o.metin || '';
+    el('tehUyari').textContent = o.uyari || '';
+    el('tehUyari').hidden = !o.uyari;
+    el('tehUyari').classList.toggle('kalici', !!o.kalici);
+    el('tehTamam').textContent = o.eylem || 'Sil';
+    el('tehYedek').hidden = !o.yedek;
+    tehOnceOdak = document.activeElement;
+    el('tehlikeModal').classList.add('open');
+    setTimeout(() => { try { el('tehVazgec').focus(); } catch (e) {} }, 0);
+    return new Promise(r => { tehCoz = r; });
+  }
+  function tehKapat(sonuc) {
+    if (!el('tehlikeModal').classList.contains('open') && !tehCoz) return;
+    el('tehlikeModal').classList.remove('open');
+    const r = tehCoz; tehCoz = null;
+    try { if (tehOnceOdak && tehOnceOdak.isConnected && tehOnceOdak.focus) tehOnceOdak.focus(); } catch (e) {}
+    tehOnceOdak = null;
+    if (r) r(!!sonuc);
+  }
+  el('tehTamam').addEventListener('click', () => tehKapat(true));
+  el('tehVazgec').addEventListener('click', () => tehKapat(false));
+  el('tehKapatX').addEventListener('click', () => tehKapat(false));
+  el('tehlikeModal').addEventListener('click', e => { if (e.target === el('tehlikeModal')) tehKapat(false); });
+  el('tehYedek').addEventListener('click', () => { try { exportJSON(); showSnack('Yedek indirildi.', null, null, 'tamam'); } catch (e) { showSnack('Yedek indirilemedi.', null, null, 'hata'); } });
+  // Esc yalnız bu pencereyi kapatır (altındaki çöp kutusu ya da yedek penceresi açık kalır): pencere düzeyinde, önce yakalanır
+  window.addEventListener('keydown', e => {
+    if (!el('tehlikeModal').classList.contains('open')) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); tehKapat(false); return; }
+    if (e.key === 'Tab') {   // odak pencerenin içinde kalır
+      const d = [...el('tehlikeModal').querySelectorAll('button')].filter(b => !b.hidden && b.offsetParent !== null);
+      if (!d.length) return;
+      const i = d.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { e.preventDefault(); d[d.length - 1].focus(); }
+      else if (!e.shiftKey && (i === -1 || i === d.length - 1)) { e.preventDefault(); d[0].focus(); }
+    }
+  }, true);
+
+  /* Çöp kutusunda ne var: "8 not, 3 görev, 1 akış şeması" */
+  function copOzet() {
+    let not = 0, gorev = 0, proje = 0, akis = 0, diger = 0;
+    trash.forEach(t => {
+      if (t.kind === 'item') { if (t.data && t.data.item && t.data.item.type === 'task') gorev++; else not++; }
+      else if (t.kind === 'project') proje++;
+      else if (t.kind === 'chart') akis++;
+      else diger++;
+    });
+    return [not && not + ' not', gorev && gorev + ' görev', proje && proje + ' proje', akis && akis + ' akış şeması', diger && diger + ' kayıt'].filter(Boolean).join(', ');
+  }
+
+  /* Süzgeç hapları: ▲ Yüksek ve en çok kullanılan üç etiket (Tümü / Gecikenler / Bugün / 7 gün içinde'nin yanında) */
+  function lsEtiketAktif() { return /^#[^\s#]+$/.test(el('search').value.trim()); }
+  function lsHaplar(all) {
+    let h = '';
+    const yuksek = all.filter(i => i.prio === 1).length, pf = el('listPrio').value;
+    if (yuksek || pf === '1') h += '<button class="df df-prio" type="button" data-dfp="1" aria-pressed="' + (pf === '1') + '"><span class="prio-ico" aria-hidden="true">▲</span> Yüksek<b>' + yuksek + '</b></button>';
+    const say = new Map();
+    all.forEach(i => (i.tags || []).forEach(t => {
+      const k = flFold(t);
+      if (!k || /\s/.test(t)) return;
+      const x = say.get(k) || { ad: t, n: 0 };
+      x.n++; say.set(k, x);
+    }));
+    const ara = flFold(el('search').value.trim());
+    [...say.values()].sort((a, b) => b.n - a.n || a.ad.localeCompare(b.ad, 'tr')).slice(0, 3).forEach(x => {
+      h += '<button class="df df-tag" type="button" data-dft="' + escAttr(x.ad) + '" aria-pressed="' + (ara === flFold('#' + x.ad)) + '">#' + esc(x.ad) + '<b>' + x.n + '</b></button>';
+    });
+    return h;
+  }
+  function lsHapTikla(b) {
+    const s = el('search');
+    if (b.dataset.dfp) el('listPrio').value = el('listPrio').value === b.dataset.dfp ? '' : b.dataset.dfp;
+    else if (b.dataset.dft) {   // etiket hapı arama kutusuna "#etiket" yazar (aynı hapa yeniden dokununca siler)
+      const h = '#' + b.dataset.dft;
+      s.value = flFold(s.value.trim()) === flFold(h) ? '' : h;
+      s.dispatchEvent(new Event('input'));
+      return;
+    } else if (b.dataset.df) dueFilter = dueFilter === b.dataset.df ? null : b.dataset.df;
+    else {   // Tümü: bütün haplar kalkar
+      dueFilter = null; el('listPrio').value = '';
+      if (lsEtiketAktif()) { s.value = ''; s.dispatchEvent(new Event('input')); return; }
+    }
+    renderMain();
+  }
+  /* Bu cihazdaki veri: "3 proje, 12 not, 5 görev, 2 tablo" (yedekle değiştirmeden önce gösterilir) */
+  function veriOzet() {
+    const not = items.filter(i => i.type !== 'task').length, gorev = items.length - not;
+    return [projects.length + ' proje', not + ' not', gorev + ' görev', dbTables.length && dbTables.length + ' tablo',
+      flowCharts.length && flowCharts.length + ' akış şeması'].filter(Boolean).join(', ');
+  }
+
+  /* Toplu işlemde Geri al: işlemden önceki hâlleri geri yazar, işlemin açtığı yeni kartları (tekrarlayan görevin sonraki tekrarı) siler */
+  function lsTopluGeri(once, yeniIdler) {
+    return async () => {
+      for (const s of once) {
+        const k = items.findIndex(y => y.id === s.id);
+        if (k >= 0) { items[k] = s; await saveItem(s); }
+      }
+      for (const id of yeniIdler || []) { if (items.some(y => y.id === id)) { await deleteItemStore(id); items = items.filter(y => y.id !== id); } }
+      renderProjects(); renderMain(); renderBoard();
+    };
+  }
+
+  /* Boş proje kartındaki düğmeler */
+  async function lsBos(k) {
+    if (k === 'ekle') return focusComposer();
+    if (k === 'yardim') return ydAc('not-ekle');
+    if (k === 'temizle') {
+      dueFilter = null; el('listPrio').value = '';
+      if (el('listAsg')) el('listAsg').value = '';
+      el('search').value = '';
+      el('search').dispatchEvent(new Event('input'));
+      return;
+    }
+    if (k === 'ornek-sema') {
+      await setView('schema');
+      openOrnekModal();
+      return ornekAc('kutuphane');
+    }
+    if (k === 'ornek-akis') {
+      const i = FL_EXAMPLES.findIndex(x => /^Kabarcık sıralama/.test(x[0]));
+      if (i < 0) return;
+      await setView('flow');
+      setFlTab('parse');
+      el('flExample').value = String(i);
+      el('flExample').dispatchEvent(new Event('change'));
+      const r = document.querySelector('input[name="flMode"][value="replace"]');
+      if (r) { r.checked = true; try { updateFlModeUI(); } catch (e) {} }
+      el('flNewName').value = '';
+      el('flParseBtn').click();
+      showSnack('Kabarcık sıralama akışı hazır. "Çalıştır" ile adım adım izleyebilirsin.', null, null, 'bilgi');
+    }
+  }
+  function lsBosHTML() {
+    const kart = (k, b, s, ana) => '<button class="bos-kart' + (ana ? ' ana' : '') + '" type="button" data-bos="' + k + '"><b>' + b + '</b><small>' + s + '</small></button>';
+    let tus = '';
+    try { tus = matchMedia('(pointer: coarse)').matches ? '' : (kisayolTus('yeni') || '').replace(/Mod/g, 'Ctrl'); } catch (e) {}
+    return '<div class="bos-proje"><h3>Bu projede henüz not ya da görev yok.</h3><p>Bir not yaz ya da hazır bir örnekle başla.</p><div class="bos-kartlar">' +
+      kart('ekle', '+ İlk notunu yaz', tus ? 'Kısayol: ' + esc(tus) : 'Başlık yaz, Enter ile ekle', true) +
+      (modAcik('schema') ? kart('ornek-sema', 'Örnek aç: Kütüphane veritabanı', 'Şema · tablolar, ilişkiler ve örnek veri') : '') +
+      (modAcik('flow') ? kart('ornek-akis', 'Örnek aç: Kabarcık sıralama', 'Akış · adım adım çalıştır') : '') +
+      kart('yardim', 'Nasıl kullanılır?', 'Yardımcı\'ya sor') + '</div></div>';
+  }
 
   /* ===================================================================
      GERİ BİLDİRİM (yol haritası aşama 1, Durumlar)
@@ -28245,6 +28460,12 @@ service cloud.firestore {
      paletinde ("Yenilikler") ve telefonda ⋯ menüsünde durur. İlk kez açan biri (cihazda bu sitenin kaydı yok) görmez,
      onun yerine karşılama kartını görür. Yeni sürüm çıkınca listenin en üstüne bir kayıt eklenir. */
   const YENILIKLER = [
+    { id: '2026-12-11-liste', tarih: '11 Aralık 2026 · Liste', maddeler: [
+      ['yeni', 'Süzgeç hapları', 'Listenin üstünde Tümü, Gecikenler, Bugün, ▲ Yüksek ve en çok kullandığın etiketler; her hapta kaç kart olduğu yazar. Aynı hapa yeniden dokununca süzgeç kalkar.'],
+      ['yeni', 'Toplu işlemde Geri al', 'Birlikte tamamladığın, etiketlediğin, önceliğini ya da tarihini değiştirdiğin, taşıdığın kartlar alttaki Geri al ile eski hâline döner. Toplu silme artık sormadan çöp kutusuna taşır; o da Geri al ile döner.'],
+      ['iyi', 'Boş proje', 'Yeni projede ilk not, hazır örnekler (Kütüphane veritabanı, Kabarcık sıralama) ve Yardımcı tek dokunuşta.'],
+      ['iyi', 'Geri alınamayan işlemde kırmızı onay', 'Çöp kutusunu boşaltmak, şemayı temizlemek, yedekle her şeyi değiştirmek gibi işlemlerde ne silineceği sayısıyla yazar; odak Vazgeç\'te durur, Esc vazgeçer.']
+    ] },
     { id: '2026-12-11-geri-bildirim', tarih: '11 Aralık 2026 · Geri bildirim', maddeler: [
       ['yeni', 'Geri bildirim penceresi', 'Hata, öneri ya da soru gönder; istersen ekran görüntüsü ve teknik bilgi ekle. Bilgisayarda alttaki çubukta, telefonda ⋯ menüsünde.'],
       ['iyi', 'Ne gittiği belli', 'Gönderilecek her şey düğmenin üstünde yazar; not içeriğin, adın ve hesabın gönderilmez.']
