@@ -2106,6 +2106,94 @@
   #cardModal.odak .md-label > span:first-child { visibility: hidden; }
   #cardModal.odak .modal-title-input { font-size: 1.55rem; }
   #cardModal.odak #modalDesc, #cardModal.odak #modalPreview { min-height: 62vh; font-size: 1.05rem; line-height: 1.75; }
+  /* 2. aşama, beşinci parça: takvim hafta çizelgesi */
+  .cal-grid.weekv { display: block; background: var(--paper); --cw-sol: 3.6rem; }
+  .cal-wrap[data-mode="weekv"] .cal-day { display: none; }
+  .cw-ust-kap { overflow: hidden; scrollbar-gutter: stable; border-bottom: 1px solid var(--line); }
+  .cw-bas, .cw-ust { display: grid; grid-template-columns: var(--cw-sol) repeat(7, minmax(0, 1fr)); }
+  .cw-gun { display: flex; align-items: center; justify-content: center; gap: 0.35rem; min-height: 44px; padding: 0.3rem 0.2rem; border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--muted); font: inherit; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; cursor: pointer; }
+  .cw-gun b { font-size: 1.05rem; color: var(--ink); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  .cw-gun:hover { background: var(--paper-2); }
+  .cw-gun.bugun { color: var(--accent); background: var(--accent-soft); }
+  .cw-gun.bugun b { display: inline-grid; place-items: center; min-width: 1.85rem; height: 1.85rem; border-radius: 999px; background: var(--accent); color: var(--on-accent); }
+  .cw-ust { border-top: 1px solid var(--line); background: var(--paper-2); }
+  .cw-lbl { font-size: 0.72rem; font-weight: 700; color: var(--muted); padding: 0.55rem 0.4rem; }
+  .cw-ust-gun { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; min-height: 44px; padding: 0.3rem; border-left: 1px solid var(--line); cursor: copy; }
+  .cw-ust-gun.bugun { background: color-mix(in srgb, var(--accent) 7%, var(--paper-2)); }
+  .cw-ust-gun.drop { box-shadow: inset 0 0 0 2px var(--accent); background: var(--accent-soft); }
+  .cw-gorev { display: flex; align-items: center; gap: 0.35rem; min-width: 0; min-height: 26px; padding: 0.1rem 0.35rem; border: 1px solid var(--line); border-radius: 5px; background: var(--paper); color: var(--ink); font-size: 0.78rem; cursor: grab; }
+  .cw-gorev span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cw-gorev input { width: 14px; height: 14px; flex-shrink: 0; margin: 0; accent-color: var(--accent); }
+  .cw-gorev .rep-ico { width: 12px; height: 12px; flex-shrink: 0; }
+  .cw-gorev.late { border-color: color-mix(in srgb, var(--danger) 50%, var(--line)); color: var(--danger); }
+  .cw-gorev.done span { text-decoration: line-through; color: var(--muted); }
+  .cw-gorev.ghost { background: transparent; border-style: dashed; color: var(--muted); cursor: pointer; }
+  .cw-gorev.sub { font-style: italic; }
+  .cw-not { display: inline-flex; align-items: center; gap: 0.3rem; align-self: flex-start; max-width: 100%; min-height: 24px; padding: 0.05rem 0.55rem; border-radius: 999px; background: color-mix(in srgb, var(--muted) 16%, var(--paper)); color: var(--ink-2); font-size: 0.75rem; cursor: grab; }
+  .cw-not span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cw-daha { align-self: flex-start; border: 0; background: none; padding: 0.1rem 0.2rem; color: var(--accent); font: inherit; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+  .cw-scroll { height: min(62vh, 640px); overflow-y: auto; position: relative; overscroll-behavior: contain; scrollbar-gutter: stable; }
+  .cw-izgara { position: relative; display: grid; grid-template-columns: var(--cw-sol) repeat(7, minmax(0, 1fr)); }
+  .cw-saatler { position: relative; }
+  .cw-saatler span { position: absolute; right: 0.45rem; transform: translateY(-50%); font-size: 0.72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .cw-sutun { position: relative; border-left: 1px solid var(--line); cursor: copy;
+    background-image: linear-gradient(to bottom, var(--line) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--line) 50%, transparent) 1px, transparent 1px);
+    background-size: 100% 48px, 100% 24px; }
+  .cw-sutun.bugun { background-color: color-mix(in srgb, var(--accent) 6%, transparent); }
+  .cw-ders { position: absolute; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 0.05rem; padding: 0.2rem 0.4rem; overflow: hidden;
+    border: 1px solid var(--line); border-top: 4px solid var(--c, var(--muted)); border-radius: 5px; background: var(--paper); color: var(--ink-2); font: inherit; text-align: left; cursor: pointer; box-shadow: 0 1px 0 var(--line); }
+  .cw-ders b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem; color: var(--ink); }
+  .cw-ders span { font-size: 0.7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .cw-ders em { font-size: 0.68rem; font-style: normal; font-weight: 700; color: var(--accent); }
+  .cw-ders.iptal { border-style: dashed; border-top-style: dashed; background: transparent; box-shadow: none; }
+  .cw-ders.iptal b { text-decoration: line-through; color: var(--muted); }
+  .cw-ders.degisti { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent); }
+  .cw-ev { position: absolute; z-index: 2; display: flex; align-items: flex-start; gap: 0.3rem; padding: 0.2rem 0.35rem; border-radius: 5px; overflow: hidden; cursor: grab;
+    background: color-mix(in srgb, var(--accent) 16%, var(--paper)); border-left: 3px solid var(--accent); color: var(--ink); font-size: 0.76rem; line-height: 1.3; box-shadow: 0 1px 0 var(--line); }
+  .cw-ev.late { background: color-mix(in srgb, var(--danger) 14%, var(--paper)); border-left-color: var(--danger); }
+  .cw-ev.done { border-left-color: var(--green); }
+  .cw-ev.done .cd-ev-t { text-decoration: line-through; color: var(--muted); }
+  .cw-ev.note { background: var(--paper-2); border-left-color: var(--muted); }
+  .cw-ev.ghost { background: transparent; border: 1px dashed var(--accent); border-left-width: 3px; color: var(--muted); cursor: pointer; box-shadow: none; }
+  .cw-ev.tekrar { border: 1px dashed var(--accent); border-left: 3px dashed var(--accent); }
+  .cw-ev input { width: 14px; height: 14px; margin: 0.1rem 0 0; flex-shrink: 0; accent-color: var(--accent); }
+  .cw-ev .rep-ico { width: 12px; height: 12px; flex-shrink: 0; margin-top: 0.15rem; }
+  .cw-ev.cd-dragging { opacity: 0.4; }
+  .cw-ev:focus-visible, .cw-ders:focus-visible, .cw-gorev:focus-visible, .cw-not:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; z-index: 5; }
+  .cw-simdi { position: absolute; left: 0; right: 0; height: 0; border-top: 2px solid var(--danger); z-index: 3; pointer-events: none; }
+  .cw-simdi::before { content: ''; position: absolute; left: -5px; top: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--danger); }
+  .cw-imlec { position: absolute; z-index: 4; left: calc(var(--cw-sol) + (100% - var(--cw-sol)) * var(--k) / 7); width: calc((100% - var(--cw-sol)) / 7); height: 24px; border-radius: 4px; pointer-events: none; outline: none; transition: none !important; }
+  .cw-imlec:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .cw-ozet { padding: 0.5rem 0.8rem; border-top: 1px solid var(--line); font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .cw-sinav { display: inline-flex; align-items: center; gap: 0.3rem; height: var(--ctl-h); max-width: 300px; padding: 0 0.75rem; border: 1px solid var(--line-2); border-radius: 999px; background: var(--paper); color: var(--ink-2); font: inherit; font-size: 0.8125rem; cursor: pointer; }
+  .cw-sinav-ad { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cw-sinav b { color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .cw-sinav.yakin { border-color: color-mix(in srgb, var(--danger) 50%, var(--line-2)); }
+  .cw-sinav.yakin b { color: var(--danger); }
+  .cw-sinav[hidden], .cw-balon[hidden], .cw-balon [hidden] { display: none !important; }
+  .cw-balon { position: fixed; z-index: 120; width: min(320px, calc(100vw - 16px)); padding: 0.75rem; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--paper); box-shadow: var(--shadow-2); }
+  .cw-balon .seg { display: flex; width: 100%; margin-bottom: 0.55rem; }
+  .cw-balon .seg button { flex: 1; }
+  .cw-balon form { display: flex; flex-direction: column; gap: 0.45rem; }
+  .cw-zaman { font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .cw-satir { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .cw-satir label { display: flex; flex-direction: column; gap: 0.15rem; flex: 1; min-width: 0; font-size: 0.75rem; color: var(--muted); }
+  .cw-satir input[type="time"] { height: var(--ctl-h); padding: 0 0.4rem; border: 1px solid var(--line-2); border-radius: 6px; background: var(--paper); color: var(--ink); font: inherit; font-variant-numeric: tabular-nums; }
+  .cw-satir .modal-input, .cw-satir .modal-select { width: 100%; }
+  .cw-not-yazi { margin: 0; font-size: 0.75rem; color: var(--muted); }
+  .cw-alt { display: flex; justify-content: flex-end; gap: 0.4rem; margin-top: 0.15rem; }
+  .cw-ders-bas, .cw-sinav-pop h4 { margin: 0; font-size: 0.95rem; }
+  .cw-ders-alt { margin: 0.15rem 0 0.55rem; font-size: 0.8rem; color: var(--muted); }
+  .cw-ders-eylem { display: flex; flex-direction: column; gap: 0.3rem; }
+  .cw-ders-eylem .er-btn { justify-content: flex-start; }
+  .cw-hazirlik { display: flex; flex-direction: column; gap: 0.3rem; margin-bottom: 0.4rem; font-size: 0.8rem; color: var(--ink-2); }
+  .cw-bar { height: 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper-2); overflow: hidden; }
+  .cw-bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+  .cw-konular { list-style: none; max-height: 220px; margin: 0 0 0.5rem; padding: 0; overflow-y: auto; }
+  .cw-konular label { display: flex; align-items: center; gap: 0.45rem; min-height: 32px; font-size: 0.85rem; cursor: pointer; }
+  .cw-konular input { accent-color: var(--accent); }
+  .cw-konular input:checked + span { text-decoration: line-through; color: var(--muted); }
+  @media (pointer: coarse) { .cw-balon .seg button, .cw-alt .er-btn, .cw-ders-eylem .er-btn, .cw-konular label, .cw-sinav { min-height: 44px; } }
 
   /* ---- Uygulama olarak yükle penceresi ---- */
   .install-steps { display: grid; gap: 0.6rem; }
@@ -3919,6 +4007,7 @@
             <h3 class="cal-title" id="calTitle"></h3>
             <button class="er-btn icon" id="calNext" title="Sonraki ay" aria-label="Sonraki ay">&#8250;</button>
             <button class="er-btn" id="calToday">Bugün</button>
+            <button type="button" class="cw-sinav" id="calSinav" aria-haspopup="dialog" aria-expanded="false" aria-controls="cwSinavPop" hidden></button>
           </div>
           <div class="cal-tools">
             <div class="seg" role="group" aria-label="Takvim görünümü">
@@ -3933,6 +4022,56 @@
         </div>
         <div class="cal-grid" id="calGrid" role="grid"></div>
         <div class="cal-day" id="calDay"></div>
+
+        <div class="cw-balon" id="cwBalon" role="dialog" aria-labelledby="cwBalonBas" hidden>
+          <h4 class="sr-only" id="cwBalonBas">Takvime hızlı ekle</h4>
+          <div class="seg" role="group" aria-label="Ne eklensin?">
+            <button type="button" data-cwtur="task" aria-pressed="true">Görev</button>
+            <button type="button" data-cwtur="ders" aria-pressed="false">Ders</button>
+            <button type="button" data-cwtur="note" aria-pressed="false">Not</button>
+          </div>
+          <form id="cwForm" autocomplete="off">
+            <input class="modal-input" id="cwAd" maxlength="300" placeholder="Görevin adı" aria-label="Ad">
+            <div class="cw-zaman" id="cwZaman" aria-live="polite"></div>
+            <div class="cw-satir">
+              <label>Başlangıç <input type="time" id="cwBas" step="900"></label>
+              <label>Bitiş <input type="time" id="cwBit" step="900"></label>
+            </div>
+            <div class="cw-satir" id="cwDerslikSatir" hidden><label>Derslik <input class="modal-input" id="cwDerslik" maxlength="40" placeholder="ör. A-301"></label></div>
+            <div class="cw-satir" id="cwProjeSatir" hidden><label>Proje <select class="modal-select" id="cwProje"></select></label></div>
+            <p class="cw-not-yazi" id="cwDersNot" hidden>Her hafta bu gün ve saatte ders programına eklenir.</p>
+            <div class="cw-alt">
+              <button type="button" class="er-btn" id="cwDaha">Daha fazla</button>
+              <button type="submit" class="er-btn primary" id="cwEkle">Ekle · Enter</button>
+            </div>
+          </form>
+        </div>
+        <div class="cw-balon" id="cwDersPop" role="dialog" aria-labelledby="cwDersBas" hidden>
+          <h4 class="cw-ders-bas" id="cwDersBas"></h4>
+          <p class="cw-ders-alt" id="cwDersAlt"></p>
+          <div class="cw-ders-eylem" id="cwDersEylem">
+            <button type="button" class="er-btn" data-cwde="odev">Ödev ekle</button>
+            <button type="button" class="er-btn" data-cwde="saat">Yalnız bu hafta saatini değiştir</button>
+            <button type="button" class="er-btn" data-cwde="iptal">Bu hafta yok</button>
+            <button type="button" class="er-btn" data-cwde="geri">Her haftaki gibi yap</button>
+            <button type="button" class="er-btn" data-cwde="prog">Ders programını aç</button>
+          </div>
+          <form id="cwDersForm" autocomplete="off" hidden>
+            <div class="cw-satir">
+              <label>Başlangıç <input type="time" id="cwDBas" step="900"></label>
+              <label>Bitiş <input type="time" id="cwDBit" step="900"></label>
+            </div>
+            <div class="cw-satir"><label>Derslik <input class="modal-input" id="cwDDerslik" maxlength="40"></label></div>
+            <div class="cw-alt"><button type="button" class="er-btn" id="cwDVazgec">Vazgeç</button><button type="submit" class="er-btn primary">Yalnız bu hafta</button></div>
+          </form>
+        </div>
+        <div class="cw-balon cw-sinav-pop" id="cwSinavPop" role="dialog" aria-labelledby="cwSinavBas" hidden>
+          <h4 id="cwSinavBas"></h4>
+          <p class="cw-ders-alt" id="cwSinavAlt"></p>
+          <div class="cw-hazirlik" id="cwHazirlik"></div>
+          <ul class="cw-konular" id="cwKonular" aria-label="Konular"></ul>
+          <div class="cw-alt"><button type="button" class="er-btn" id="cwSinavKart">Kartı aç</button></div>
+        </div>
       </div>
 
       <!-- PANO GÖRÜNÜMÜ: sütunlar JS tarafından buraya yazılır.
@@ -8488,6 +8627,7 @@
     el('calGrid').className = 'cal-grid' + (week ? ' week' : day ? ' dayv' : tt ? ' ttv' : '');
     el('calAll').checked = calAll;
     updateRemindBtn();
+    cwSinavCiz();
     if (tt) { el('calTitle').textContent = 'Ders programı'; renderTimetable(); return; }
     if (day) {
       const d = parseDay(calSel);
@@ -8501,6 +8641,7 @@
     el('calTitle').textContent = !week ? fmt(new Date(calMonth.y, calMonth.m, 1), { month: 'long', year: 'numeric' })
       : start.getMonth() === end.getMonth() ? start.getDate() + ' – ' + fmt(end, { day: 'numeric', month: 'long', year: 'numeric' })
       : fmt(start, start.getFullYear() === end.getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' }) + ' – ' + fmt(end, { day: 'numeric', month: 'short', year: 'numeric' });
+    if (week && !isPhoneWidth()) { renderCalWeekView(start, byDay); return; }   // bilgisayarda saat çizelgesi
     const today = todayStr(), lim = week ? 50 : 3;
     let h = CAL_DOW.map(d => '<div class="cal-dow" role="columnheader">' + d + '</div>').join('');
     for (let k = 0; k < total; k++) {
@@ -8811,6 +8952,7 @@
   }
   setInterval(() => {   // dakikada bir: hatırlatmalar ve gün görünümündeki "şimdi" çizgisi
     checkReminders();
+    if (currentView === 'calendar' && calMode === 'week') { const n = document.querySelector('#calGrid .cw-simdi'); if (n) n.style.top = (nowMin() * CD_PX) + 'px'; }
     if (currentView === 'calendar' && calMode === 'day') { const n = document.querySelector('#calGrid .cd-now'); if (n) n.style.top = (nowMin() * CD_PX) + 'px'; }
   }, 60000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkReminders(); });
@@ -8847,7 +8989,7 @@
     if (calMode === 'tt' || (e.button != null && e.button !== 0) || e.target.closest('input, button:not(.cal-cell)')) return;
     const n = e.target.closest('[data-drag], [data-sub]');
     if (!n || !n.dataset.open || !el('calGrid').contains(n)) return;
-    const kind = n.classList.contains('cd-ev') ? 'ev' : n.classList.contains('cd-chip') ? 'chip' : 'cell';
+    const kind = n.classList.contains('cw-ev') ? 'wev' : n.closest('[data-cwust]') ? 'wchip' : n.classList.contains('cd-ev') ? 'ev' : n.classList.contains('cd-chip') ? 'chip' : 'cell';
     const it = items.find(x => x.id === n.dataset.open);
     if (!it || (kind === 'chip' && n.dataset.sub)) return;              // alt görevin saati olmaz
     calDragReset();
@@ -8877,7 +9019,7 @@
         g.classList.add('cal-drag-ghost'); g.style.width = Math.min(r.width, 260) + 'px';
         document.body.appendChild(g); cdrag.ghost = g;
       }
-      cdrag.scroller = el('calGrid').querySelector('.cd-scroll');
+      cdrag.scroller = el('calGrid').querySelector('.cd-scroll, .cw-scroll');
     }
     e.preventDefault();
     cdrag.lx = e.clientX; cdrag.ly = e.clientY;
@@ -8906,6 +9048,7 @@
     document.querySelectorAll('#calGrid .drop').forEach(n => n.classList.remove('drop'));
     const hit = document.elementFromPoint(x, y);
     cdrag.drop = null;
+    if (cdrag.kind === 'wev' || cdrag.kind === 'wchip') { cwSurukle(x, y, hit); return; }
     if (cdrag.kind === 'cell') {
       const c = hit && hit.closest('#calGrid .cal-cell');
       if (c) { c.classList.add('drop'); cdrag.drop = { day: c.dataset.day }; }
@@ -8956,6 +9099,7 @@
     calJustDragged = true; setTimeout(() => { calJustDragged = false; }, 60);
     const it = items.find(x => x.id === id);
     if (!it || !drop) { renderCalendar(); return; }
+    if (kind === 'wev' || kind === 'wchip') { await cwSurukleBitir(it, subId, drop); return; }
     if (kind === 'cell') {
       if (subId) { const s = (it.subs || []).find(x => x.id === subId); if (s && drop.day !== s.due) await calApplyMove(it, s, { due: drop.day }); else renderCalendar(); }
       else if (drop.day !== it.due) await calApplyMove(it, null, { due: drop.day }); else renderCalendar();
@@ -9185,7 +9329,8 @@
         cells[k] = { n: n, r: String(v.r == null ? '' : v.r).replace(/\s+/g, ' ').trim().slice(0, 40), c: TT_COLORS.includes(v.c) ? v.c : TT_COLORS[0] };
       }
     }
-    return { days: days, slots: slots, cells: cells };
+    const ex = ttExTemizle(tt.ex);
+    return Object.assign({ days: days, slots: slots, cells: cells }, ex ? { ex: ex } : {});
   }
   function ttGet(pid) { const p = projects.find(x => x.id === pid); return p && p.tt ? ttClean(p.tt) : null; }
   async function ttSave(pid, tt) {
@@ -9195,12 +9340,18 @@
     await saveProject(p);
   }
   /* O günün dersleri (gün görünümü için): [{ n, r, c, s, e }] */
-  function ttLessonsOn(pid, date) {
+  function ttLessonsOn(pid, date, iptalDahil) {
     const tt = ttGet(pid);
     if (!tt) return [];
     const d = (date.getDay() + 6) % 7, out = [];
     if (d >= tt.days) return out;
-    tt.slots.forEach((s, k) => { const c = tt.cells[d + '-' + k]; if (c) out.push(Object.assign({ s: s.s, e: s.e }, c)); });
+    const ex = (tt.ex || {})[dateStr(date)] || {};
+    tt.slots.forEach((s, k) => {
+      const c = tt.cells[d + '-' + k], x = ex[s.s];
+      if (!c) return;
+      if (x && x.x) { if (iptalDahil) out.push(Object.assign({ s: s.s, e: s.e }, c, { slot: s.s, iptal: 1 })); return; }
+      out.push(Object.assign({ s: s.s, e: s.e }, c, { slot: s.s }, x ? { s: x.s, e: x.e, r: x.r || c.r, deg: 1 } : {}));
+    });
     return out;
   }
   /* Saatler sıralanır, dersler yeni sıralarına taşınır */
@@ -24833,7 +24984,8 @@
   el('calGrid').addEventListener('pointerdown', calDragDown);
   el('calGrid').addEventListener('contextmenu', e => { if (cdrag.node && cdrag.touch) e.preventDefault(); });
   el('calGrid').addEventListener('click', e => {
-    if (calJustDragged || calMode === 'tt') return;     // ders programının kendi olayları var
+    if (calJustDragged || calMode === 'tt') return;
+    if (cwAcik()) { cwTik(e); return; }     // ders programının kendi olayları var
     if (calMode === 'day') {
       if (e.target.closest('input')) return;             // onay kutusu: change olayı işler
       if (e.target.closest('[data-caladd]')) { calAddTask(); return; }
@@ -25222,8 +25374,17 @@
         c: 'Görevi aç (karta dokun) ve <b>son tarih</b> seç (istersen saat ve süre de); görev Takvim\'de o güne düşer. Kartın <b>Hatırlat</b> bölümünden göreve en çok 5 hatırlatma eklersin: <b>Saatinde, 10 dk önce, 1 saat önce</b> (saatli görevde), <b>Aynı gün 08:00</b>, <b>1 gün / 2 gün / 1 hafta önce 20:00</b> ya da özel bir tarih ve saat. Takvim\'deki <b>Hatırlat</b> düğmesi bildirimleri açar; açıkken bugün, yarın ve gecikmiş görevler için de haber verilir. Bildirimdeki düğmelerle <b>10 dk ertele, 1 saat ertele</b> ya da <b>Bitti</b> dersin. Bildirim için sekme ya da uygulama açık olmalı.',
         g: () => [['Takvimi aç', git('calendar')]], b: ['sorun-bildirim', 'tekrar', 'gun-plan'] },
       { id: 'takvim', s: 'Takvim nasıl kullanılır?', k: 'takvim takvime hafta ay gun cizelge tum_projeler',
-        c: 'Takvim\'in <b>Ay / Hafta / Gün</b> sekmeleri tarihli görevleri gösterir; bir güne dokunup <b>Bu güne görev ekle</b> ile tarihli görev açarsın. <b>Program</b> sekmesinde haftalık <b>ders programını</b> kurarsın. <b>Tüm projeler</b> işaretliyse bütün projelerin görevleri birlikte görünür. Kartı başka güne sürükleyince tarihi değişir; Google Takvim ya da Outlook ile .ics dosyasıyla aktarım yapılır.',
+        c: 'Takvim\'in <b>Ay / Hafta / Gün</b> sekmeleri tarihli görevleri gösterir; bir güne dokunup <b>Bu güne görev ekle</b> ile tarihli görev açarsın. Bilgisayarda <b>Hafta</b> saat çizelgesidir: dersler üstü renkli bloklar, saatsiz görevler gün başlığının altında, boş saate dokununca küçük balondan <b>Görev / Ders / Not</b> eklenir. <b>Program</b> sekmesinde haftalık <b>ders programını</b> kurarsın. <b>Tüm projeler</b> işaretliyse bütün projelerin görevleri birlikte görünür. Kartı başka güne sürükleyince tarihi değişir; Google Takvim ya da Outlook ile .ics dosyasıyla aktarım yapılır.',
         g: () => [['Takvimi aç', git('calendar')], ['Ders programı', takvimMod('tt')]], b: ['ders-prog', 'gun-plan', 'ics'] },
+      { id: 'takvim-hafta', s: 'Takvimde hafta çizelgesi nasıl kullanılır?', k: 'hafta_cizelgesi cizelgesi hafta_cizelge haftalik_cizelge saat_cizelgesi bos_saat bos_saate bos_saatte saate_hizli hizli_ekle balon 15_dakika ceyrek_saat cakisan cakisiyor yan_yana kesikli klavyeyle_gez',
+        c: 'Bilgisayarda Takvim › <b>Hafta</b>: yedi gün yan yana, saatler solda. <b>Dersler</b> açık zeminli, üstü renk şeritli bloklar; <b>görevler</b> gün başlığının altında onay kutulu; <b>notlar</b> yumuşak rozet; tekrar eden görevler <b>kesikli</b>. Boş saate dokununca küçük balon açılır: Görev / Ders / Not, <b>Enter</b> ekler, <b>Daha fazla</b> kartı açar. Blokları sürükleyince 15 dakikalık adımlara oturur, başka güne de taşınır; çakışanlar yan yana daralır. Klavyede çizelgeye gelip <b>ok tuşlarıyla</b> gün ve saat arasında gezer, <b>Enter</b> ile eklersin; <b>Page Up / Down</b> hafta değiştirir.',
+        g: () => [['Haftayı aç', takvimMod('week')]], b: ['takvim', 'ders-tek-hafta', 'sinav-sayac'] },
+      { id: 'ders-tek-hafta', s: 'Dersin yalnız bu haftaki saatini nasıl değiştiririm?', k: 'haftaki dersin_yalniz yalniz_haftaki haftaki_saatini haftaki_dersi tek_hafta ders_iptal ders_yok ders_ertelendi telafi telafi_dersi saati_degisti ders_saati_degisti derslik_degisti iptal_oldu bu_hafta_yok',
+        c: 'Takvim › Hafta\'da derse dokun: <b>Yalnız bu hafta saatini değiştir</b> (saat ve derslik), <b>Bu hafta yok</b> (iptal; çizelgede üstü çizili kalır) ya da <b>Her haftaki gibi yap</b>. Ders programının kendisi değişmez; diğer haftalar aynı kalır. Aynı balondan o derse <b>ödev</b> de eklenir.',
+        g: () => [['Haftayı aç', takvimMod('week')]], b: ['ders-prog', 'takvim-hafta'] },
+      { id: 'sinav-sayac', s: 'Sınav geri sayımı nasıl çalışır?', k: 'sinav sinavim sinava sinavlar vize vizesi final finali butunleme quiz yazili geri_sayim kac_gun_kaldi hazirlik hazirlik_yuzdesi konu_listesi sinav_konulari',
+        c: 'Adında ya da etiketinde <b>sınav, vize, final, bütünleme, quiz</b> ya da <b>yazılı</b> geçen, 60 gün içindeki en yakın görev Takvim\'in üst çubuğunda <b>“Veritabanı vizesi: 6 gün”</b> gibi görünür. Dokununca <b>konu listesi</b> (kartın alt görevleri) ve <b>hazırlık yüzdesi</b> açılır; konuları oradan işaretlersin. Konu eklemek için kartı açıp alt görev ekle.',
+        g: () => [['Takvimi aç', git('calendar')]], b: ['takvim-hafta', 'alt-gorev'] },
       { id: 'pano', s: 'Pano nasıl kullanılır?', k: 'pano kanban surukle tasi durum yapilacak yapiliyor bitti',
         c: 'Pano görevlerini sütunlara dizer (ör. Yapılacak, Yapılıyor, Bitti). Kartı <b>sürükleyip</b> başka sütuna bırakınca durumu değişir. <b>+ Sütun ekle</b> ile yeni sütun açarsın; sütun başlığındaki <b>⋯</b> sütunun ayarlarını açar. <b>Pano şablonu</b> hazır sütun düzenleri verir. Telefonda kartı sürüklemek için karta basılı tut.',
         g: () => [['Panoyu aç', git('board')]], b: ['pano-sutun', 'pano-sablon', 'gorev'] },
@@ -27743,6 +27904,538 @@
     }, true);
     el('modalTitle').addEventListener('input', () => { if (odakAcik()) odakKelime(); });
   })();
+
+  /* ---- 2. aşama, beşinci parça: TAKVİM HAFTA ÇİZELGESİ ----
+     Bilgisayarda Hafta: üstte gün başlıkları ve saatsiz görev / not satırı, altta 7 sütunlu saat çizelgesi.
+     Dersler açık zeminli, üstü renk şeritli bloklar; saatli görevler; tekrarlayanlar kesikli; şimdi çizgisi, bugün sütunu.
+     Boş saate dokununca hücrenin yanında küçük balon (Görev / Ders / Not, Enter ekler). Üst çubukta sınav geri sayımı.
+     Dersin tek bir haftası ayrı değiştirilir (tt.ex: { 'YYYY-AA-GG': { 'SS:DD': { x: 1 } | { s, e, r } } }).
+     Klavye: çizelgede imleç; ←→ gün, ↑↓ yarım saat, Page Up / Down hafta, Enter ekler. Telefonda eski hafta görünümü kalır. */
+  var CW_SINAV_RE = /(^|[^0-9a-zçğıöşüâîû])(sınav|sinav|vize|final|bütünleme|butunleme|quiz|yazılı|yazili|midterm)/i;
+  var CW_GUN = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+  var cwImlec = null;          // { ds, min } klavye imleci
+  var cwScrollHafta = null;    // çizelge en son hangi hafta için kaydırıldı (aynı haftada kaydırma korunur)
+  var cwBalonYer = null;       // { ds, min, tur, donus }
+  var cwDersYer = null;        // { ds, slot, l, btn }
+
+  function cwAcik() { return currentView === 'calendar' && calMode === 'week' && !isPhoneWidth(); }
+  function cwGunAdi(ds) { const d = parseDay(ds); return CW_GUN[(d.getDay() + 6) % 7] + ' ' + d.getDate() + ' ' + d.toLocaleDateString('tr-TR', { month: 'long' }); }
+
+  /* Ders programındaki tek hafta değişiklikleri: bozuk ya da 120 günden eski kayıtlar atılır */
+  function ttExTemizle(x) {
+    if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+    const sinir = dateStr(new Date(Date.now() - 120 * 864e5)), out = {};
+    for (const ds of Object.keys(x).sort().reverse().slice(0, 200)) {
+      const g = x[ds];
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(ds) || ds < sinir || !g || typeof g !== 'object' || Array.isArray(g)) continue;
+      const o = {};
+      for (const s of Object.keys(g).slice(0, 16)) {
+        const v = g[s];
+        if (!TIME_RE.test(s) || !v || typeof v !== 'object') continue;
+        if (v.x) o[s] = { x: 1 };
+        else if (TIME_RE.test(v.s) && TIME_RE.test(v.e) && tMin(v.s) < tMin(v.e)) o[s] = { s: v.s, e: v.e, r: String(v.r == null ? '' : v.r).replace(/\s+/g, ' ').trim().slice(0, 40) };
+      }
+      if (Object.keys(o).length) out[ds] = o;
+    }
+    return Object.keys(out).length ? out : null;
+  }
+
+  function cwDersEtiket(l, ds) {
+    return l.n + ' dersi, ' + cwGunAdi(ds) + ', ' + l.s + '–' + l.e + (l.r ? ', ' + l.r : '') + (l.iptal ? ', bu hafta yok' : l.deg ? ', yalnız bu hafta değişti' : '');
+  }
+  function cwUstHTML(e) {
+    const i = e.i, s = e.sub;
+    if (s) return '<div class="cw-gorev sub ' + calECls(e) + '" data-open="' + i.id + '" data-sub="' + s.id + '" role="button" tabindex="0" title="' + escAttr('Alt görev · ' + calName(i) + ' (başka güne sürüklenebilir)') + '">' +
+      '<input type="checkbox" data-calsub="' + i.id + ':' + s.id + '"' + (s.d ? ' checked' : '') + ' aria-label="' + escAttr(s.t + ' tamamlandı') + '"><span>&#8627; ' + esc(s.t) + '</span></div>';
+    if (e.ghost) return '<div class="cw-gorev ghost" data-open="' + i.id + '" role="button" tabindex="0" title="Tekrarlayan görevin bu günkü kopyası">' + REP_ICO + '<span>' + esc(calName(i)) + '</span></div>';
+    if (i.type !== 'task') return '<span class="cw-not" data-open="' + i.id + '" data-drag="1" role="button" tabindex="0" title="Not · saat vermek için çizelgeye sürükle"><span aria-hidden="true">&#9998;</span><span>' + esc(calName(i)) + '</span></span>';
+    return '<div class="cw-gorev ' + calCls(i) + '" data-open="' + i.id + '" data-drag="1" role="button" tabindex="0" title="Saat vermek için çizelgeye sürükle">' +
+      '<input type="checkbox" data-caldone="' + i.id + '"' + (i.done ? ' checked' : '') + ' aria-label="' + escAttr(calName(i) + ' tamamlandı') + '"><span>' + esc(calName(i)) + '</span></div>';
+  }
+
+  function renderCalWeekView(start, byDay) {
+    const g = el('calGrid'), today = todayStr(), gunler = [];
+    for (let k = 0; k < 7; k++) gunler.push(new Date(start.getFullYear(), start.getMonth(), start.getDate() + k));
+    const dss = gunler.map(dateStr), hafta = dss[0];
+    const eski = g.querySelector('.cw-scroll'), keep = eski && cwScrollHafta === hafta ? eski.scrollTop : null;
+    const ae = document.activeElement, odakImlec = !!(ae && ae.id === 'cwImlec');
+    const odakSec = !odakImlec && ae && g.contains(ae) ? (ae.dataset.cwders ? '[data-cwders="' + CSS.escape(ae.dataset.cwders) + '"]' : ae.dataset.open ? '[data-open="' + CSS.escape(ae.dataset.open) + '"]' + (ae.dataset.sub ? '[data-sub="' + CSS.escape(ae.dataset.sub) + '"]' : '') : ae.dataset.cwgun ? '[data-cwgun="' + ae.dataset.cwgun + '"]' : '') : '';
+    g.className = 'cal-grid weekv';
+    el('calWrap').dataset.mode = 'weekv';
+    el('calDay').innerHTML = '';
+    const pname = id => (projects.find(p => p.id === id) || {}).name || '';
+    let dersSay = 0, gorevSay = 0, bitenSay = 0, notSay = 0;
+    const ilk = [];
+    let bas = '<div class="cw-ust-kap"><div class="cw-bas" role="row"><div class="cw-kose" aria-hidden="true"></div>';
+    let ust = '<div class="cw-ust" role="row"><div class="cw-lbl">Görev</div>';
+    let izg = '';
+    gunler.forEach((d, k) => {
+      const ds = dss[k], bugun = ds === today, list = byDay[ds] || [];
+      bas += '<button type="button" class="cw-gun' + (bugun ? ' bugun' : '') + '" role="columnheader" data-cwgun="' + ds + '" aria-label="' + escAttr(cwGunAdi(ds) + (bugun ? ', bugün' : '') + ', gün görünümünü aç') + '">' +
+        '<span>' + CAL_DOW[k].toLocaleUpperCase('tr-TR') + '</span> <b>' + d.getDate() + '</b></button>';
+      list.forEach(e => { if (e.ghost || e.sub) return; if (e.i.type === 'task') { gorevSay++; if (e.i.done) bitenSay++; } else notSay++; });
+      const ustL = list.filter(e => e.sub || !e.i.time), izgL = list.filter(e => !e.sub && e.i.time);
+      const hepsi = ustL.filter(e => e.sub || e.i.type === 'task').concat(ustL.filter(e => !e.sub && e.i.type !== 'task')), LIM = 4;
+      ust += '<div class="cw-ust-gun' + (bugun ? ' bugun' : '') + '" data-cwust="' + ds + '" role="gridcell" aria-label="' + escAttr(cwGunAdi(ds) + ', saatsiz ' + hepsi.length + ' öğe') + '">' +
+        hepsi.slice(0, LIM).map(cwUstHTML).join('') +
+        (hepsi.length > LIM ? '<button type="button" class="cw-daha" data-cwgun="' + ds + '">+' + (hepsi.length - LIM) + ' daha</button>' : '') + '</div>';
+      const dersler = ttLessonsOn(activeProject, d, true);
+      dersSay += dersler.filter(l => !l.iptal).length;
+      const bloklar = cdLayout(dersler.map(l => ({ s: tMin(l.s), e: Math.max(tMin(l.e), tMin(l.s) + 20), l: l }))
+        .concat(izgL.map(e => { const s = tMin(e.i.time); return { s: s, e: Math.min(1440, s + Math.max(e.i.dur || 60, 25)), x: e }; }))
+        .sort((a, b) => a.s - b.s || b.e - a.e));
+      bloklar.forEach(b => { if (!(b.l && b.l.iptal)) ilk.push(b.s); });
+      izg += '<div class="cw-sutun' + (bugun ? ' bugun' : '') + '" data-cwcol="' + k + '" data-cwds="' + ds + '">';
+      bloklar.forEach(b => {
+        const w = 100 / b.n, poz = 'top:' + (b.s * CD_PX) + 'px;height:' + Math.max(20, (b.e - b.s) * CD_PX - 2) + 'px;left:calc(' + (b.col * w) + '% + 2px);width:calc(' + w + '% - 4px)';
+        if (b.l) {
+          const l = b.l;
+          izg += '<button type="button" class="cw-ders' + (l.iptal ? ' iptal' : l.deg ? ' degisti' : '') + '" data-cwders="' + escAttr(ds + '|' + l.slot) + '" style="' + poz + ';--c:' + l.c + '" aria-label="' + escAttr(cwDersEtiket(l, ds)) + '">' +
+            '<b>' + esc(l.n) + '</b><span>' + l.s + '–' + l.e + (l.r ? ' · ' + esc(l.r) : '') + '</span>' + (l.iptal ? '<em>bu hafta yok</em>' : l.deg ? '<em>yalnız bu hafta</em>' : '') + '</button>';
+        } else {
+          const e = b.x, i = e.i;
+          izg += '<div class="cw-ev ' + (e.ghost ? 'ghost' : calCls(i) + (isRepeating(i) ? ' tekrar' : '')) + '" data-open="' + i.id + '"' + (e.ghost ? '' : ' data-drag="1"') + ' role="button" tabindex="0" style="' + poz + '" aria-label="' +
+            escAttr(calName(i) + ', ' + cwGunAdi(ds) + ', ' + timeRange(i) + (e.ghost ? ', tekrarlayan' : i.type !== 'task' ? ', not' : i.done ? ', tamamlandı' : isLate(i) ? ', gecikti' : '')) + '">' +
+            (e.ghost ? REP_ICO : i.type === 'task' ? '<input type="checkbox" data-caldone="' + i.id + '"' + (i.done ? ' checked' : '') + ' aria-label="Tamamlandı" tabindex="-1">' : '') +
+            '<span class="cd-ev-t"><b data-cdtime>' + esc(timeRange(i)) + '</b> ' + esc(calName(i)) + (calAll ? ' · ' + esc(pname(i.projectId)) : '') + '</span></div>';
+        }
+      });
+      if (bugun) izg += '<div class="cw-simdi" style="top:' + (nowMin() * CD_PX) + 'px" aria-hidden="true"></div>';
+      izg += '</div>';
+    });
+    let saat = '<div class="cw-saatler" aria-hidden="true">';
+    for (let h = 1; h < 24; h++) saat += '<span style="top:' + (h * CD_HOUR) + 'px">' + pad2(h) + ':00</span>';
+    saat += '</div>';
+    if (!cwImlec || !dss.includes(cwImlec.ds)) {
+      const bu = dss.includes(today);
+      cwImlec = { ds: bu ? today : hafta, min: cwImlec ? cwImlec.min : Math.max(0, Math.min(1410, Math.floor((bu ? nowMin() : 540) / 30) * 30)) };
+    }
+    const ozet = 'Bu hafta ' + dersSay + ' ders · ' + gorevSay + ' görev' + (bitenSay ? ' (' + bitenSay + ' tamamlandı)' : '') + ' · ' + notSay + ' not';
+    g.innerHTML = bas + '</div>' + ust + '</div></div>' +
+      '<div class="cw-scroll"><div class="cw-izgara" data-cwgrid="1" style="height:' + (24 * CD_HOUR) + 'px">' + saat + izg +
+      '<div class="cw-imlec" id="cwImlec" tabindex="0" role="gridcell" style="--k:' + dss.indexOf(cwImlec.ds) + ';top:' + (cwImlec.min * CD_PX) + 'px" aria-label="' + escAttr(cwImlecYazi()) + '" aria-describedby="cwYardim"></div></div></div>' +
+      '<div class="cw-ozet" id="cwOzet">' + esc(ozet) + '</div>' +
+      '<p class="sr-only" id="cwYardim">Ok tuşlarıyla gün ve saat arasında gez, Enter ile o saate ekle, Page Up ve Page Down ile hafta değiştir.</p><div class="sr-only" id="cwCanli" aria-live="polite"></div>';
+    const sc = g.querySelector('.cw-scroll');
+    if (keep != null) sc.scrollTop = keep;
+    else {
+      const at = ilk.length ? Math.min(...ilk) - 30 : dss.includes(today) ? nowMin() - 120 : 7 * 60 + 30;
+      sc.scrollTop = Math.max(0, at * CD_PX);
+      cwScrollHafta = hafta;
+    }
+    if (odakImlec) el('cwImlec').focus({ preventScroll: true });
+    else if (odakSec) { const n = g.querySelector(odakSec); if (n) n.focus({ preventScroll: true }); }
+  }
+
+  /* Klavye imleci */
+  function cwImlecYazi() {
+    if (!cwImlec) return '';
+    const { ds, min } = cwImlec, d = parseDay(ds), son = min + 30, orada = [];
+    ttLessonsOn(activeProject, d).forEach(l => { if (tMin(l.s) < son && tMin(l.e) > min) orada.push(l.n + ' dersi ' + l.s + '–' + l.e); });
+    calItems().filter(i => i.due === ds && i.time).forEach(i => { const s = tMin(i.time), e = s + Math.max(i.dur || 60, 25); if (s < son && e > min) orada.push(calName(i) + ' ' + timeRange(i)); });
+    return cwGunAdi(ds) + ', ' + minT(min) + (orada.length ? ': ' + orada.join('; ') : ', boş');
+  }
+  function cwImlecYerles() {
+    const im = el('cwImlec');
+    if (!im || !cwImlec) return;
+    const g = el('calGrid'), k = [...g.querySelectorAll('[data-cwcol]')].findIndex(c => c.dataset.cwds === cwImlec.ds);
+    if (k < 0) return;
+    im.style.setProperty('--k', k);
+    im.style.top = (cwImlec.min * CD_PX) + 'px';
+    im.setAttribute('aria-label', cwImlecYazi());
+    const sc = g.querySelector('.cw-scroll'), y = cwImlec.min * CD_PX, hh = 30 * CD_PX;
+    if (sc) { if (y < sc.scrollTop) sc.scrollTop = Math.max(0, y - 8); else if (y + hh > sc.scrollTop + sc.clientHeight) sc.scrollTop = y + hh - sc.clientHeight + 8; }
+  }
+  function cwTus(e) {
+    if (!cwAcik() || e.altKey || e.ctrlKey || e.metaKey) return;
+    const t = e.target;
+    if (t.id !== 'cwImlec') {
+      // Görev / not kutuları (role=button): Enter ve Boşluk kartı açar
+      if ((e.key === 'Enter' || e.key === ' ') && t.matches('[data-open][role="button"]')) { e.preventDefault(); openCard(t.dataset.open); }
+      return;
+    }
+    let { ds, min } = cwImlec, gunD = 0;
+    switch (e.key) {
+      case 'ArrowLeft': gunD = -1; break;
+      case 'ArrowRight': gunD = 1; break;
+      case 'ArrowUp': min -= 30; break;
+      case 'ArrowDown': min += 30; break;
+      case 'Home': min = 8 * 60; break;
+      case 'End': min = 18 * 60; break;
+      case 'PageUp': gunD = -7; break;
+      case 'PageDown': gunD = 7; break;
+      case 'Enter': case ' ': e.preventDefault(); cwBalonAc(ds, min, t); return;
+      default: return;
+    }
+    e.preventDefault();
+    min = Math.max(0, Math.min(1410, min));
+    if (gunD) { const d = parseDay(ds); d.setDate(d.getDate() + gunD); ds = dateStr(d); }
+    cwImlec = { ds: ds, min: min };
+    if (!el('calGrid').querySelector('[data-cwcol][data-cwds="' + ds + '"]')) {
+      calSel = ds; const s = parseDay(ds); calMonth = { y: s.getFullYear(), m: s.getMonth() };
+      renderCalendar();
+    } else cwImlecYerles();
+    const c = el('cwCanli'); if (c) c.textContent = cwImlecYazi();
+  }
+
+  /* Tıklama */
+  function cwTik(e) {
+    if (e.target.closest('input')) return;               // onay kutusu: change olayı işler
+    const gun = e.target.closest('[data-cwgun]');
+    if (gun) { calSel = gun.dataset.cwgun; setCalMode('day'); return; }
+    const ders = e.target.closest('[data-cwders]');
+    if (ders) { cwDersAc(ders); return; }
+    const it = e.target.closest('[data-open]');
+    if (it) { openCard(it.dataset.open); return; }
+    const im = e.target.closest('#cwImlec');
+    if (im) { cwBalonAc(cwImlec.ds, cwImlec.min, im); return; }
+    const ust = e.target.closest('[data-cwust]');
+    if (ust) { cwBalonAc(ust.dataset.cwust, null, ust); return; }
+    const kol = e.target.closest('[data-cwcol]');
+    if (kol) {
+      const r = kol.getBoundingClientRect(), m = Math.max(0, Math.min(1410, Math.floor((e.clientY - r.top) / CD_PX / 30) * 30));
+      cwImlec = { ds: kol.dataset.cwds, min: m };
+      cwImlecYerles();
+      cwBalonAc(kol.dataset.cwds, m, el('cwImlec') || kol);
+    }
+  }
+
+  /* Sürükleme (hafta çizelgesi): bloklar ve saatsiz kartlar 15 dakikalık adımlarla başka gün / saate */
+  function cwSurukle(x, y, hit) {
+    const g = el('calGrid'), it = items.find(q => q.id === cdrag.id);
+    g.querySelectorAll('.cd-drop').forEach(n => n.remove());
+    const ust = hit && hit.closest('#calGrid [data-cwust]');
+    if (ust) { ust.classList.add('drop'); cdrag.drop = { day: ust.dataset.cwust, allDay: true }; return; }
+    if (cdrag.subId) return;                                  // alt görevin saati olmaz
+    const vr = cdrag.scroller ? cdrag.scroller.getBoundingClientRect() : null;
+    if (!vr || y < vr.top || y > vr.bottom) return;
+    const kol = [...g.querySelectorAll('[data-cwcol]')].find(c => { const r = c.getBoundingClientRect(); return x >= r.left && x < r.right; });
+    if (!kol) return;
+    const r = kol.getBoundingClientRect();
+    let m = cdrag.kind === 'wev' ? Math.round((y - cdrag.grabOff - r.top) / CD_PX / 15) * 15 : Math.floor((y - r.top) / CD_PX / 15) * 15;
+    m = Math.max(0, Math.min(1440 - 15, m));
+    cdrag.min = m; cdrag.drop = { day: kol.dataset.cwds, min: m };
+    const ind = document.createElement('div');
+    ind.className = 'cd-drop';
+    ind.style.top = (m * CD_PX) + 'px';
+    ind.textContent = minT(m) + (it && it.dur ? '–' + minT(Math.min(1439, m + it.dur)) : '');
+    kol.appendChild(ind);
+  }
+  async function cwSurukleBitir(it, subId, drop) {
+    if (subId) {
+      const s = (it.subs || []).find(x => x.id === subId);
+      if (s && drop.allDay && drop.day !== s.due) await calApplyMove(it, s, { due: drop.day }); else renderCalendar();
+      return;
+    }
+    const saat = drop.allDay ? null : minT(drop.min);
+    if (drop.day === it.due && (saat || null) === (it.time || null)) { renderCalendar(); return; }
+    await cwTasi(it, drop.day, saat);
+  }
+  async function cwTasi(it, due, saat) {
+    const snap = { due: it.due, time: it.time, dur: it.dur, repeatDay: it.repeatDay };
+    it.due = due;
+    if (it.repeat) it.repeatDay = parseDay(due).getDate();
+    if (saat) it.time = saat; else { delete it.time; delete it.dur; }
+    await saveItem(it);
+    renderProjects(); renderMain(); renderBoard();
+    showSnack('“' + calName(it) + '” → ' + fmtDay(due) + (saat ? ' ' + timeRange(it) : ' (saatsiz)'), async () => {
+      const cur = items.find(x => x.id === it.id);
+      if (!cur) return;
+      cur.due = snap.due;
+      ['time', 'dur', 'repeatDay'].forEach(k => { if (snap[k] === undefined) delete cur[k]; else cur[k] = snap[k]; });
+      await saveItem(cur);
+      renderProjects(); renderMain(); renderBoard();
+    });
+  }
+
+  /* Hızlı ekle balonu */
+  function cwImlecRect() {   // imlecin yeri sütundan hesaplanır (hareket azaltmada geçiş, ölçümü bir an eski yerde bırakabilir)
+    const kol = cwImlec && el('calGrid').querySelector('[data-cwcol][data-cwds="' + cwImlec.ds + '"]');
+    if (!kol) return null;
+    const r = kol.getBoundingClientRect(), top = r.top + cwImlec.min * CD_PX;
+    return { left: r.left, right: r.right, top: top, bottom: top + 30 * CD_PX };
+  }
+  function cwKonumla(p, kaynak) {
+    const r = kaynak.getBoundingClientRect ? kaynak.getBoundingClientRect() : kaynak, bw = p.offsetWidth || 300, bh = p.offsetHeight || 260;
+    let left = r.right + 8, top = r.top;
+    if (left + bw > innerWidth - 8) left = r.left - bw - 8;
+    if (left < 8) { left = Math.max(8, Math.min(innerWidth - bw - 8, r.left)); top = r.bottom + 6; }
+    top = Math.max(8, Math.min(innerHeight - bh - 8, top));
+    p.style.left = Math.round(left) + 'px';
+    p.style.top = Math.round(top) + 'px';
+  }
+  function cwBalonAc(ds, min, kaynak) {
+    cwDersKapat(false); cwSinavKapat(false);
+    cwBalonYer = { ds: ds, min: min, tur: 'task', donus: kaynak && kaynak.id === 'cwImlec' ? 'imlec' : (kaynak && kaynak.dataset && kaynak.dataset.cwust) || null };
+    el('cwAd').value = '';
+    el('cwAd').removeAttribute('aria-invalid');
+    el('cwBas').value = min == null ? '' : minT(min);
+    el('cwBit').value = min == null ? '' : minT(Math.min(1439, min + 60));
+    el('cwDerslik').value = '';
+    const ps = projects.filter(p => !p.hidden || p.id === activeProject);
+    el('cwProje').innerHTML = ps.map(p => '<option value="' + escAttr(p.id) + '"' + (p.id === activeProject ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('');
+    cwTurSec('task');
+    const b = el('cwBalon');
+    b.hidden = false;
+    cwKonumla(b, (kaynak && kaynak.id === 'cwImlec' && cwImlecRect()) || kaynak || el('calGrid'));
+    el('cwAd').focus();
+  }
+  function cwTurSec(tur) {
+    if (!cwBalonYer) return;
+    cwBalonYer.tur = tur;
+    document.querySelectorAll('#cwBalon [data-cwtur]').forEach(x => x.setAttribute('aria-pressed', x.dataset.cwtur === tur));
+    el('cwAd').placeholder = tur === 'ders' ? 'Dersin adı' : tur === 'note' ? 'Notun başlığı' : 'Görevin adı';
+    el('cwDerslikSatir').hidden = el('cwDersNot').hidden = tur !== 'ders';
+    el('cwProjeSatir').hidden = tur === 'ders' || !calAll;
+    if (tur === 'ders' && !TIME_RE.test(el('cwBas').value)) { el('cwBas').value = '09:00'; el('cwBit').value = '10:00'; }
+    cwZamanYaz();
+  }
+  function cwZamanYaz() {
+    const y = cwBalonYer;
+    if (!y) return;
+    const d = parseDay(y.ds), bas = el('cwBas').value, bit = el('cwBit').value;
+    el('cwZaman').textContent = (y.tur === 'ders' ? 'Her ' + CW_GUN[(d.getDay() + 6) % 7] : d.toLocaleDateString('tr-TR', { weekday: 'short', day: 'numeric', month: 'short' })) +
+      (TIME_RE.test(bas) ? ' · ' + bas + (TIME_RE.test(bit) && tMin(bit) > tMin(bas) ? '–' + bit : '') : ' · saatsiz');
+  }
+  function cwBalonKapat(don) {
+    const b = el('cwBalon');
+    if (!b || b.hidden) return false;
+    b.hidden = true;
+    const y = cwBalonYer; cwBalonYer = null;
+    if (don !== false && y) {
+      const n = y.donus === 'imlec' ? el('cwImlec') : y.donus ? el('calGrid').querySelector('[data-cwust="' + y.donus + '"]') : el('cwImlec');
+      if (n) { if (!n.hasAttribute('tabindex') && n.id !== 'cwImlec') n.setAttribute('tabindex', '-1'); n.focus({ preventScroll: true }); }
+    }
+    return true;
+  }
+  async function cwEkle(daha) {
+    const y = cwBalonYer;
+    if (!y) return;
+    const ad = el('cwAd').value.replace(/\s+/g, ' ').trim();
+    if (!ad) { el('cwAd').setAttribute('aria-invalid', 'true'); el('cwAd').focus(); showSnack(y.tur === 'ders' ? 'Dersin adını yaz.' : 'Önce bir ad yaz.', null, null, 'bilgi'); return; }
+    const bas = TIME_RE.test(el('cwBas').value) ? el('cwBas').value : null;
+    let bit = TIME_RE.test(el('cwBit').value) ? el('cwBit').value : null;
+    if (bas && bit && tMin(bit) <= tMin(bas)) bit = null;
+    if (y.tur === 'ders') {
+      const b2 = bas || '09:00';
+      await cwDersEkle(ad, y.ds, b2, bit || minT(Math.min(1439, tMin(b2) + 60)), el('cwDerslik').value, daha);
+      return;
+    }
+    const sec = el('cwProje').value, pid = calAll && projects.some(p => p.id === sec) ? sec : activeProject;
+    const cols = projectColumns(pid), colId = cols.length ? cols[0].id : null, inCol = items.filter(x => x.columnId === colId);
+    const it = { id: uid(), projectId: pid, columnId: colId, order: (inCol.length ? Math.max(...inCol.map(x => x.order ?? x.created)) : 0) + 10,
+      type: y.tur === 'note' ? 'note' : 'task', title: ad.slice(0, 300), body: '', tags: [], cover: null, due: y.ds, done: false, pinned: false, created: Date.now() };
+    if (bas) { it.time = bas; if (bit) it.dur = tMin(bit) - tMin(bas); }
+    items.push(it);
+    await saveItem(it);
+    cwBalonKapat(!daha);
+    renderProjects(); renderMain(); renderBoard();
+    showSnack('“' + it.title + '” eklendi · ' + fmtDay(it.due) + (bas ? ' ' + timeRange(it) : ''), async () => {
+      if (items.some(x => x.id === it.id)) { await deleteItemStore(it.id); items = items.filter(x => x.id !== it.id); renderProjects(); renderMain(); renderBoard(); }
+    });
+    if (daha) openCard(it.id);
+  }
+  async function cwDersEkle(ad, ds, bas, bit, derslik, daha) {
+    const pid = activeProject, p = projects.find(x => x.id === pid);
+    if (!p) return;
+    const eski = p.tt ? JSON.parse(JSON.stringify(p.tt)) : null;
+    const tt = ttGet(pid) || { days: 5, slots: [], cells: {} };
+    const gun = (parseDay(ds).getDay() + 6) % 7;
+    if (gun >= tt.days) tt.days = gun >= 6 ? 7 : 6;
+    let k = tt.slots.findIndex(s => s.s === bas && s.e === bit);
+    if (k < 0) {
+      if (tt.slots.length >= 16) { showSnack('Ders programında en çok 16 saat dilimi olabilir.', null, null, 'hata'); return; }
+      tt.slots.push({ s: bas, e: bit });
+      ttSortSlots(tt);
+      k = tt.slots.findIndex(s => s.s === bas && s.e === bit);
+    }
+    const key = gun + '-' + k;
+    if (tt.cells[key]) { showSnack('O saatte zaten “' + tt.cells[key].n + '” dersi var.', null, null, 'hata'); return; }
+    const ayni = Object.values(tt.cells).find(c => flFold(c.n) === flFold(ad));
+    const oda = String(derslik || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    tt.cells[key] = { n: ad.slice(0, 40), r: oda || (ayni ? ayni.r : ''), c: ayni ? ayni.c : ttColorFor(tt, ad) };
+    await ttSave(pid, tt);
+    cwBalonKapat(!daha);
+    renderCalendar();
+    showSnack('“' + ad.slice(0, 40) + '” dersi her ' + CW_GUN[gun] + ' ' + bas + '–' + bit + ' eklendi.', async () => {
+      const q = projects.find(x => x.id === pid);
+      if (!q) return;
+      if (eski) q.tt = eski; else delete q.tt;
+      await saveProject(q);
+      renderCalendar();
+    });
+    if (daha) setCalMode('tt');
+  }
+
+  /* Ders balonu: ödev, yalnız bu hafta saat / iptal, eski haline getir */
+  function cwDersAc(btn) {
+    const [ds, slot] = btn.dataset.cwders.split('|');
+    const l = ttLessonsOn(activeProject, parseDay(ds), true).find(x => x.slot === slot);
+    if (!l) return;
+    cwBalonKapat(false); cwSinavKapat(false);
+    cwDersYer = { ds: ds, slot: slot, l: l, btn: btn.dataset.cwders };
+    el('cwDersBas').textContent = l.n;
+    el('cwDersAlt').textContent = cwGunAdi(ds) + ' · ' + l.s + '–' + l.e + (l.r ? ' · ' + l.r : '') + (l.iptal ? ' · bu hafta yok' : l.deg ? ' · yalnız bu hafta değişti' : '');
+    const E = n => el('cwDersEylem').querySelector('[data-cwde="' + n + '"]');
+    E('odev').hidden = E('saat').hidden = E('iptal').hidden = !!l.iptal;
+    E('geri').hidden = !(l.iptal || l.deg);
+    el('cwDersForm').hidden = true;
+    el('cwDersEylem').hidden = false;
+    const p = el('cwDersPop');
+    p.hidden = false;
+    cwKonumla(p, btn);
+    const ilkD = [...el('cwDersEylem').querySelectorAll('button')].find(b => !b.hidden);
+    if (ilkD) ilkD.focus();
+  }
+  function cwDersKapat(don) {
+    const p = el('cwDersPop');
+    if (!p || p.hidden) return false;
+    p.hidden = true;
+    const y = cwDersYer; cwDersYer = null;
+    if (don !== false && y) { const n = el('calGrid').querySelector('[data-cwders="' + CSS.escape(y.btn) + '"]'); if (n) n.focus({ preventScroll: true }); }
+    return true;
+  }
+  async function cwDersEylemi(ne) {
+    const y = cwDersYer;
+    if (!y) return;
+    if (ne === 'odev') { cwDersKapat(false); ttAddHomework(y.l.n, y.ds); return; }
+    if (ne === 'prog') { cwDersKapat(false); setCalMode('tt'); return; }
+    if (ne === 'saat') {
+      el('cwDersEylem').hidden = true; el('cwDersForm').hidden = false;
+      el('cwDBas').value = y.l.s; el('cwDBit').value = y.l.e; el('cwDDerslik').value = y.l.r || '';
+      el('cwDBas').focus();
+      return;
+    }
+    if (ne === 'iptal') { await cwIstisna(y.ds, y.slot, { x: 1 }, '“' + y.l.n + '” bu hafta yok (' + fmtDay(y.ds) + ').'); return; }
+    if (ne === 'geri') await cwIstisna(y.ds, y.slot, null, '“' + y.l.n + '” bu hafta da her haftaki gibi.');
+  }
+  async function cwIstisna(ds, slot, deger, mesaj) {
+    const pid = activeProject, p = projects.find(x => x.id === pid), tt = ttGet(pid);
+    if (!p || !tt) return;
+    const eski = p.tt ? JSON.parse(JSON.stringify(p.tt)) : null;
+    const ex = tt.ex || {}, gun = Object.assign({}, ex[ds]);
+    if (deger) gun[slot] = deger; else delete gun[slot];
+    if (Object.keys(gun).length) ex[ds] = gun; else delete ex[ds];
+    tt.ex = ex;
+    const btn = cwDersYer ? cwDersYer.btn : null;
+    cwDersKapat(false);
+    await ttSave(pid, tt);
+    renderCalendar();
+    if (btn) { const n = el('calGrid').querySelector('[data-cwders="' + CSS.escape(btn) + '"]'); if (n) n.focus({ preventScroll: true }); }
+    showSnack(mesaj, async () => {
+      const q = projects.find(x => x.id === pid);
+      if (!q) return;
+      if (eski) q.tt = eski; else delete q.tt;
+      await saveProject(q);
+      renderCalendar();
+    });
+  }
+
+  /* Sınav geri sayımı: en yakın (60 gün içindeki) tamamlanmamış sınav görevi; konu listesi = alt görevler */
+  function cwSinavBul() {
+    return items.filter(i => i.type === 'task' && !i.done && i.due && !isRepeating(i) && (calAll || i.projectId === activeProject) && dayDiff(i.due) >= 0 && dayDiff(i.due) <= 60 &&
+      CW_SINAV_RE.test(calName(i) + ' ' + (i.tags || []).join(' ')))
+      .sort((a, b) => a.due.localeCompare(b.due) || (a.time || '99').localeCompare(b.time || '99') || a.created - b.created)[0] || null;
+  }
+  function cwSinavCiz() {
+    const b = el('calSinav');
+    if (!b) return;
+    const s = cwSinavBul();
+    b.hidden = !s;
+    if (!s) { cwSinavKapat(false); return; }
+    const n = dayDiff(s.due), kalan = n === 0 ? 'bugün' : n === 1 ? 'yarın' : n + ' gün';
+    b.dataset.id = s.id;
+    b.innerHTML = '<span class="cw-sinav-ad">' + esc(calName(s)) + ':</span> <b>' + kalan + '</b>';
+    b.setAttribute('aria-label', 'Sıradaki sınav: ' + calName(s) + ', ' + (n === 0 ? 'bugün' : n === 1 ? 'yarın' : n + ' gün sonra') + '. Konu listesini aç.');
+    b.classList.toggle('yakin', n <= 3);
+    b.setAttribute('aria-expanded', String(!el('cwSinavPop').hidden));
+    if (!el('cwSinavPop').hidden) cwSinavIcerik();
+  }
+  function cwSinavIcerik() {
+    const s = items.find(i => i.id === el('calSinav').dataset.id);
+    if (!s) { cwSinavKapat(false); return false; }
+    const subs = s.subs || [], biten = subs.filter(x => x.d).length, yuzde = subs.length ? Math.round(biten * 100 / subs.length) : 0, n = dayDiff(s.due);
+    el('cwSinavBas').textContent = calName(s);
+    el('cwSinavAlt').textContent = fmtLongDay(s.due) + (s.time ? ' · ' + timeRange(s) : '') + ' · ' + (n === 0 ? 'bugün' : n === 1 ? 'yarın' : n + ' gün kaldı');
+    el('cwHazirlik').innerHTML = subs.length
+      ? '<div class="cw-bar" role="progressbar" aria-label="Hazırlık" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + yuzde + '"><i style="width:' + yuzde + '%"></i></div><span>Hazırlık %' + yuzde + ' · ' + biten + '/' + subs.length + ' konu</span>'
+      : '<span>Konu listesi yok. Kartı açıp konuları alt görev olarak ekle; burada işaretleyip hazırlığını izlersin.</span>';
+    el('cwKonular').innerHTML = subs.map(x => '<li><label><input type="checkbox" data-cwkonu="' + s.id + ':' + x.id + '"' + (x.d ? ' checked' : '') + '><span>' + esc(x.t) + '</span></label></li>').join('');
+    return true;
+  }
+  function cwSinavAc() {
+    const p = el('cwSinavPop');
+    if (!p.hidden) { cwSinavKapat(); return; }
+    cwBalonKapat(false); cwDersKapat(false);
+    if (!cwSinavIcerik()) return;
+    p.hidden = false;
+    el('calSinav').setAttribute('aria-expanded', 'true');
+    const r = el('calSinav').getBoundingClientRect(), bw = p.offsetWidth || 300;
+    p.style.left = Math.round(Math.max(8, Math.min(innerWidth - bw - 8, r.left))) + 'px';
+    p.style.top = Math.round(r.bottom + 6) + 'px';
+    const f = p.querySelector('input, button');
+    if (f) f.focus();
+  }
+  function cwSinavKapat(don) {
+    const p = el('cwSinavPop');
+    if (!p || p.hidden) return false;
+    p.hidden = true;
+    const b = el('calSinav');
+    if (b) { b.setAttribute('aria-expanded', 'false'); if (don !== false && !b.hidden) b.focus(); }
+    return true;
+  }
+
+  (function cwBagla() {
+    if (!el('cwBalon')) return;
+    el('calGrid').addEventListener('keydown', cwTus);
+    document.querySelectorAll('#cwBalon [data-cwtur]').forEach(b => b.addEventListener('click', () => { cwTurSec(b.dataset.cwtur); el('cwAd').focus(); }));
+    el('cwForm').addEventListener('submit', e => { e.preventDefault(); cwEkle(false); });
+    el('cwDaha').addEventListener('click', () => cwEkle(true));
+    ['cwBas', 'cwBit'].forEach(id => el(id).addEventListener('input', cwZamanYaz));
+    el('cwBas').addEventListener('change', () => {   // başlangıç değişince süre korunur
+      const b = el('cwBas').value, e = el('cwBit').value;
+      if (TIME_RE.test(b) && (!TIME_RE.test(e) || tMin(e) <= tMin(b))) el('cwBit').value = minT(Math.min(1439, tMin(b) + 60));
+      cwZamanYaz();
+    });
+    el('cwAd').addEventListener('input', () => el('cwAd').removeAttribute('aria-invalid'));
+    el('cwDersEylem').addEventListener('click', e => { const b = e.target.closest('[data-cwde]'); if (b) cwDersEylemi(b.dataset.cwde); });
+    el('cwDersForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const y = cwDersYer;
+      if (!y) return;
+      const b = el('cwDBas').value, s = el('cwDBit').value;
+      if (!TIME_RE.test(b) || !TIME_RE.test(s) || tMin(s) <= tMin(b)) { showSnack('Bitiş, başlangıçtan sonra olmalı.', null, null, 'hata'); el('cwDBit').focus(); return; }
+      const tt = ttGet(activeProject), slot = tt && tt.slots.find(x => x.s === y.slot), cell = tt && tt.cells[(parseDay(y.ds).getDay() + 6) % 7 + '-' + tt.slots.indexOf(slot)];
+      const oda = el('cwDDerslik').value.replace(/\s+/g, ' ').trim().slice(0, 40);
+      const ayni = slot && cell && slot.s === b && slot.e === s && (cell.r || '') === oda;
+      await cwIstisna(y.ds, y.slot, ayni ? null : { s: b, e: s, r: oda }, ayni ? '“' + y.l.n + '” bu hafta da her haftaki gibi.' : '“' + y.l.n + '” yalnız bu hafta ' + b + '–' + s + '.');
+    });
+    el('cwDVazgec').addEventListener('click', () => { el('cwDersForm').hidden = true; el('cwDersEylem').hidden = false; const f = [...el('cwDersEylem').querySelectorAll('button')].find(b => !b.hidden); if (f) f.focus(); });
+    el('calSinav').addEventListener('click', cwSinavAc);
+    el('cwKonular').addEventListener('change', async e => {
+      const c = e.target.closest('[data-cwkonu]');
+      if (!c) return;
+      const [a, b] = c.dataset.cwkonu.split(':');
+      await toggleSub(a, b);
+      cwSinavIcerik();
+      const n = el('cwKonular').querySelector('[data-cwkonu="' + a + ':' + b + '"]'); if (n) n.focus();
+    });
+    el('cwSinavKart').addEventListener('click', () => { const id = el('calSinav').dataset.id; cwSinavKapat(false); if (id) openCard(id); });
+    // Esc: açık balonu kapatır (kart penceresi açıkken ona dokunmaz)
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape' || document.querySelector('.modal-overlay.open')) return;
+      if (cwBalonKapat() || cwDersKapat() || cwSinavKapat()) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+    // Dışarı dokununca kapanır
+    document.addEventListener('pointerdown', e => {
+      const t = e.target;
+      if (!el('cwBalon').hidden && !t.closest('#cwBalon') && !t.closest('#calGrid [data-cwcol], #calGrid [data-cwust], #cwImlec')) cwBalonKapat(false);
+      if (!el('cwDersPop').hidden && !t.closest('#cwDersPop') && !t.closest('[data-cwders]')) cwDersKapat(false);
+      if (!el('cwSinavPop').hidden && !t.closest('#cwSinavPop') && !t.closest('#calSinav')) cwSinavKapat(false);
+    }, true);
+    // Bilgisayar ↔ telefon genişliği değişince hafta görünümü yeniden çizilir
+    try { matchMedia('(max-width: 760px)').addEventListener('change', () => { if (currentView === 'calendar' && calMode === 'week') { cwBalonKapat(false); cwDersKapat(false); renderCalendar(); } }); } catch (e) {}
+  })();
   /* ===== 2. aşama, ilk parça: Liste hızlı kazanımlar =====
      Süzgeç hapları (sayılı; ▲ Yüksek ve en çok kullanılan etiketler), toplu işlemde Geri al, örnekli boş proje kartı,
      geri alınamayan ya da çok şey silen işlemlerde kırmızı onay penceresi (odak Vazgeç'te; Esc ve dışarı tıklama vazgeçer). */
@@ -29318,6 +30011,12 @@ service cloud.firestore {
      paletinde ("Yenilikler") ve telefonda ⋯ menüsünde durur. İlk kez açan biri (cihazda bu sitenin kaydı yok) görmez,
      onun yerine karşılama kartını görür. Yeni sürüm çıkınca listenin en üstüne bir kayıt eklenir. */
   const YENILIKLER = [
+    { id: '2026-12-11-takvim', tarih: '11 Aralık 2026 · Takvim', maddeler: [
+      ['yeni', 'Hafta çizelgesi', 'Bilgisayarda Hafta artık saat saat: dersler, görevler ve notlar ayrı görünür; şimdiki saat kırmızı çizgi.'],
+      ['yeni', 'Hızlı ekle', 'Boş saate dokun: küçük balondan Görev, Ders ya da Not; Enter ekler.'],
+      ['yeni', 'Sınav geri sayımı', 'Üst çubukta en yakın sınav; dokununca konu listesi ve hazırlık yüzdesi.'],
+      ['iyi', 'Sürükle ve tek hafta', 'Bloklar 15 dakikalık adımlarla taşınır; bir dersin yalnız bu haftası değiştirilir ya da iptal edilir.']
+    ] },
     { id: '2026-12-11-not-editoru', tarih: '11 Aralık 2026 · Not editörü', maddeler: [
       ['yeni', 'Bağlantılar', 'Olmayan not kırmızı görünür, dokununca oluşur; akış şemalarına da [[bağlantı]] verilir. Pencerede bu nota gelenler (cümlesiyle) ve bu nottan gidenler.'],
       ['yeni', 'Kod bloğu', '```python gibi yazınca dil etiketi; Kopyala ve Akışa çevir düğmeleri.'],
