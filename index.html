@@ -2050,6 +2050,62 @@
     .ak-yeni, .ak-ksil { width: 44px; height: 44px; }
     .ak-ac, .ak-kural-ekle { min-height: 44px; }
   }
+  /* 2. aşama, dördüncü parça: not editörü */
+  .md a.wl.wl-yok, a.wl.wl-yok { color: var(--danger); border-bottom-style: dotted; }
+  .md-kod { margin: 0.45rem 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--paper-2); overflow: hidden; }
+  .md .md-kod pre, .md-kod pre { margin: 0; border: 0; border-radius: 0; }
+  .md-kod-ust { display: flex; align-items: center; gap: 0.5rem; min-height: 32px; padding: 0.2rem 0.35rem 0.2rem 0.75rem; border-bottom: 1px solid var(--line); font-size: 0.75rem; color: var(--muted); }
+  .md-kod-dil { font-weight: 640; }
+  .md-kod-araclar { margin-left: auto; display: flex; gap: 0.25rem; }
+  .md-kod-btn { min-height: 28px; padding: 0 0.6rem; border: 1px solid var(--line-2); border-radius: 6px; background: var(--paper); color: var(--ink); font: inherit; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+  .md-kod-btn:hover { border-color: var(--accent); }
+  .md-kod-btn.ok { border-color: var(--accent); color: var(--accent); }
+  .formul { display: inline-block; max-width: 100%; padding: 0 0.15em; border-radius: 4px; cursor: pointer; font-family: 'Cambria Math', 'STIX Two Math', 'Latin Modern Math', 'Times New Roman', serif; font-size: 1.08em; line-height: 1.25; vertical-align: middle; color: var(--ink); white-space: nowrap; }
+  .formul:hover, .formul:focus-visible { background: var(--accent-soft); }
+  .formul i { font-style: italic; }
+  .formul.kaynak { font-family: inherit; font-size: inherit; white-space: normal; }
+  .formul-satir { margin: 0.6rem 0; text-align: center; overflow-x: auto; }
+  .formul-blok { font-size: 1.22em; }
+  .fm-op { padding: 0 0.18em; }
+  .formul sup .fm-op, .formul sub .fm-op { padding: 0 0.04em; }
+  .formul sup, .formul sub { font-size: 0.72em; }
+  .fm-dik { font-style: normal; }
+  .fm-islec { padding-right: 0.15em; }
+  .fm-buyuk { font-size: 1.35em; vertical-align: -0.12em; padding: 0 0.1em; }
+  .fm-kesir { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 0.12em; font-size: 0.9em; }
+  .fm-pay { padding: 0 0.15em 0.05em; border-bottom: 1px solid currentColor; line-height: 1.15; }
+  .fm-payda { padding: 0.05em 0.15em 0; line-height: 1.15; }
+  .fm-kok { display: inline-flex; align-items: stretch; }
+  .fm-kok-ic { border-top: 1px solid currentColor; padding: 0 0.1em; }
+  .fm-kok-n { font-size: 0.6em; margin-right: -0.4em; vertical-align: 0.9em; }
+  .fm-ust { border-top: 1px solid currentColor; }
+  .fm-vec, .fm-sapka { position: relative; display: inline-block; padding-top: 0.2em; }
+  .fm-vec::before, .fm-sapka::before { position: absolute; top: -0.5em; left: 0; right: 0; text-align: center; font-size: 0.7em; font-style: normal; }
+  .fm-vec::before { content: '→'; }
+  .fm-sapka::before { content: '^'; }
+  .fm-bilinmez { color: var(--danger); font-family: var(--font-mono); font-size: 0.8em; }
+  .fm-kaynak { font-size: 0.85em; }
+  .backlinks .bl-gelen { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; width: 100%; border-radius: var(--r); text-align: left; padding: 0.45rem 0.7rem; }
+  .bl-ad small { font-weight: 400; color: var(--muted); }
+  .bl-cumle { font-size: 0.8rem; font-weight: 400; color: var(--ink-2); line-height: 1.45; overflow-wrap: anywhere; }
+  .bl-cumle mark { background: var(--hl); color: var(--hl-ink); border-radius: 2px; padding: 0 2px; }
+  .bl-giden { display: flex; flex-wrap: wrap; gap: 0.35rem; width: 100%; }
+  .backlinks .bl.bl-yok { color: var(--danger); border-style: dashed; }
+  .backlinks .bl small { font-weight: 400; color: var(--muted); }
+  .wl-suggest:has(.sel) button:first-child:not(.sel) { background: transparent; }
+  .wl-suggest button.sel { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+  .wl-suggest .wl-tur { display: inline-block; min-width: 3.4em; margin-right: 0.4rem; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; color: var(--muted); }
+  .wl-suggest .wl-yeni { color: var(--accent); font-weight: 600; }
+  @media (pointer: coarse) { .md-kod-btn { min-height: 44px; padding: 0 0.85rem; } .md-kod-ust { min-height: 52px; } }
+  .odak-alt { margin-top: 0.6rem; font-size: 0.8rem; color: var(--muted); text-align: right; }
+  .md-odak-btn[aria-pressed="true"] { background: var(--accent-soft) !important; }
+  #cardModal.odak { background: var(--bg); padding: 0; align-items: stretch; }
+  #cardModal.odak .modal { max-width: 820px; min-height: 100%; margin: 0 auto; border: 0; border-radius: 0; box-shadow: none; animation: none; }
+  #cardModal.odak .modal-cover, #cardModal.odak .modal-check { display: none !important; }
+  #cardModal.odak .modal-body > *:not(.md-label):not(#modalDesc):not(#modalPreview):not(#wlSuggest):not(#odakAlt) { display: none !important; }
+  #cardModal.odak .md-label > span:first-child { visibility: hidden; }
+  #cardModal.odak .modal-title-input { font-size: 1.55rem; }
+  #cardModal.odak #modalDesc, #cardModal.odak #modalPreview { min-height: 62vh; font-size: 1.05rem; line-height: 1.75; }
 
   /* ---- Uygulama olarak yükle penceresi ---- */
   .install-steps { display: grid; gap: 0.6rem; }
@@ -4143,13 +4199,17 @@
           <button type="button" data-md="ul" title="Madde (- )">&bull;</button>
           <button type="button" data-md="check" title="Yapılacak maddesi (- [ ] )">&#9744;</button>
           <button type="button" data-md="code" title="Kod (`metin`)">&lt;/&gt;</button>
+          <button type="button" data-md="bag" title="Not bağlantısı ([[ ]]): yazınca notlar ve akış şemaları önerilir">[[&#8202;]]</button>
+          <button type="button" data-md="formul" title="Formül ($$ $$) · Ctrl+M" aria-label="Formül">&sum;</button>
           <button type="button" class="md-mic" title="Sesle yaz (dikte): konuş, söylediklerin yazılsın" aria-label="Sesle yaz" aria-pressed="false" hidden><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.75" y="1.75" width="4.5" height="8" rx="2.25"/><path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.25"/></svg></button>
           <button type="button" class="md-preview-btn" id="modalPreviewBtn" title="Önizleme ile düzenleme arasında geç">Önizle</button>
+          <button type="button" class="md-preview-btn md-odak-btn" id="modalOdakBtn" aria-pressed="false" title="Odak modu (F11): yalnız başlık ve metin">Odak</button>
         </span>
       </div>
       <textarea class="modal-desc" id="modalDesc" placeholder="Daha ayrıntılı bir açıklama ekle... Markdown: **kalın**, -&#8288;&nbsp;madde, -&#8288;&nbsp;[&nbsp;]&nbsp;yapılacak, [[başka not]]"></textarea>
       <div class="wl-suggest" id="wlSuggest" hidden></div>
       <div class="modal-desc md md-preview" id="modalPreview" style="display:none"></div>
+      <div class="odak-alt" id="odakAlt" role="status" hidden></div>
 
       <div class="modal-section-label">Etiketler (virgülle ayır)</div>
       <input class="modal-tags-input" id="modalTags" placeholder="tasarım, acil">
@@ -6379,15 +6439,15 @@
     return s.split(/(`[^`]+`)/g).map(p => {
       if (/^`[^`]+`$/.test(p)) return '<code>' + p.slice(1, -1) + '</code>';
       const toks = [], tok = h => '' + (toks.push(h) - 1) + '';
-      p = p.replace(/[]/g, '').replace(/\[\[([^\[\]\n]{1,120})\]\]|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(^|[\s(])(https?:\/\/[^\s<]*[^\s<.,;:!?)])/g,
-        (m, wl, t, u, pre, bu) => wl ? tok('<a class="wl" href="#" data-wl="' + mdAttr(wl) + '" title="Nota git">' + wl + '</a>')
+      p = p.replace(/[]/g, '').replace(/\$\$([^$\n]{1,400}?)\$\$/g, (m, f) => tok(formulKutu(fmCoz(f), false))).replace(/\[\[([^\[\]\n]{1,120})\]\]|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(^|[\s(])(https?:\/\/[^\s<]*[^\s<.,;:!?)])/g,
+        (m, wl, t, u, pre, bu) => wl ? tok(wlBag(wl))
           : t ? tok('<a href="' + mdAttr(u) + MD_LINK_ATTR + mdEmph(t) + '</a>')
           : pre + tok('<a href="' + mdAttr(bu) + MD_LINK_ATTR + bu + '</a>'));
       return mdEmph(p).replace(/(\d+)/g, (m, k) => toks[+k] || '');
     }).join('');
   }
   /* checkable: onay kutuları tıklanabilsin mi (data-mdline = içerikteki satır numarası) */
-  function mdToHTML(text, checkable) {
+  function mdToHTML(text, checkable, araclar) {
     const lines = String(text || '').replace(/\r/g, '').split('\n');
     let out = '', list = null, para = [], quote = [];
     const flushPara = () => { if (para.length) { out += '<p>' + para.map(mdInline).join('<br>') + '</p>'; para = []; } };
@@ -6400,11 +6460,19 @@
       let m;
       if (/^\s*```/.test(raw)) {
         flushAll();
-        const buf = [];
+        const buf = [], dil = (raw.match(/^\s*```\s*([\w+#.-]{0,20})/) || [])[1] || '';
         for (i++; i < lines.length && !/^\s*```/.test(lines[i]); i++) buf.push(esc(lines[i]));
-        out += '<pre><code>' + buf.join('\n') + '</code></pre>';
+        out += kodBlokHTML(dil, buf, araclar);
         continue;
       }
+      if (/^\s*\$\$\s*$/.test(raw)) {   // çok satırlı formül: $$ … $$
+        flushAll();
+        const fb = [];
+        for (i++; i < lines.length && !/^\s*\$\$\s*$/.test(lines[i]); i++) fb.push(lines[i]);
+        out += '<div class="formul-satir">' + formulKutu(fb.join(' '), true) + '</div>';
+        continue;
+      }
+      if ((m = raw.match(/^\s*\$\$([^$]{1,400})\$\$\s*$/))) { flushAll(); out += '<div class="formul-satir">' + formulKutu(m[1], true) + '</div>'; continue; }
       if (!raw.trim()) { flushAll(); continue; }
       if ((m = raw.match(/^\s*[-*+]\s+\[([ xX])\]\s*(.*)$/))) {
         flushPara(); flushQuote(); openList('ul', 'md-checks');
@@ -6464,6 +6532,8 @@
     if (kind === 'bold') wrap('**', '**', 'kalın');
     else if (kind === 'italic') wrap('*', '*', 'italik');
     else if (kind === 'code') wrap('`', '`', 'kod');
+    else if (kind === 'formul') wrap('$$', '$$', '\\frac{a}{b}');
+    else if (kind === 'bag') wrap('[[', ']]', '');
     else {
       const prefix = { h: '# ', ul: '- ', check: '- [ ] ' }[kind];
       const ls = v.lastIndexOf('\n', a - 1) + 1;           // seçimin ilk satırının başı
@@ -7909,6 +7979,7 @@
 
   /* Detay penceresini açar ve o kartın değerleriyle doldurur. */
   function openCard(id) {
+    try { odakKapat(); } catch (e) {}
     const i = items.find(x => x.id === id);
     if (!i) return;
     // Kart paneli açıkken başka karta geçiliyorsa önce açık olan kaydedilir (yoksa değişiklikleri kaybolurdu)
@@ -7966,7 +8037,7 @@
     el('modalPreview').style.display = on ? '' : 'none';
     el('modalPreviewBtn').textContent = on ? 'Düzenle' : 'Önizle';
     document.querySelectorAll('[data-mdfor="modalDesc"] [data-md]').forEach(b => { b.disabled = on; });
-    if (on) el('modalPreview').innerHTML = mdToHTML(el('modalDesc').value, true);
+    if (on) el('modalPreview').innerHTML = mdToHTML(el('modalDesc').value, true, true);
   }
 
   /* Penceredeki son tarihin yanındaki açıklama: "3 gün kaldı", "2 gün gecikti" */
@@ -8124,19 +8195,20 @@
     if (!t) return;
     const pid = openCardId ? (items.find(x => x.id === openCardId) || {}).projectId || activeProject : activeProject;
     let target = findByTitle(t, pid);
+    if (!target) { const c = wlSema(t); if (c) { await wlSemaAc(c); return; } }
     if (openCardId) { await saveOpenCard(); el('cardModal').classList.remove('open'); openCardId = null; }
     if (!target) {
-      if (!confirm('“' + t + '” adında bir not yok. Bu adla yeni bir not oluşturulsun mu?')) return;
       const cols = projectColumns(pid);
       target = { id: uid(), projectId: pid, columnId: cols.length ? cols[0].id : null, order: Date.now(), type: 'note', title: t, body: '', tags: [], cover: null, due: null, done: false, pinned: false, created: Date.now() };
       items.push(target); await saveItem(target);
       renderProjects(); renderMain(); renderBoard();
+      showSnack('“' + t + '” notu oluşturuldu.', null, null, 'bilgi');
     }
     if (target.projectId !== activeProject) switchProject(target.projectId);
     openCard(target.id);
   }
   /* Bu nota [[başlığıyla]] bağlanan kartlar (pencerenin altında) */
-  function renderBacklinks(i) {
+  function renderBacklinksEski(i) {   // 2. aşamada yerine cümleli geri bağlantılar geldi (aşağıda renderBacklinks)
     const box = el('modalBacklinks'), k = wlKey(i.title);
     const re = /\[\[([^\[\]\n]{1,120})\]\]/g;
     const from = k ? items.filter(x => x.id !== i.id && x.body && [...x.body.matchAll(re)].some(m => wlKey(m[1]) === k)) : [];
@@ -8164,8 +8236,14 @@
     const k = flFold(m[1]), mine = openCardId;
     const list = items.filter(x => x.id !== mine && x.title && x.title !== '(başlıksız)' && flFold(x.title).includes(k))
       .sort((a, b) => (a.projectId !== activeProject) - (b.projectId !== activeProject) || a.title.localeCompare(b.title, 'tr')).slice(0, 8);
-    box.hidden = !list.length;
-    box.innerHTML = list.map(x => '<button type="button" data-wlpick="' + escAttr(x.title) + '">' + esc(x.title) + '</button>').join('');
+    const semalar = flowCharts.filter(c => c.name && flFold(c.name).includes(k) && !list.some(x => wlKey(x.title) === wlKey(c.name)))
+      .sort((a, b) => (a.projectId !== activeProject) - (b.projectId !== activeProject) || a.name.localeCompare(b.name, 'tr')).slice(0, 3);
+    const yaz = m[1].trim(), yeni = !!yaz && !list.some(x => wlKey(x.title) === wlKey(yaz)) && !semalar.some(c => wlKey(c.name) === wlKey(yaz));
+    box.hidden = !list.length && !semalar.length && !yeni;
+    box.setAttribute('role', 'listbox'); box.setAttribute('aria-label', 'Bağlantı önerileri');
+    box.innerHTML = list.map(x => '<button type="button" role="option" data-wlpick="' + escAttr(x.title) + '"><span class="wl-tur">' + (x.type === 'task' ? 'Görev' : 'Not') + '</span>' + esc(x.title) + '</button>').join('') +
+      semalar.map(c => '<button type="button" role="option" data-wlpick="' + escAttr(c.name) + '"><span class="wl-tur">Akış</span>' + esc(c.name) + '</button>').join('') +
+      (yeni ? '<button type="button" role="option" class="wl-yeni" data-wlpick="' + escAttr(yaz) + '">+ Yeni not: “' + esc(yaz) + '”</button>' : '');
     box.dataset.for = ta.id;
   }
   function wlPick(box, title) {
@@ -8341,6 +8419,7 @@
 
   /* Pencereyi kapatır (önce kaydeder). */
   async function closeCard() {
+    try { odakKapat(); } catch (e) {}
     if (dict && dict.ta === el('modalDesc')) dictStop();
     await saveOpenCard();
     el('cardModal').classList.remove('open');
@@ -25027,9 +25106,18 @@
       { id: 'kapak', s: 'Karta resim ekleyebilir miyim?', k: 'resim resmi fotograf foto gorsel kapak kapagi image jpg jpeg karta ekleyebilir',
         c: 'Evet. Kartı aç → <b>Kapak resmi → Resim seç</b>. Resim kartın üstünde görünür; <b>Kapağı kaldır</b> ile silinir. Resimler bu cihazın deposuna kaydedilir: çok sayıda büyük resim depoyu doldurabilir.',
         g: () => [['Listeye git', git('list')]], b: ['depo-dolu', 'bicim'] },
-      { id: 'not-bag', s: 'Notları birbirine nasıl bağlarım?', k: 'bagla baglarim baglamak baglantili birbirine backlink wiki referans bagli baglananlar',
-        c: 'Not açıklamasına <b>[[</b> yaz: not başlıkları önerilir, <b>Enter</b> ya da <b>Tab</b> ile seçersin. Bağlantıya tıklayınca o not açılır. Bağlanan notun penceresinde <b>Bu nota bağlananlar</b> listesi çıkar; böylece iki yönde dolaşırsın.',
+      { id: 'not-bag', s: 'Notları birbirine nasıl bağlarım?', k: 'bagla baglarim baglamak baglantili birbirine backlink wiki referans bagli baglananlar kirmizi_baglanti kirmizi_gorunen gorunen_baglanti baglanmis hangi_notlar notlar_baglanmis gelenler gidenler nota_gelenler olmayan_not',
+        c: 'Not açıklamasına <b>[[</b> yaz (ya da araç çubuğundaki <b>[[ ]]</b>): notlar ve akış şemaları önerilir, <b>↑↓</b> ile gezip <b>Enter</b> ya da <b>Tab</b> ile seçersin; yoksa <b>+ Yeni not</b>. Bağlantıya tıklayınca o not (ya da şema) açılır; olmayan not <b>kırmızı</b> görünür, dokununca oluşur. Pencerenin altında <b>Bu nota gelenler</b> (geçtiği cümleyle) ve <b>Bu nottan gidenler</b> listelenir. Notun adı değişince ona giden bağlantılar kendiliğinden güncellenir.',
         g: () => [['Not ekle', () => focusComposer()]], b: ['bicim', 'etiket'] },
+      { id: 'formul', s: 'Notta formül nasıl yazılır?', k: 'formul formuller formulu formulleri denklem denklemi matematik matematiksel kesir karekok kok_isareti us ustel alt_simge latex tex frac sqrt ctrl_m dolar_isareti yunan_harfleri pi_sayisi integral toplam_sembolu',
+        c: 'Açıklamaya <b>$$ … $$</b> arasında yaz (ya da araç çubuğundaki <b>∑</b>, kısayolu <b>Ctrl+M</b>): <b>\\frac{a}{b}</b> kesir, <b>\\sqrt{x}</b> kök, <b>x^2</b> üs, <b>a_i</b> alt simge, <b>\\pi</b>, <b>\\le</b>, <b>\\sum</b>, <b>\\infty</b> gibi işaretler. Önizlemede formül çizilmiş görünür; dokununca kaynağı açılır, Esc ile geri döner. Tek satırda yalnız formül varsa ortalanır.',
+        g: () => [], b: ['bicim', 'kod-blogu'] },
+      { id: 'kod-blogu', s: 'Notuma kod bloğu nasıl eklerim?', k: 'kod_blogu kod_bloku kod_bloklari blogu bloklari kod_parcasi kodu_kopyala kopyala_dugmesi akisa_cevir koddan_akis kodu_akisa python_kodu python_kodunu kodunu_akis kodumu_akis kod_yapistir uc_tirnak',
+        c: 'Kodu üç ters tırnak arasına yaz: ilk satıra <b>```python</b> (ya da java, c, cs, sql…), son satıra <b>```</b>. Önizlemede bloğun üstünde dil yazar; <b>Kopyala</b> kodu panoya alır, <b>Akışa çevir</b> kodu Akış\'taki <b>Algoritmadan şema</b> aracına koyar (kontrol edip yeni şemayı oluşturursun).',
+        g: () => [], b: ['kod', 'bicim', 'formul'] },
+      { id: 'odak-modu', s: 'Odak modu nedir?', k: 'odak odak_modu odak_modunda odaklan odaklanmak dikkat dikkat_dagitmadan tam_ekran f11 sade sade_gorunum kelime_sayisi kac_kelime yazma_modu sadece_metin',
+        c: 'Kart açıkken <b>F11</b> ya da açıklamanın üstündeki <b>Odak</b> düğmesi: menüler ve alanlar gizlenir, yalnız başlık ve metin kalır; altta kelime sayısı yazar. <b>Esc</b> ya da <b>Odaktan çık</b> ile dönersin.',
+        g: () => [], b: ['bicim', 'not-bag'] },
       { id: 'gecmis', s: 'Notun eski hâline dönebilir miyim?', k: 'gecmis gecmisi hali haline onceki donebilir dondur fark farklar kim degistirdi',
         c: 'Evet. Kartın penceresindeki <b>Geçmiş</b> düğmesi kartın önceki hâllerini gösterir: farkları görür, eski bir hâline dönersin. Ekip alanında kimin ne zaman değiştirdiği de görünür. Bütün kişisel alanı eski bir güne döndürmek için <b>Otomatik yedekler</b>\'i kullan.',
         g: () => [['Otomatik yedekler', () => handleExportAction('oto-yedek')]], b: ['oto-yedek', 'cop'] },
@@ -25793,7 +25881,7 @@
   el('modalDesc').addEventListener('keydown', e => {
     if (el('wlSuggest').hidden) return;
     if (e.key === 'Escape') { el('wlSuggest').hidden = true; e.stopPropagation(); }
-    else if (e.key === 'Enter' || e.key === 'Tab') { const b = el('wlSuggest').querySelector('[data-wlpick]'); if (b) { e.preventDefault(); wlPick(el('wlSuggest'), b.dataset.wlpick); } }
+    else if (e.key === 'Enter' || e.key === 'Tab') { const b = el('wlSuggest').querySelector('[data-wlpick].sel') || el('wlSuggest').querySelector('[data-wlpick]'); if (b) { e.preventDefault(); wlPick(el('wlSuggest'), b.dataset.wlpick); } }
   });
   el('modalDesc').addEventListener('blur', () => setTimeout(() => { el('wlSuggest').hidden = true; }, 150));
   el('modalDue').addEventListener('change', updateModalDueHint);
@@ -27379,6 +27467,282 @@
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && el('akModal').classList.contains('open')) { e.stopPropagation(); e.preventDefault(); akKapat(); } }, true);
     akCiz();
   })();
+  /* ===== 2. aşama, dördüncü parça: Not editörü =====
+     [[bağlantı]]: olmayan not kırmızı (tıklayınca sormadan oluşur), akış şemasına da bağlanır; öneride akış şemaları,
+     "+ Yeni not" ve ↑↓; pencerede "Bu nota gelenler" (cümlesiyle) ve "Bu nottan gidenler".
+     Kod bloğu: dil etiketi, Kopyala, Akışa çevir. Formül: $$…$$ (kesir, kök, üs, alt simge, Yunan harfleri, işaretler);
+     dokununca kaynağı. Odak modu (F11 ya da Odak düğmesi): yalnız başlık ve metin, kelime sayısı, Esc ile çık. */
+  var FM_SEMBOL = { alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', varepsilon: 'ε', zeta: 'ζ', eta: 'η', theta: 'θ', iota: 'ι', kappa: 'κ', lambda: 'λ', mu: 'μ', nu: 'ν', xi: 'ξ',
+    pi: 'π', rho: 'ρ', sigma: 'σ', tau: 'τ', phi: 'φ', varphi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω', Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ', Lambda: 'Λ', Xi: 'Ξ', Pi: 'Π', Sigma: 'Σ', Phi: 'Φ', Psi: 'Ψ', Omega: 'Ω',
+    cdot: '·', times: '×', div: '÷', pm: '±', mp: '∓', le: '≤', leq: '≤', ge: '≥', geq: '≥', neq: '≠', ne: '≠', approx: '≈', equiv: '≡', sim: '∼', propto: '∝',
+    infty: '∞', to: '→', rightarrow: '→', leftarrow: '←', Rightarrow: '⇒', Leftarrow: '⇐', Leftrightarrow: '⇔', iff: '⇔', implies: '⇒', mapsto: '↦',
+    in: '∈', notin: '∉', ni: '∋', subset: '⊂', subseteq: '⊆', supset: '⊃', cup: '∪', cap: '∩', setminus: '∖', emptyset: '∅', varnothing: '∅', forall: '∀', exists: '∃',
+    partial: '∂', nabla: '∇', sum: '∑', prod: '∏', int: '∫', oint: '∮', ldots: '…', cdots: '⋯', dots: '…', circ: '∘', deg: '°', land: '∧', lor: '∨', wedge: '∧', vee: '∨', neg: '¬', lnot: '¬',
+    oplus: '⊕', otimes: '⊗', angle: '∠', perp: '⊥', parallel: '∥', triangle: '△', ell: 'ℓ', hbar: 'ℏ', Re: 'ℜ', Im: 'ℑ', aleph: 'ℵ', mathbb: '', ',': ' ', ';': ' ', ':': ' ', '!': '', ' ': ' ',
+    quad: ' ', qquad: '  ', '{': '{', '}': '}', '%': '%', '$': '$', '#': '#', '&': '&', '_': '_', '|': '‖', lbrace: '{', rbrace: '}', langle: '⟨', rangle: '⟩', lfloor: '⌊', rfloor: '⌋', lceil: '⌈', rceil: '⌉' };
+  var FM_ISLEC = { log: 1, ln: 1, lg: 1, sin: 1, cos: 1, tan: 1, cot: 1, sec: 1, csc: 1, arcsin: 1, arccos: 1, arctan: 1, sinh: 1, cosh: 1, tanh: 1, lim: 1, max: 1, min: 1, sup: 1, inf: 1, exp: 1, mod: 1, bmod: 1, det: 1, gcd: 1, lcm: 1, dim: 1, ker: 1 };
+  var FM_ISARET = /^[=<>≤≥≠≈≡∼∝→←⇒⇐⇔↦∈∉∋⊂⊆⊃×÷±∓·∪∩∖∧∨⊕⊗]$/;
+  var FM_BUYUK = /^[∑∏∫∮]$/;
+  function fmCoz(s) { return String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&'); }
+  /* Küçük bir TeX alt kümesini HTML'e çevirir; her metin parçası kaçışlanır (kaynak ham metin) */
+  function formulHTML(kaynak) {
+    const s = String(kaynak || '').slice(0, 400);
+    let i = 0, derin = 0;
+    const bosluk = () => { while (s[i] === ' ') i++; };
+    function grup() {
+      let h = '';
+      while (i < s.length && s[i] !== '}') { const o = i; h += atomlu(); if (i === o) i++; }
+      if (s[i] === '}') i++;
+      return h;
+    }
+    function arg() { bosluk(); if (s[i] === '{') { i++; return grup(); } return atom(); }
+    function atom() {
+      if (++derin > 40) { derin--; i = s.length; return ''; }
+      try {
+        const c = s[i];
+        if (c === undefined) return '';
+        if (c === '{') { i++; return '<span class="fm-g">' + grup() + '</span>'; }
+        if (c === '\\') {
+          const m = /^\\([a-zA-Z]+|[^a-zA-Z])/.exec(s.slice(i));
+          if (!m) { i++; return ''; }
+          i += m[0].length;
+          const ad = m[1];
+          if (ad === 'frac' || ad === 'dfrac' || ad === 'tfrac') { const a = arg(), b = arg(); return '<span class="fm-kesir"><span class="fm-pay">' + a + '</span><span class="fm-payda">' + b + '</span></span>'; }
+          if (ad === 'sqrt') {
+            let n = '';
+            bosluk();
+            if (s[i] === '[') { const j = s.indexOf(']', i); if (j > i) { n = esc(s.slice(i + 1, j)); i = j + 1; } }
+            const a = arg();
+            return (n ? '<sup class="fm-kok-n">' + n + '</sup>' : '') + '<span class="fm-kok"><span class="fm-kok-i" aria-hidden="true">√</span><span class="fm-kok-ic">' + a + '</span></span>';
+          }
+          if (ad === 'text' || ad === 'mathrm' || ad === 'textrm' || ad === 'operatorname' || ad === 'mbox' || ad === 'textit') {
+            bosluk();
+            if (s[i] !== '{') return '';
+            const j = s.indexOf('}', i), t = j > i ? s.slice(i + 1, j) : s.slice(i + 1);
+            i = j > i ? j + 1 : s.length;
+            return '<span class="fm-dik">' + esc(t) + '</span>';
+          }
+          if (ad === 'mathbf' || ad === 'textbf' || ad === 'boldsymbol') return '<b>' + arg() + '</b>';
+          if (ad === 'mathbb') { const a = arg().replace(/<[^>]+>/g, ''); return '<span class="fm-dik">' + ({ R: 'ℝ', N: 'ℕ', Z: 'ℤ', Q: 'ℚ', C: 'ℂ' }[a] || a) + '</span>'; }
+          if (ad === 'overline' || ad === 'bar') return '<span class="fm-ust">' + arg() + '</span>';
+          if (ad === 'vec' || ad === 'overrightarrow') return '<span class="fm-vec">' + arg() + '</span>';
+          if (ad === 'hat') return '<span class="fm-sapka">' + arg() + '</span>';
+          if (ad === 'left' || ad === 'right' || ad === 'big' || ad === 'Big' || ad === 'bigl' || ad === 'bigr') {
+            bosluk();
+            let d = s[i] || '';
+            if (d === '\\') { const k = /^\\([a-zA-Z]+|.)/.exec(s.slice(i)); if (k) { i += k[0].length; d = FM_SEMBOL[k[1]] != null ? FM_SEMBOL[k[1]] : k[1]; } else i++; }
+            else i++;
+            return d === '.' || !d ? '' : '<span class="fm-ayr">' + esc(d) + '</span>';
+          }
+          if (FM_ISLEC[ad]) return '<span class="fm-dik fm-islec">' + ad + '</span>';
+          if (FM_SEMBOL[ad] != null) {
+            const v = FM_SEMBOL[ad];
+            return FM_ISARET.test(v) ? '<span class="fm-op">' + v + '</span>' : FM_BUYUK.test(v) ? '<span class="fm-buyuk">' + v + '</span>' : esc(v);
+          }
+          return '<span class="fm-bilinmez">\\' + esc(ad) + '</span>';
+        }
+        i++;
+        if (c === ' ' || c === '}') return '';
+        if (/[a-zA-Z]/.test(c)) return '<i>' + c + '</i>';
+        if (c === '-') return '<span class="fm-op">−</span>';
+        if (c === '=' || c === '+' || c === '<' || c === '>') return '<span class="fm-op">' + esc(c) + '</span>';
+        if (c === "'") return '′';
+        return esc(c);
+      } finally { derin--; }
+    }
+    function atomlu() {
+      let h = atom();
+      for (;;) {
+        bosluk();
+        if (s[i] === '^') { i++; h += '<sup>' + arg() + '</sup>'; }
+        else if (s[i] === '_') { i++; h += '<sub>' + arg() + '</sub>'; }
+        else break;
+      }
+      return h;
+    }
+    let out = '';
+    while (i < s.length) { const o = i; out += atomlu(); if (i === o) i++; }
+    return out;
+  }
+  function formulKutu(kaynak, blok) {
+    kaynak = String(kaynak || '').trim().slice(0, 400);
+    if (!FM_SEMBOL) return '<code>$$' + esc(kaynak) + '$$</code>';   // sayfa daha yükleniyorsa
+    return '<span class="formul' + (blok ? ' formul-blok' : '') + '" tabindex="0" role="button" data-formul="' + escAttr(kaynak) + '" title="Formül: kaynağını görmek için dokun" aria-label="Formül: ' + escAttr(kaynak) + '">' +
+      '<span class="fm-cizim">' + formulHTML(kaynak) + '</span></span>';
+  }
+  function formulCevir(f, ac) {
+    const k = f.dataset.formul || '';
+    const kaynakta = ac == null ? !f.classList.contains('kaynak') : ac;
+    f.classList.toggle('kaynak', kaynakta);
+    f.innerHTML = kaynakta ? '<code class="fm-kaynak">$$' + esc(k) + '$$</code>' : '<span class="fm-cizim">' + formulHTML(k) + '</span>';
+  }
+
+  /* [[bağlantı]]: hedef var mı (not ya da akış şeması) */
+  function wlSema(t) {
+    const k = wlKey(t);
+    if (!k || typeof flowCharts === 'undefined') return null;
+    const pid = openCardId ? (items.find(x => x.id === openCardId) || {}).projectId || activeProject : activeProject;
+    return flowCharts.find(c => c.projectId === pid && wlKey(c.name) === k) || flowCharts.find(c => wlKey(c.name) === k) || null;
+  }
+  function wlBag(wl) {   // wl: kaçışlanmış metin
+    const t = fmCoz(wl), var_ = !!findByTitle(t, activeProject), sema = !var_ && wlSema(t);
+    return '<a class="wl' + (var_ || sema ? '' : ' wl-yok') + (sema ? ' wl-sema' : '') + '" href="#" data-wl="' + mdAttr(wl) + '" title="' +
+      (var_ ? 'Nota git' : sema ? 'Akış şemasına git' : 'Bu adla not yok; dokununca oluşturulur') + '">' + wl + '</a>';
+  }
+  async function wlSemaAc(c) {
+    if (openCardId) { await saveOpenCard(); el('cardModal').classList.remove('open'); openCardId = null; }
+    if (c.projectId !== activeProject) switchProject(c.projectId);
+    await setView('flow');
+    if (activeChartId(c.projectId) !== c.id) await flSwitchChart(c.id);
+  }
+  /* Bir satırın bağlantı çevresini kısaltır, bağlantıyı işaretler (cümlesiyle geri bağlantı) */
+  function wlCumle(satir, k) {
+    let s = String(satir).replace(/^\s*(#{1,3}\s+|[-*+]\s+(\[[ xX]\]\s*)?|\d+[.)]\s+|>\s?)/, '').trim();
+    const re = /\[\[([^\[\]\n]{1,120})\]\]/g;
+    let ilk = -1, m;
+    while ((m = re.exec(s))) if (wlKey(m[1]) === k) { ilk = m.index; break; }
+    let bas = 0, son = s.length;
+    if (s.length > 150) { bas = Math.max(0, ilk - 60); son = Math.min(s.length, bas + 150); }
+    let p = s.slice(bas, son);
+    const html = esc(p).replace(/\[\[([^\[\]\n]{1,120})\]\]/g, (x, t) => wlKey(fmCoz(t)) === k ? '<mark>' + t + '</mark>' : t)
+      .replace(/\*\*([^*]+)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1');
+    return (bas > 0 ? '…' : '') + html + (son < s.length ? '…' : '');
+  }
+  function renderBacklinks(i) {
+    const box = el('modalBacklinks'), k = wlKey(i.title);
+    const re = /\[\[([^\[\]\n]{1,120})\]\]/g;
+    const gelen = [];
+    if (k) items.forEach(x => {
+      if (x.id === i.id || !x.body || !x.body.includes('[[')) return;
+      const satir = x.body.split('\n').find(l => l.includes('[[') && [...l.matchAll(re)].some(m => wlKey(m[1]) === k));
+      if (satir != null) gelen.push([x, satir]);
+    });
+    const giden = [], gor = new Set();
+    [...String(i.body || '').matchAll(re)].forEach(m => {
+      const kk = wlKey(m[1]);
+      if (!kk || gor.has(kk) || kk === k) return;
+      gor.add(kk);
+      const x = findByTitle(m[1], i.projectId);
+      giden.push([m[1].trim(), x && x.id !== i.id ? x : null, x ? null : wlSema(m[1])]);
+    });
+    box.hidden = !gelen.length && !giden.length;
+    const ad = x => esc(x.title || mdPlain(x.body || '').slice(0, 40) || '(başlıksız)');
+    box.innerHTML = (gelen.length ? '<div class="modal-section-label">Bu nota gelenler · ' + gelen.length + '</div>' + gelen.slice(0, 20).map(([x, s]) => {
+      const p = x.projectId !== i.projectId ? projects.find(y => y.id === x.projectId) : null;
+      return '<button class="bl bl-gelen" type="button" data-blopen="' + x.id + '"><span class="bl-ad">' + ad(x) + (p ? ' <small>· ' + esc(p.name) + '</small>' : '') + '</span><span class="bl-cumle">' + wlCumle(s, k) + '</span></button>';
+    }).join('') : '') +
+      (giden.length ? '<div class="modal-section-label">Bu nottan gidenler · ' + giden.length + '</div><div class="bl-giden">' + giden.slice(0, 30).map(([t, x, c]) =>
+        x ? '<button class="bl" type="button" data-blopen="' + x.id + '">' + ad(x) + '</button>'
+          : c ? '<button class="bl bl-sema" type="button" data-wl="' + escAttr(t) + '">Akış: ' + esc(c.name) + '</button>'
+          : '<button class="bl bl-yok" type="button" data-wl="' + escAttr(t) + '" title="Bu adla not yok; dokununca oluşturulur">' + esc(t) + ' <small>(henüz yok)</small></button>').join('') + '</div>' : '');
+  }
+
+  /* Kod bloğu */
+  var KOD_DIL = { py: 'Python', python: 'Python', js: 'JavaScript', javascript: 'JavaScript', ts: 'TypeScript', java: 'Java', c: 'C', cpp: 'C++', 'c++': 'C++', cs: 'C#', csharp: 'C#', 'c#': 'C#',
+    sql: 'SQL', html: 'HTML', css: 'CSS', json: 'JSON', sh: 'Kabuk', bash: 'Kabuk', go: 'Go', rust: 'Rust', php: 'PHP', kotlin: 'Kotlin', swift: 'Swift', pascal: 'Pascal', algoritma: 'Algoritma', sozde: 'Sözde kod', text: 'Metin', txt: 'Metin' };
+  function kodBlokHTML(dil, satirlar, araclar) {
+    const d = String(dil || '').toLowerCase();
+    const ad = (KOD_DIL || {})[d] || (d ? dil : '');
+    const ust = ad || araclar ? '<div class="md-kod-ust"><span class="md-kod-dil">' + esc(ad || 'Kod') + '</span>' +
+      (araclar ? '<span class="md-kod-araclar"><button type="button" class="md-kod-btn" data-kodkopya>Kopyala</button>' +
+        (modAcik('flow') ? '<button type="button" class="md-kod-btn" data-kodakis title="Kodu akış şeması aracına koyar">Akışa çevir</button>' : '') + '</span>' : '') + '</div>' : '';
+    return '<div class="md-kod">' + ust + '<pre><code>' + satirlar.join('\n') + '</code></pre></div>';
+  }
+  async function kodKopyala(b) {
+    const kod = b.closest('.md-kod').querySelector('code').textContent;
+    try { await navigator.clipboard.writeText(kod); } catch (e) {
+      const t = document.createElement('textarea'); t.value = kod; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select();
+      try { document.execCommand('copy'); } catch (e2) {} t.remove();
+    }
+    b.textContent = 'Kopyalandı'; b.classList.add('ok');
+    setTimeout(() => { b.textContent = 'Kopyala'; b.classList.remove('ok'); }, 1600);
+  }
+  async function kodAkisa(b) {
+    const kod = b.closest('.md-kod').querySelector('code').textContent;
+    const i = items.find(x => x.id === openCardId);
+    const ad = ((i && i.title) || 'Not').trim().slice(0, 50);
+    if (openCardId) await closeCard();
+    if (i && i.projectId !== activeProject) switchProject(i.projectId);
+    await setView('flow');
+    openFlAlgo('parse');
+    el('flSource').value = kod;
+    el('flSource').dispatchEvent(new Event('input', { bubbles: true }));
+    const r = document.querySelector('input[name="flMode"][value="new"]');
+    if (r) { r.checked = true; updateFlModeUI(); }
+    el('flNewName').value = ('Akış: ' + ad).slice(0, 60);
+    el('flParseBtn').focus();
+    showSnack('Kod akış aracına kondu. Kontrol et, sonra “Yeni akış şeması oluştur”.', null, null, 'bilgi');
+  }
+
+  /* Öneri kutusunda ↑↓ ile seçim */
+  function wlSecKaydir(yon) {
+    const b = [...el('wlSuggest').querySelectorAll('[data-wlpick]')];
+    if (!b.length) return;
+    let k = b.findIndex(x => x.classList.contains('sel'));
+    k = k < 0 ? (yon > 0 ? 0 : b.length - 1) : (k + yon + b.length) % b.length;
+    b.forEach((x, n) => { x.classList.toggle('sel', n === k); x.setAttribute('aria-selected', n === k ? 'true' : 'false'); });
+    b[k].scrollIntoView({ block: 'nearest' });
+  }
+
+  /* Odak modu */
+  function odakAcik() { return el('cardModal').classList.contains('odak'); }
+  function odakKelime() {
+    const t = (el('modalTitle').value + ' ' + el('modalDesc').value).replace(/[#*_`>\[\]()-]/g, ' ').trim();
+    const n = t ? t.split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length : 0;
+    el('odakAlt').textContent = n + ' kelime · Esc ile çık';
+  }
+  function odakAc() {
+    if (!el('cardModal').classList.contains('open')) return;
+    el('cardModal').classList.add('odak');
+    el('modalOdakBtn').setAttribute('aria-pressed', 'true');
+    el('modalOdakBtn').textContent = 'Odaktan çık';
+    el('odakAlt').hidden = false;
+    odakKelime();
+    (modalPreview ? el('modalPreview') : el('modalDesc')).focus();
+  }
+  function odakKapat() {
+    if (!el('cardModal').classList.contains('odak')) return;
+    el('cardModal').classList.remove('odak');
+    el('modalOdakBtn').setAttribute('aria-pressed', 'false');
+    el('modalOdakBtn').textContent = 'Odak';
+    el('odakAlt').hidden = true;
+  }
+
+  (function neBagla() {
+    el('modalPreview').addEventListener('click', e => {
+      const k = e.target.closest('[data-kodkopya]'); if (k) { kodKopyala(k); return; }
+      const a = e.target.closest('[data-kodakis]'); if (a) { kodAkisa(a); return; }
+      const f = e.target.closest('.formul'); if (f) formulCevir(f);
+    });
+    el('modalPreview').addEventListener('keydown', e => {
+      const f = e.target.closest && e.target.closest('.formul');
+      if (!f) return;
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); formulCevir(f); }
+      else if (e.key === 'Escape' && f.classList.contains('kaynak')) { e.preventDefault(); e.stopPropagation(); formulCevir(f, false); }
+    });
+    el('modalBacklinks').addEventListener('click', e => { const b = e.target.closest('button[data-wl]'); if (b) { e.preventDefault(); openWikiLink(b.dataset.wl); } });
+    let blZaman = 0;
+    el('modalDesc').addEventListener('input', () => {
+      clearTimeout(blZaman);
+      blZaman = setTimeout(() => { const i = items.find(x => x.id === openCardId); if (i) renderBacklinks(Object.assign({}, i, { title: el('modalTitle').value, body: el('modalDesc').value })); }, 400);
+      if (odakAcik()) odakKelime();
+    });
+    el('modalDesc').addEventListener('keydown', e => {
+      if (!el('wlSuggest').hidden && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); wlSecKaydir(e.key === 'ArrowDown' ? 1 : -1); return; }
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === 'm' || e.key === 'M')) { e.preventDefault(); mdApply(el('modalDesc'), 'formul'); }
+    });
+    el('modalOdakBtn').addEventListener('click', () => { if (odakAcik()) odakKapat(); else odakAc(); });
+    document.addEventListener('keydown', e => {
+      if (!el('cardModal').classList.contains('open')) return;
+      if (e.key === 'F11' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); e.stopPropagation(); if (odakAcik()) odakKapat(); else odakAc(); return; }
+      if (e.key === 'Escape' && odakAcik() && el('wlSuggest').hidden && !(e.target.closest && e.target.closest('.formul.kaynak'))) {
+        if (document.querySelector('.modal-overlay.open:not(#cardModal)')) return;   // üstte başka pencere varsa önce o kapanır
+        e.preventDefault(); e.stopImmediatePropagation(); odakKapat();
+        const b = el('modalOdakBtn'); if (b && b.offsetParent) b.focus();
+      }
+    }, true);
+    el('modalTitle').addEventListener('input', () => { if (odakAcik()) odakKelime(); });
+  })();
   /* ===== 2. aşama, ilk parça: Liste hızlı kazanımlar =====
      Süzgeç hapları (sayılı; ▲ Yüksek ve en çok kullanılan etiketler), toplu işlemde Geri al, örnekli boş proje kartı,
      geri alınamayan ya da çok şey silen işlemlerde kırmızı onay penceresi (odak Vazgeç'te; Esc ve dışarı tıklama vazgeçer). */
@@ -28954,6 +29318,12 @@ service cloud.firestore {
      paletinde ("Yenilikler") ve telefonda ⋯ menüsünde durur. İlk kez açan biri (cihazda bu sitenin kaydı yok) görmez,
      onun yerine karşılama kartını görür. Yeni sürüm çıkınca listenin en üstüne bir kayıt eklenir. */
   const YENILIKLER = [
+    { id: '2026-12-11-not-editoru', tarih: '11 Aralık 2026 · Not editörü', maddeler: [
+      ['yeni', 'Bağlantılar', 'Olmayan not kırmızı görünür, dokununca oluşur; akış şemalarına da [[bağlantı]] verilir. Pencerede bu nota gelenler (cümlesiyle) ve bu nottan gidenler.'],
+      ['yeni', 'Kod bloğu', '```python gibi yazınca dil etiketi; Kopyala ve Akışa çevir düğmeleri.'],
+      ['yeni', 'Formül', '$$ … $$ arasında kesir, kök, üs, alt simge ve işaretler; dokununca kaynağı. Ctrl+M ile eklenir.'],
+      ['iyi', 'Odak modu', 'F11 ya da Odak: yalnız başlık ve metin, kelime sayısı; Esc ile çık. Öneri kutusunda ↑↓ ile gezilir.']
+    ] },
     { id: '2026-12-11-akilli', tarih: '11 Aralık 2026 · Akıllı klasörler', maddeler: [
       ['yeni', 'Akıllı klasörler', 'Kenar çubuğunda kurala uyan kartları bütün projelerden toplayan klasörler; sayıları kendiliğinden güncellenir.'],
       ['yeni', 'Kurallar', 'Tür, durum, bitiş (≤ N gün sonra, gecikmiş, bugün), etiket, öncelik, proje, metin ve eklenme; hepsi birden uyar. Bitişe, ada, yeniye ya da önceliğe göre sıralanır.'],
